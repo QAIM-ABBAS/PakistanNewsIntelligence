@@ -1,0 +1,2593 @@
+{
+  "checked_at": "2026-12-26T17:46:57Z",
+  "tester": {
+    "python": "3.13.7",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+  },
+  "sources": [
+    {
+      "id": "khabarfarsi",
+      "name": "Khabarfarsi (خبرفارسی)",
+      "language": "fa",
+      "robots": {
+        "url": "https://khabarfarsi.com/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 3,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/rss/top": true,
+          "/u/268934251": true,
+          "/u/268913567": true,
+          "/u/268924919": true
+        }
+      },
+      "terms": [
+        {
+          "label": "about",
+          "url": "https://khabarfarsi.com/about",
+          "status": 200,
+          "final_url": "https://khabarfarsi.com/about",
+          "content_type": "text/html",
+          "bytes": 81569,
+          "elapsed_s": 0.8,
+          "error": null,
+          "text_len": 5478,
+          "keyword_hits": {},
+          "snippet": "درباره ما | خبر فارسی سرویس ها استانها پیش بینی آب و هوا رپورتاژ صوت و ویدیو سایت های خبری تبلیغات لینک های ویژه پربازدیدترین خبرها جدیدترین خبرها ارسال بازخورد (نظر، انتقاد، پیشنهاد ...) RSS راهکارهای سازمانی شنبه ۰۵ دی ساعت ۲۱:۱۰ به وقت تهران مصادف با Dec 2026 26 خبر فارسی یک موتور جستجوگر اینترنت"
+        },
+        {
+          "label": "privacy",
+          "url": "https://khabarfarsi.com/privacy_policy",
+          "status": 200,
+          "final_url": "https://khabarfarsi.com/privacy_policy",
+          "content_type": "text/html",
+          "bytes": 79521,
+          "elapsed_s": 0.67,
+          "error": null,
+          "text_len": 6384,
+          "keyword_hits": {},
+          "snippet": "سیاست حفظ حریم شخصی کاربران (Privacy Policy) | خبر فارسی سرویس ها استانها پیش بینی آب و هوا رپورتاژ صوت و ویدیو سایت های خبری تبلیغات لینک های ویژه پربازدیدترین خبرها جدیدترین خبرها ارسال بازخورد (نظر، انتقاد، پیشنهاد ...) RSS راهکارهای سازمانی شنبه ۰۵ دی ساعت ۲۱:۰۳ به وقت تهران مصادف با Dec 2026 26"
+        }
+      ],
+      "feeds": [
+        {
+          "label": "top stories",
+          "url": "https://khabarfarsi.com/rss/top",
+          "fetch": {
+            "url": "https://khabarfarsi.com/rss/top",
+            "status": 200,
+            "final_url": "https://khabarfarsi.com/rss/top",
+            "content_type": "application/xml",
+            "bytes": 6605,
+            "elapsed_s": 0.66,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://khabarfarsi.com/u/268934251",
+              "status": 200,
+              "final_url": "https://khabarfarsi.com/u/268934251",
+              "content_type": "text/html",
+              "bytes": 139499,
+              "elapsed_s": 0.64,
+              "error": null,
+              "resolver_host": "khabarfarsi.com",
+              "p_count": 36,
+              "p_text_len": 16987,
+              "visible_text_len": 23557,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "تاکید عراقچی بر ضرورت حفظ آرامش، ثبات و انسجام ملی عراق - ایلنا | خبر فارسی سرویس ها استانها پیش بینی آب و هوا رپورتاژ صوت و ویدیو سایت های خبری تبلیغات لینک ها",
+              "feed_item_title": "تاکید عراقچی بر ضرورت حفظ آرامش، ثبات و انسجام ملی عراق"
+            },
+            {
+              "url": "https://khabarfarsi.com/u/268913567",
+              "status": 200,
+              "final_url": "https://khabarfarsi.com/u/268913567",
+              "content_type": "text/html",
+              "bytes": 131955,
+              "elapsed_s": 0.75,
+              "error": null,
+              "resolver_host": "khabarfarsi.com",
+              "p_count": 35,
+              "p_text_len": 14248,
+              "visible_text_len": 20400,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "دیدار سفیر جدید بنگلادش در جمهوری اسلامی ایران با وزیر امور خارجه - ایلنا | خبر فارسی سرویس ها استانها پیش بینی آب و هوا رپورتاژ صوت و ویدیو سایت های خبری تبلیغ",
+              "feed_item_title": "دیدار سفیر جدید بنگلادش در جمهوری اسلامی ایران با وزیر امور خارجه"
+            },
+            {
+              "url": "https://khabarfarsi.com/u/268924919",
+              "status": 200,
+              "final_url": "https://khabarfarsi.com/u/268924919",
+              "content_type": "text/html",
+              "bytes": 135114,
+              "elapsed_s": 0.74,
+              "error": null,
+              "resolver_host": "khabarfarsi.com",
+              "p_count": 35,
+              "p_text_len": 14287,
+              "visible_text_len": 21174,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "رایزنی دستیار رئیس جمهور جمهوری آذربایجان با علی باقری - خبرگزاری تسنیم | خبر فارسی سرویس ها استانها پیش بینی آب و هوا رپورتاژ صوت و ویدیو سایت های خبری تبلیغات",
+              "feed_item_title": "رایزنی دستیار رئیس جمهور جمهوری آذربایجان با علی باقری"
+            }
+          ],
+          "items_count": 10,
+          "items_with_content_encoded": 0,
+          "median_text_len": 162,
+          "max_text_len": 223,
+          "feed_text_kind": "summary",
+          "newest_published": null,
+          "oldest_published": null,
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "تاکید عراقچی بر ضرورت حفظ آرامش، ثبات و انسجام ملی عراق",
+              "link": "https://khabarfarsi.com/u/268934251",
+              "text_len": 175
+            },
+            {
+              "title": "دیدار سفیر جدید بنگلادش در جمهوری اسلامی ایران با وزیر امور خارجه",
+              "link": "https://khabarfarsi.com/u/268913567",
+              "text_len": 70
+            },
+            {
+              "title": "رایزنی دستیار رئیس جمهور جمهوری آذربایجان با علی باقری",
+              "link": "https://khabarfarsi.com/u/268924919",
+              "text_len": 92
+            },
+            {
+              "title": "حقوق بازنشستگان در سال 1406 زیر و رو می شود / حداقل مستمری بازنشستگان تأمین اجتماعی چقدر خواهد بود؟",
+              "link": "https://khabarfarsi.com/u/268923797",
+              "text_len": 160
+            },
+            {
+              "title": "رئیس کمیسیون امنیت ملی: تکیه به آمریکا، تکیه به دیوار کاغذی است",
+              "link": "https://khabarfarsi.com/u/268934845",
+              "text_len": 140
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "google-news-fa",
+      "name": "Google News (fa query: پاکستان)",
+      "language": "fa",
+      "robots": {
+        "url": "https://news.google.com/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 14,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/rss/search": false,
+          "/rss/articles/CBMi4gFBVV95cUxNZ05EMVRPTkFhd21JTEIwbUVMTHZta3lsRGo0QUpJbFRleEp6elpGZC1FLVhjR3hZTFFwQzAxZnJvTXd5WEN2Tkl3VUpkQXZ4WHBybTZUTldyeXA2Z1RuU3ZZdzNpNlNUaVB6N1ZTX2dValNZR29LT3Zoa1BKcjI1WEpiempHdWlzTDMtU3hieGJ5ZTRKTjRKRmhLV202QUloOXlncGxrTG1RbGYtRmx3d1ZxQnRwSlVUSHFZQ2tWeVlWeGpyLU8tczRRRFFielA5TWFpVEJxRW1ULUxDXzZoY2lR": false,
+          "/rss/articles/CBMiygFBVV95cUxOQnJaRGNxYUR2dGN0WW1VcWxXeXVvNlNqS2M1SFF5TklUVDZYLU02VlQ2SnZ5S1ljaThqNlJNWUpCNVBUNFFlaWoxMjR5SUIxYXJyOTBjSVFCbGw5djFFZGRCUGRWU09veTdKa2lyV1Z0Ul9NYU1pcTlzSExBcXlOQ0xTdkZMZU5lcEwyWWlJNWg2cndxRlBiSmpHbEhtZUpDNFp0LWVmdDd2VXljbWpjVnBLQ0lIWjlwZGM4Ymdvbm9GMkJ6Xy1LX1RB": false,
+          "/rss/articles/CBMiSEFVX3lxTE9OV0VZenQ3ZWk1U2h0Y1hTaXhwaWsycnowY053UEs2NFJ3MnBubV8zcFRQa0l2Y0Rhbk00SHJrckZMYno1ejMwQQ": false
+        }
+      },
+      "terms": [
+        {
+          "label": "Google terms",
+          "url": "https://policies.google.com/terms",
+          "status": 200,
+          "final_url": "https://policies.google.com/terms",
+          "content_type": "text/html",
+          "bytes": 574631,
+          "elapsed_s": 0.77,
+          "error": null,
+          "text_len": 30818,
+          "keyword_hits": {
+            "reproduce": 1,
+            "crawl": 1,
+            "automated": 2,
+            "commercial": 1,
+            "non-commercial": 1,
+            "copyright": 5
+          },
+          "snippet": "Google Terms of Service – Privacy & Terms – Google Skip to main content Privacy & Terms Privacy & Terms Sign in Privacy & Terms Privacy & Terms Privacy & Terms Overview Privacy Policy Terms of Service Technologies FAQ Google Account Overview Privacy Policy Terms of Service Technologies FAQ Privacy &"
+        }
+      ],
+      "feeds": [
+        {
+          "label": "search: پاکستان",
+          "url": "https://news.google.com/rss/search?q=%D9%BE%D8%A7%DA%A9%D8%B3%D8%AA%D8%A7%D9%86&hl=fa&gl=IR&ceid=IR:fa",
+          "fetch": {
+            "url": "https://news.google.com/rss/search?q=%D9%BE%D8%A7%DA%A9%D8%B3%D8%AA%D8%A7%D9%86&hl=fa&gl=IR&ceid=IR:fa",
+            "status": 200,
+            "final_url": "https://news.google.com/rss/search?q=%D9%BE%D8%A7%DA%A9%D8%B3%D8%AA%D8%A7%D9%86&hl=en-US&gl=US&ceid=US:en",
+            "content_type": "application/xml",
+            "bytes": 145867,
+            "elapsed_s": 1.52,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNZ05EMVRPTkFhd21JTEIwbUVMTHZta3lsRGo0QUpJbFRleEp6elpGZC1FLVhjR3hZTFFwQzAxZnJvTXd5WEN2Tkl3VUpkQXZ4WHBybTZUTldyeXA2Z1RuU3ZZdzNpNlNUaVB6N1ZTX2dValNZR29LT3Zoa1BKcjI1WEpiempHdWlzTDMtU3hieGJ5ZTRKTjRKRmhLV202QUloOXlncGxrTG1RbGYtRmx3d1ZxQnRwSlVUSHFZQ2tWeVlWeGpyLU8tczRRRFFielA5TWFpVEJxRW1ULUxDXzZoY2lR?oc=5",
+              "status": 200,
+              "final_url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNZ05EMVRPTkFhd21JTEIwbUVMTHZta3lsRGo0QUpJbFRleEp6elpGZC1FLVhjR3hZTFFwQzAxZnJvTXd5WEN2Tkl3VUpkQXZ4WHBybTZUTldyeXA2Z1RuU3ZZdzNpNlNUaVB6N1ZTX2dValNZR29LT3Zoa1BKcjI1WEpiempHdWlzTDMtU3hieGJ5ZTRKTjRKRmhLV202QUloOXlncGxrTG1RbGYtRmx3d1ZxQnRwSlVUSHFZQ2tWeVlWeGpyLU8tczRRRFFielA5TWFpVEJxRW1ULUxDXzZoY2lR?oc=5&ucbcb=1&hl=en-GB&gl=GB&ceid=GB:en",
+              "content_type": "text/html",
+              "bytes": 614143,
+              "elapsed_s": 2.55,
+              "error": null,
+              "resolver_host": "news.google.com",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 11,
+              "markers": [],
+              "full_text_on_page": false,
+              "page_kind": "google_news_wrapper",
+              "text_start": "Google News",
+              "feed_item_title": "DW News. . At least 27 people have been killed and dozens injured in a suspected suicide bombing at "
+            },
+            {
+              "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOQnJaRGNxYUR2dGN0WW1VcWxXeXVvNlNqS2M1SFF5TklUVDZYLU02VlQ2SnZ5S1ljaThqNlJNWUpCNVBUNFFlaWoxMjR5SUIxYXJyOTBjSVFCbGw5djFFZGRCUGRWU09veTdKa2lyV1Z0Ul9NYU1pcTlzSExBcXlOQ0xTdkZMZU5lcEwyWWlJNWg2cndxRlBiSmpHbEhtZUpDNFp0LWVmdDd2VXljbWpjVnBLQ0lIWjlwZGM4Ymdvbm9GMkJ6Xy1LX1RB?oc=5",
+              "status": 200,
+              "final_url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOQnJaRGNxYUR2dGN0WW1VcWxXeXVvNlNqS2M1SFF5TklUVDZYLU02VlQ2SnZ5S1ljaThqNlJNWUpCNVBUNFFlaWoxMjR5SUIxYXJyOTBjSVFCbGw5djFFZGRCUGRWU09veTdKa2lyV1Z0Ul9NYU1pcTlzSExBcXlOQ0xTdkZMZU5lcEwyWWlJNWg2cndxRlBiSmpHbEhtZUpDNFp0LWVmdDd2VXljbWpjVnBLQ0lIWjlwZGM4Ymdvbm9GMkJ6Xy1LX1RB?oc=5&ucbcb=1&hl=en-GB&gl=GB&ceid=GB:en",
+              "content_type": "text/html",
+              "bytes": 613430,
+              "elapsed_s": 2.39,
+              "error": null,
+              "resolver_host": "news.google.com",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 11,
+              "markers": [],
+              "full_text_on_page": false,
+              "page_kind": "google_news_wrapper",
+              "text_start": "Google News",
+              "feed_item_title": "Pakistan among world’s six most conflict-affected countries as monitor warns of worse 2027 - Arab Ne"
+            },
+            {
+              "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE9OV0VZenQ3ZWk1U2h0Y1hTaXhwaWsycnowY053UEs2NFJ3MnBubV8zcFRQa0l2Y0Rhbk00SHJrckZMYno1ejMwQQ?oc=5",
+              "status": 200,
+              "final_url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE9OV0VZenQ3ZWk1U2h0Y1hTaXhwaWsycnowY053UEs2NFJ3MnBubV8zcFRQa0l2Y0Rhbk00SHJrckZMYno1ejMwQQ?oc=5&ucbcb=1&hl=en-GB&gl=GB&ceid=GB:en",
+              "content_type": "text/html",
+              "bytes": 609592,
+              "elapsed_s": 2.48,
+              "error": null,
+              "resolver_host": "news.google.com",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 11,
+              "markers": [],
+              "full_text_on_page": false,
+              "page_kind": "google_news_wrapper",
+              "text_start": "Google News",
+              "feed_item_title": "Pakistan shrugs off Afghan Taliban's 'hilarious' claims of airstrikes in North Waziristan - Dawn"
+            }
+          ],
+          "items_count": 100,
+          "items_with_content_encoded": 0,
+          "median_text_len": 95,
+          "max_text_len": 1006,
+          "feed_text_kind": "headline/short",
+          "newest_published": "2026-12-26T11:37:33Z",
+          "oldest_published": "2021-10-22T07:00:00Z",
+          "publishers_top": {
+            "The Express Tribune": 45,
+            "Facebook": 11,
+            "Gwadar Pro": 4,
+            "Dawn": 3,
+            "Al-Monitor": 3,
+            "YouTube": 3,
+            "Arab News PK": 2,
+            "Tasnim": 2,
+            "Mehr News Agency": 2,
+            "Pakistan Today": 2
+          },
+          "samples": [
+            {
+              "title": "DW News. . At least 27 people have been killed and dozens injured in a suspected suicide bombing at a funeral in Pakista",
+              "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNZ05EMVRPTkFhd21JTEIwbUVMTHZta3lsRGo0QUpJbFRleEp6elpGZC1FLVhjR3hZTFFwQzAxZnJvTXd5WEN2Tkl3VUpkQXZ4WHBybTZUTldyeXA2Z1RuU3ZZdzNpNlNUaVB6N1ZTX2dValNZR29LT3Zoa1BKcjI1WEpiempHdWlzTDMtU3hieGJ5ZTRKTjRKRmhLV202QUloOXlncGxrTG1RbGYtRmx3d1ZxQnRwSlVUSHFZQ2tWeVlWeGpyLU8tczRRRFFielA5TWFpVEJxRW1ULUxDXzZoY2lR?oc=5",
+              "text_len": 323
+            },
+            {
+              "title": "Pakistan among world’s six most conflict-affected countries as monitor warns of worse 2027 - Arab News PK",
+              "link": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOQnJaRGNxYUR2dGN0WW1VcWxXeXVvNlNqS2M1SFF5TklUVDZYLU02VlQ2SnZ5S1ljaThqNlJNWUpCNVBUNFFlaWoxMjR5SUIxYXJyOTBjSVFCbGw5djFFZGRCUGRWU09veTdKa2lyV1Z0Ul9NYU1pcTlzSExBcXlOQ0xTdkZMZU5lcEwyWWlJNWg2cndxRlBiSmpHbEhtZUpDNFp0LWVmdDd2VXljbWpjVnBLQ0lIWjlwZGM4Ymdvbm9GMkJ6Xy1LX1RB?oc=5",
+              "text_len": 103
+            },
+            {
+              "title": "Pakistan shrugs off Afghan Taliban's 'hilarious' claims of airstrikes in North Waziristan - Dawn",
+              "link": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE9OV0VZenQ3ZWk1U2h0Y1hTaXhwaWsycnowY053UEs2NFJ3MnBubV8zcFRQa0l2Y0Rhbk00SHJrckZMYno1ejMwQQ?oc=5",
+              "text_len": 94
+            },
+            {
+              "title": "How far can Pakistan go in supporting Saudi Arabia under Mecca Pact? - Al-Monitor",
+              "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPT2FjYmE0N01qTFVRekhUMXlJRFowcHpwZUtjZHpqMGM5YlZhSGpyc3ZqNE0zWEtoYTJEWTRjN1k3YU1ySkZyOWtydVBCV1FQQlRleGJoZms5ZFVod1ZkNGZKeXF3LUUwcXloNElQN3dWcEcwUE1weG80WmUtUWZxb1RJWHdwdzZhcS05UzhFLWFmczFiSkxXMkZLZWdTazBCNEI1NlByekZFaE4tWlE?oc=5",
+              "text_len": 79
+            },
+            {
+              "title": "Pakistan’s LNG Imports Under Pressure: Impacts of the Strait of Hormuz’s Closure and Pakistan’s Diplomatic Response - CS",
+              "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPT3l4MzZfWThHOU52clEtS0VmNkhadU9PSV8xYnpYRzU0ZVpJNllDRXBWVFJ0YXlVT2gzQmpOZ0VwV3pyYWthZnBTU3VLOC1VVTBMbTgtbHhFM1BOd1FpQl9iYS1lV0xOdE1zU3EtaUM3MVlHbk5sdEJ6UlByLVV1eVlWSnF6VEJ3R0FpZzlYVEtoRmt5blJITS1kbDUtbzJ3NkVRay1SVDRVcm9mLVJmYQ?oc=5",
+              "text_len": 169
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "google-news-en",
+      "name": "Google News (en query: Pakistan)",
+      "language": "en",
+      "robots": {
+        "url": "https://news.google.com/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 14,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/rss/search": false,
+          "/rss/articles/CBMiW0FVX3lxTE9KS0s0TGRNRGRGandRT0tMV1RFNDNxZ2R5QWZpUmtrb3dwZGlnWXU2ckwyX0dhMGFoR0pLNDNuc0xuUGxaOTRKR0VRRUE1d1d1emVmb3dUbUUwcmc": false,
+          "/rss/articles/CBMilAFBVV95cUxPTzhVOC1rOGhTa2VzV1ZENllSVFgxSFdTLU4tTVRJemJnQlpKdXdxU0pBRUU5VXhxeWNDenk3Nng1N1IwWEdJTk83ZVVVZXEtanB0OFduMFVPUnppTzZNNmRMczNVS3I4b0hyeHZPQm9vU2tHUXRreU9qVHlKY1pYZVIxTTJHOWluVmprVXA4YlNUbGlU": false,
+          "/rss/articles/CBMigAFBVV95cUxPa1B1TmF3YjlPbDlDczA5SFJENkxXdE9ZeDBWV1YwNXUwRVU1ckg2VFJPNk5fMTVocGMzUUZjVUk5WXUxVVRWS3BCdTNpMjdRcDRjU3ZxcUtJSDJtaXNMTzJnWHBLYy16QU1NZ0ZGMFdVdEJEZk1Tc3VYWG9nMkFpVg": false
+        }
+      },
+      "terms": [
+        {
+          "label": "Google terms",
+          "url": "https://policies.google.com/terms",
+          "status": 200,
+          "final_url": "https://policies.google.com/terms",
+          "content_type": "text/html",
+          "bytes": 574637,
+          "elapsed_s": 0.85,
+          "error": null,
+          "text_len": 30818,
+          "keyword_hits": {
+            "reproduce": 1,
+            "crawl": 1,
+            "automated": 2,
+            "commercial": 1,
+            "non-commercial": 1,
+            "copyright": 5
+          },
+          "snippet": "Google Terms of Service – Privacy & Terms – Google Skip to main content Privacy & Terms Privacy & Terms Sign in Privacy & Terms Privacy & Terms Privacy & Terms Overview Privacy Policy Terms of Service Technologies FAQ Google Account Overview Privacy Policy Terms of Service Technologies FAQ Privacy &"
+        }
+      ],
+      "feeds": [
+        {
+          "label": "search: Pakistan",
+          "url": "https://news.google.com/rss/search?q=Pakistan&hl=en-US&gl=US&ceid=US:en",
+          "fetch": {
+            "url": "https://news.google.com/rss/search?q=Pakistan&hl=en-US&gl=US&ceid=US:en",
+            "status": 200,
+            "final_url": "https://news.google.com/rss/search?q=Pakistan&hl=en-US&gl=US&ceid=US:en",
+            "content_type": "application/xml",
+            "bytes": 162050,
+            "elapsed_s": 0.98,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9KS0s0TGRNRGRGandRT0tMV1RFNDNxZ2R5QWZpUmtrb3dwZGlnWXU2ckwyX0dhMGFoR0pLNDNuc0xuUGxaOTRKR0VRRUE1d1d1emVmb3dUbUUwcmc?oc=5",
+              "status": 200,
+              "final_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9KS0s0TGRNRGRGandRT0tMV1RFNDNxZ2R5QWZpUmtrb3dwZGlnWXU2ckwyX0dhMGFoR0pLNDNuc0xuUGxaOTRKR0VRRUE1d1d1emVmb3dUbUUwcmc?oc=5&ucbcb=1&hl=en-GB&gl=GB&ceid=GB:en",
+              "content_type": "text/html",
+              "bytes": 610154,
+              "elapsed_s": 2.56,
+              "error": null,
+              "resolver_host": "news.google.com",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 11,
+              "markers": [],
+              "full_text_on_page": false,
+              "page_kind": "google_news_wrapper",
+              "text_start": "Google News",
+              "feed_item_title": "Al Jazeera network banned from operating in Pakistan - BBC"
+            },
+            {
+              "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPTzhVOC1rOGhTa2VzV1ZENllSVFgxSFdTLU4tTVRJemJnQlpKdXdxU0pBRUU5VXhxeWNDenk3Nng1N1IwWEdJTk83ZVVVZXEtanB0OFduMFVPUnppTzZNNmRMczNVS3I4b0hyeHZPQm9vU2tHUXRreU9qVHlKY1pYZVIxTTJHOWluVmprVXA4YlNUbGlU?oc=5",
+              "status": 200,
+              "final_url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPTzhVOC1rOGhTa2VzV1ZENllSVFgxSFdTLU4tTVRJemJnQlpKdXdxU0pBRUU5VXhxeWNDenk3Nng1N1IwWEdJTk83ZVVVZXEtanB0OFduMFVPUnppTzZNNmRMczNVS3I4b0hyeHZPQm9vU2tHUXRreU9qVHlKY1pYZVIxTTJHOWluVmprVXA4YlNUbGlU?oc=5&ucbcb=1&hl=en-GB&gl=GB&ceid=GB:en",
+              "content_type": "text/html",
+              "bytes": 611849,
+              "elapsed_s": 2.43,
+              "error": null,
+              "resolver_host": "news.google.com",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 11,
+              "markers": [],
+              "full_text_on_page": false,
+              "page_kind": "google_news_wrapper",
+              "text_start": "Google News",
+              "feed_item_title": "'Unfair to demand the same valuations': PSL franchise owner says Pakistan players cannot expect over"
+            },
+            {
+              "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPa1B1TmF3YjlPbDlDczA5SFJENkxXdE9ZeDBWV1YwNXUwRVU1ckg2VFJPNk5fMTVocGMzUUZjVUk5WXUxVVRWS3BCdTNpMjdRcDRjU3ZxcUtJSDJtaXNMTzJnWHBLYy16QU1NZ0ZGMFdVdEJEZk1Tc3VYWG9nMkFpVg?oc=5",
+              "status": 200,
+              "final_url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPa1B1TmF3YjlPbDlDczA5SFJENkxXdE9ZeDBWV1YwNXUwRVU1ckg2VFJPNk5fMTVocGMzUUZjVUk5WXUxVVRWS3BCdTNpMjdRcDRjU3ZxcUtJSDJtaXNMTzJnWHBLYy16QU1NZ0ZGMFdVdEJEZk1Tc3VYWG9nMkFpVg?oc=5&ucbcb=1&hl=en-GB&gl=GB&ceid=GB:en",
+              "content_type": "text/html",
+              "bytes": 611257,
+              "elapsed_s": 2.5,
+              "error": null,
+              "resolver_host": "news.google.com",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 11,
+              "markers": [],
+              "full_text_on_page": false,
+              "page_kind": "google_news_wrapper",
+              "text_start": "Google News",
+              "feed_item_title": "Suicide Bombing Kills at Least 21 at Funeral in Pakistan - The New York Times"
+            }
+          ],
+          "items_count": 102,
+          "items_with_content_encoded": 0,
+          "median_text_len": 85,
+          "max_text_len": 209,
+          "feed_text_kind": "headline/short",
+          "newest_published": "2026-12-26T17:26:55Z",
+          "oldest_published": "2026-12-01T08:00:00Z",
+          "publishers_top": {
+            "Reuters": 9,
+            "Al Jazeera": 8,
+            "Rediff.com": 5,
+            "The Times of India": 4,
+            "Arab News PK": 4,
+            "The Tribune": 3,
+            "Dawn": 3,
+            "BBC": 2,
+            "The New York Times": 2,
+            "DW.com": 2
+          },
+          "samples": [
+            {
+              "title": "Al Jazeera network banned from operating in Pakistan - BBC",
+              "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9KS0s0TGRNRGRGandRT0tMV1RFNDNxZ2R5QWZpUmtrb3dwZGlnWXU2ckwyX0dhMGFoR0pLNDNuc0xuUGxaOTRKR0VRRUE1d1d1emVmb3dUbUUwcmc?oc=5",
+              "text_len": 209
+            },
+            {
+              "title": "'Unfair to demand the same valuations': PSL franchise owner says Pakistan players cannot expect overseas-level pay - Yah",
+              "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPTzhVOC1rOGhTa2VzV1ZENllSVFgxSFdTLU4tTVRJemJnQlpKdXdxU0pBRUU5VXhxeWNDenk3Nng1N1IwWEdJTk83ZVVVZXEtanB0OFduMFVPUnppTzZNNmRMczNVS3I4b0hyeHZPQm9vU2tHUXRreU9qVHlKY1pYZVIxTTJHOWluVmprVXA4YlNUbGlU?oc=5",
+              "text_len": 127
+            },
+            {
+              "title": "Suicide Bombing Kills at Least 21 at Funeral in Pakistan - The New York Times",
+              "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPa1B1TmF3YjlPbDlDczA5SFJENkxXdE9ZeDBWV1YwNXUwRVU1ckg2VFJPNk5fMTVocGMzUUZjVUk5WXUxVVRWS3BCdTNpMjdRcDRjU3ZxcUtJSDJtaXNMTzJnWHBLYy16QU1NZ0ZGMFdVdEJEZk1Tc3VYWG9nMkFpVg?oc=5",
+              "text_len": 206
+            },
+            {
+              "title": "India and Pakistan close 2026 with old rows, new accusations - DW.com",
+              "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNZ2luVmtRN1loX0FSSUxvNmg4MkNsYkM1Y0ZxYkhnVDBlVHBDbGo4TXUwSkRNQlRic25xem5vc1NPbTBOUnprbHlIVmtCR28wYmZDY3NCS3BldldzUWxWc3NNZEZSM3NxS2Q0VFlRSEhhTmlGUlF6SWQtbGlJWjdqTWtYR2RuaUdadWc4QW1SX1Y4cVViWDZN0gGXAUFVX3lxTE15SG00dzFqV1BGVUFPVzlyMG85NjZubVJiczN2OXlDLVFMRWY1TVA0NmtZYXUyVEJJMUFYVnV4OHBXanBuSXAyU2J6XzB6VEI3cDVpOERwTnhFVXBFVjZCSVh3Tjl1aUZVZk02TDlJQ0JQMmotcmd4RnowMVNpU1FFRkwyekxfdTEzRzBhbU9qTDF3ZkMzQVk?oc=5",
+              "text_len": 67
+            },
+            {
+              "title": "Pakistani airstrike in Afghanistan kills 12, Taliban says, amid mine attack tensions - Reuters",
+              "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPMEVVYkN2UHZCOTkzTVhHZDBUOElUTXlqaElKWTBxcnN2VVJ5X1VRNy1HQW5zcUxnYlZ4NGpsTDlQYjBmLXlJM1B2QzhiZnUwVVVaclBGcUM0bUlxNm9uOUhWMjhpckEtLVFxSURfMF9lUTBCNGxCakZzTnFjdzJxV1FpN1lWbFZtN3VzTmpEcWxCWXNaQ1d4aFBDN1FQVXJpRWIwdTl5WHlJTzFwTGpzSGN6eWt2OF9VeUg4?oc=5",
+              "text_len": 92
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dawn",
+      "name": "Dawn",
+      "language": "en",
+      "robots": {
+        "url": "https://www.dawn.com/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 14,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/feeds/home": true,
+          "/news/2053942/costly-electricity-flour-reverse-weekly-inflations-declining-trend": true,
+          "/news/2053923/president-signs-4-bills-into-law-including-one-creating-authority-to-develop-federal-properties": true,
+          "/feeds/world": true
+        }
+      },
+      "terms": [
+        {
+          "label": "terms",
+          "url": "https://www.dawn.com/terms",
+          "status": 403,
+          "final_url": "https://www.dawn.com/terms",
+          "content_type": "text/html",
+          "bytes": 0,
+          "elapsed_s": 0.77,
+          "error": "HTTP 403 Forbidden",
+          "text_len": 0,
+          "keyword_hits": {},
+          "snippet": ""
+        }
+      ],
+      "feeds": [
+        {
+          "label": "home",
+          "url": "https://www.dawn.com/feeds/home",
+          "fetch": {
+            "url": "https://www.dawn.com/feeds/home",
+            "status": 200,
+            "final_url": "https://www.dawn.com/feeds/home",
+            "content_type": "application/xml",
+            "bytes": 420492,
+            "elapsed_s": 0.9,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://www.dawn.com/news/2053942/costly-electricity-flour-reverse-weekly-inflations-declining-trend",
+              "status": 403,
+              "final_url": "https://www.dawn.com/news/2053942/costly-electricity-flour-reverse-weekly-inflations-declining-trend",
+              "content_type": "text/html",
+              "bytes": 0,
+              "elapsed_s": 0.76,
+              "error": "HTTP 403 Forbidden",
+              "resolver_host": "www.dawn.com",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 0,
+              "markers": [],
+              "full_text_on_page": false,
+              "page_kind": "access_denied",
+              "text_start": "",
+              "feed_item_title": "Costly electricity, flour reverse weekly inflation's declining trend"
+            },
+            {
+              "url": "https://www.dawn.com/news/2053923/president-signs-4-bills-into-law-including-one-creating-authority-to-develop-federal-properties",
+              "status": 403,
+              "final_url": "https://www.dawn.com/news/2053923/president-signs-4-bills-into-law-including-one-creating-authority-to-develop-federal-properties",
+              "content_type": "text/html",
+              "bytes": 0,
+              "elapsed_s": 0.76,
+              "error": "HTTP 403 Forbidden",
+              "resolver_host": "www.dawn.com",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 0,
+              "markers": [],
+              "full_text_on_page": false,
+              "page_kind": "access_denied",
+              "text_start": "",
+              "feed_item_title": "President signs 4 bills into law, including one creating authority to develop federal properties"
+            }
+          ],
+          "items_count": 28,
+          "items_with_content_encoded": 28,
+          "median_text_len": 4249,
+          "max_text_len": 16298,
+          "feed_text_kind": "full",
+          "newest_published": "2026-12-26T17:01:48Z",
+          "oldest_published": "2026-12-25T13:45:29Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "Costly electricity, flour reverse weekly inflation's declining trend",
+              "link": "https://www.dawn.com/news/2053942/costly-electricity-flour-reverse-weekly-inflations-declining-trend",
+              "text_len": 3362
+            },
+            {
+              "title": "President signs 4 bills into law, including one creating authority to develop federal properties",
+              "link": "https://www.dawn.com/news/2053923/president-signs-4-bills-into-law-including-one-creating-authority-to-develop-federal-properties",
+              "text_len": 13661
+            },
+            {
+              "title": "PSL's overseas splurge driven by market reality, says Multan Sultans owner",
+              "link": "https://www.dawn.com/news/2053922/psls-overseas-splurge-driven-by-market-reality-says-multan-sultans-owner",
+              "text_len": 3358
+            },
+            {
+              "title": "Deepest-draft vessel in Karachi Port's history berths at South Asia Pakistan Terminal",
+              "link": "https://www.dawn.com/news/2053913/deepest-draft-vessel-in-karachi-ports-history-berths-at-south-asia-pakistan-terminal",
+              "text_len": 2131
+            },
+            {
+              "title": "PTI accuses India of fomenting terrorism in Pakistan, calls on govt to bring terror groups to justice",
+              "link": "https://www.dawn.com/news/2053937/pti-accuses-india-of-fomenting-terrorism-in-pakistan-calls-on-govt-to-bring-terror-groups-to-justice",
+              "text_len": 5536
+            }
+          ]
+        },
+        {
+          "label": "world",
+          "url": "https://www.dawn.com/feeds/world",
+          "fetch": {
+            "url": "https://www.dawn.com/feeds/world",
+            "status": 200,
+            "final_url": "https://www.dawn.com/feeds/world",
+            "content_type": "application/xml",
+            "bytes": 247161,
+            "elapsed_s": 0.94,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [],
+          "items_count": 30,
+          "items_with_content_encoded": 29,
+          "median_text_len": 2857,
+          "max_text_len": 4666,
+          "feed_text_kind": "full",
+          "newest_published": "2026-12-26T16:45:35Z",
+          "oldest_published": "2026-12-24T03:54:41Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "Iraq authorities vow to respond 'with iron fist' after pro-Iran group's threats",
+              "link": "https://www.dawn.com/news/2053946/iraq-authorities-vow-to-respond-with-iron-fist-after-pro-iran-groups-threats",
+              "text_len": 4391
+            },
+            {
+              "title": "US warship spotted off Cuba; flights to nearby South Florida rerouted citing ‘special operations’",
+              "link": "https://www.dawn.com/news/2053899/us-warship-spotted-off-cuba-flights-to-nearby-south-florida-rerouted-citing-special-operations",
+              "text_len": 2935
+            },
+            {
+              "title": "Thousands protest in Bangladesh as ousted ex-PM Hasina plans return from exile",
+              "link": "https://www.dawn.com/news/2053919/thousands-protest-in-bangladesh-as-ousted-ex-pm-hasina-plans-return-from-exile",
+              "text_len": 4108
+            },
+            {
+              "title": "Netanyahu calls fresh anti-govt protest one week after violent clashes",
+              "link": "https://www.dawn.com/news/2053921/netanyahu-calls-fresh-anti-govt-protest-one-week-after-violent-clashes",
+              "text_len": 2780
+            },
+            {
+              "title": "Illegal coal mine blast kills eight in India: reports",
+              "link": "https://www.dawn.com/news/2053905/illegal-coal-mine-blast-kills-eight-in-india-reports",
+              "text_len": 1945
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bbc-en",
+      "name": "BBC News (English)",
+      "language": "en",
+      "robots": {
+        "url": "https://feeds.bbci.co.uk/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 20,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/news/world/asia/rss.xml": true,
+          "/news/articles/cqrkk011ggjno": true,
+          "/news/articles/cwy88y54lv9jo": true,
+          "/news/world/rss.xml": true
+        }
+      },
+      "terms": [
+        {
+          "label": "terms",
+          "url": "https://www.bbc.com/terms",
+          "status": 200,
+          "final_url": "https://www.bbc.com/terms",
+          "content_type": "text/html",
+          "bytes": 112,
+          "elapsed_s": 0.52,
+          "error": null,
+          "text_len": 0,
+          "keyword_hits": {},
+          "snippet": ""
+        }
+      ],
+      "feeds": [
+        {
+          "label": "world/asia",
+          "url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml",
+          "fetch": {
+            "url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml",
+            "status": 200,
+            "final_url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml",
+            "content_type": "text/xml",
+            "bytes": 15004,
+            "elapsed_s": 0.57,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://www.bbc.co.uk/news/articles/cqrkk011ggjno?at_medium=RSS&at_campaign=rss",
+              "status": 200,
+              "final_url": "https://www.bbc.co.uk/news/articles/cqrkk011ggjno?at_medium=RSS&at_campaign=rss",
+              "content_type": "text/html",
+              "bytes": 487625,
+              "elapsed_s": 0.79,
+              "error": null,
+              "resolver_host": "www.bbc.co.uk",
+              "p_count": 21,
+              "p_text_len": 2744,
+              "visible_text_len": 3075,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "Unrest grows in Bangladesh border town ahead of Sheikh Hasina's planned return Image source, EPA Image caption, Sheikh Hasina denies the charges against her and",
+              "feed_item_title": "Unrest grows in Bangladesh border town ahead of Sheikh Hasina's planned return"
+            },
+            {
+              "url": "https://www.bbc.co.uk/news/articles/cwy88y54lv9jo?at_medium=RSS&at_campaign=rss",
+              "status": 200,
+              "final_url": "https://www.bbc.co.uk/news/articles/cwy88y54lv9jo?at_medium=RSS&at_campaign=rss",
+              "content_type": "text/html",
+              "bytes": 489628,
+              "elapsed_s": 0.81,
+              "error": null,
+              "resolver_host": "www.bbc.co.uk",
+              "p_count": 18,
+              "p_text_len": 2970,
+              "visible_text_len": 3266,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "Japan's defence minister admits failures over soldier's death Image source, EPA Image caption, Shinjiro Koizumi faced criticism from Japan's prime minister for ",
+              "feed_item_title": "Japan's defence minister admits failures over soldier's death"
+            }
+          ],
+          "items_count": 19,
+          "items_with_content_encoded": 0,
+          "median_text_len": 101,
+          "max_text_len": 126,
+          "feed_text_kind": "headline/short",
+          "newest_published": "2026-12-26T16:14:23Z",
+          "oldest_published": "2026-12-18T23:01:59Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "Unrest grows in Bangladesh border town ahead of Sheikh Hasina's planned return",
+              "link": "https://www.bbc.co.uk/news/articles/cqrkk011ggjno?at_medium=RSS&at_campaign=rss",
+              "text_len": 101
+            },
+            {
+              "title": "Japan's defence minister admits failures over soldier's death",
+              "link": "https://www.bbc.co.uk/news/articles/cwy88y54lv9jo?at_medium=RSS&at_campaign=rss",
+              "text_len": 98
+            },
+            {
+              "title": "China warns of global economic chaos over US chip law",
+              "link": "https://www.bbc.co.uk/news/articles/c9x22ny8pjpno?at_medium=RSS&at_campaign=rss",
+              "text_len": 100
+            },
+            {
+              "title": "Al Jazeera network banned from operating in Pakistan",
+              "link": "https://www.bbc.co.uk/news/articles/cqz00rxr929lo?at_medium=RSS&at_campaign=rss",
+              "text_len": 115
+            },
+            {
+              "title": "South Korea's 'divorce of the century' closes as court confirms $700m settlement",
+              "link": "https://www.bbc.co.uk/news/articles/cmn44v8jndqvo?at_medium=RSS&at_campaign=rss",
+              "text_len": 80
+            }
+          ]
+        },
+        {
+          "label": "world",
+          "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+          "fetch": {
+            "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+            "status": 200,
+            "final_url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+            "content_type": "text/xml",
+            "bytes": 20938,
+            "elapsed_s": 0.45,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [],
+          "items_count": 27,
+          "items_with_content_encoded": 0,
+          "median_text_len": 114,
+          "max_text_len": 147,
+          "feed_text_kind": "headline/short",
+          "newest_published": "2026-12-26T17:10:46Z",
+          "oldest_published": "2026-12-23T22:54:43Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "Zelensky warns of potential 'massive' Russian strikes ahead of next ceasefire",
+              "link": "https://www.bbc.co.uk/news/articles/cqlyyvv34eydo?at_medium=RSS&at_campaign=rss",
+              "text_len": 142
+            },
+            {
+              "title": "Finland accuses Russia of new airspace violation, days after shooting down suspected missile",
+              "link": "https://www.bbc.co.uk/news/articles/cmq55l7xl5qpo?at_medium=RSS&at_campaign=rss",
+              "text_len": 127
+            },
+            {
+              "title": "Boko Haram kills 56 Chad soldiers near Niger border, army says",
+              "link": "https://www.bbc.co.uk/news/articles/cm700e9dg8xwo?at_medium=RSS&at_campaign=rss",
+              "text_len": 121
+            },
+            {
+              "title": "Unrest grows in Bangladesh border town ahead of Sheikh Hasina's planned return",
+              "link": "https://www.bbc.co.uk/news/articles/cqrkk011ggjno?at_medium=RSS&at_campaign=rss",
+              "text_len": 101
+            },
+            {
+              "title": "At least 14 elderly people killed in retirement home fire in Brazil",
+              "link": "https://www.bbc.co.uk/news/articles/cmy5530nvexxo?at_medium=RSS&at_campaign=rss",
+              "text_len": 102
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bbc-fa",
+      "name": "BBC Persian",
+      "language": "fa",
+      "robots": {
+        "url": "https://feeds.bbci.co.uk/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 20,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/persian/rss.xml": true,
+          "/persian/live/cm5yydge172et": true,
+          "/persian/articles/c51kkegpy9jjo": true
+        }
+      },
+      "terms": [
+        {
+          "label": "terms",
+          "url": "https://www.bbc.com/terms",
+          "status": 200,
+          "final_url": "https://www.bbc.com/terms",
+          "content_type": "text/html",
+          "bytes": 112,
+          "elapsed_s": 0.63,
+          "error": null,
+          "text_len": 0,
+          "keyword_hits": {},
+          "snippet": ""
+        }
+      ],
+      "feeds": [
+        {
+          "label": "all",
+          "url": "https://feeds.bbci.co.uk/persian/rss.xml",
+          "fetch": {
+            "url": "https://feeds.bbci.co.uk/persian/rss.xml",
+            "status": 200,
+            "final_url": "https://feeds.bbci.co.uk/persian/rss.xml",
+            "content_type": "text/xml",
+            "bytes": 32036,
+            "elapsed_s": 0.54,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://www.bbc.co.uk/persian/live/cm5yydge172et?at_medium=RSS&at_campaign=rss",
+              "status": 200,
+              "final_url": "https://www.bbc.com/persian/live/cm5yydge172et",
+              "content_type": "text/html",
+              "bytes": 327674,
+              "elapsed_s": 1.26,
+              "error": null,
+              "resolver_host": "www.bbc.com",
+              "p_count": 5,
+              "p_text_len": 583,
+              "visible_text_len": 647,
+              "markers": [],
+              "full_text_on_page": false,
+              "page_kind": "partial_text",
+              "text_start": "۱۹ دقیقه پیش حوثی‌ها از حمله به اهدافی در عربستان خبر دادند حوثی‌های یمن گفتند که در سه عملیات نظامی دو نیروگاه برق در ریاض، پایتخت عربستان سعودی، و یک رادار در",
+              "feed_item_title": "هشدار شدید‌الحن کتائب حزب‌الله به نخست‌وزیر عراق؛ مقام‌های عراقی: با مشت آهنین پاسخ می‌دهیم"
+            },
+            {
+              "url": "https://www.bbc.com/persian/articles/c51kkegpy9jjo?at_medium=RSS&at_campaign=rss",
+              "status": 200,
+              "final_url": "https://www.bbc.com/persian/articles/c51kkegpy9jjo?at_medium=RSS&at_campaign=rss",
+              "content_type": "text/html",
+              "bytes": 381888,
+              "elapsed_s": 0.77,
+              "error": null,
+              "resolver_host": "www.bbc.com",
+              "p_count": 29,
+              "p_text_len": 4674,
+              "visible_text_len": 9571,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "سفر هیئت بلندپایه سیاسی-امنیتی عراق به ایران، سازمان بدر بازگشت زودهنگام هیئت را تکذیب کرد - BBC News فارسی BBC News, فارسی مشاهده محتوا صفحه اول ببینید صفحه ها",
+              "feed_item_title": "سفر هیئت بلندپایه سیاسی-امنیتی عراق به ایران، سازمان بدر بازگشت زودهنگام هیئت را تکذیب کرد"
+            }
+          ],
+          "items_count": 27,
+          "items_with_content_encoded": 0,
+          "median_text_len": 244,
+          "max_text_len": 470,
+          "feed_text_kind": "summary",
+          "newest_published": "2026-12-26T14:46:12Z",
+          "oldest_published": "2024-10-09T16:33:20Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "هشدار شدید‌الحن کتائب حزب‌الله به نخست‌وزیر عراق؛ مقام‌های عراقی: با مشت آهنین پاسخ می‌دهیم",
+              "link": "https://www.bbc.co.uk/persian/live/cm5yydge172et?at_medium=RSS&at_campaign=rss",
+              "text_len": 470
+            },
+            {
+              "title": "سفر هیئت بلندپایه سیاسی-امنیتی عراق به ایران، سازمان بدر بازگشت زودهنگام هیئت را تکذیب کرد",
+              "link": "https://www.bbc.com/persian/articles/c51kkegpy9jjo?at_medium=RSS&at_campaign=rss",
+              "text_len": 450
+            },
+            {
+              "title": "نیکول پاشینیان، نخست‌وزیر ارمنستان، چگونه به چهره‌ای پرطرفدار در شبکه‌های اجتماعی تبدیل شد؟",
+              "link": "https://www.bbc.com/persian/articles/cq8eewl7g1p7o?at_medium=RSS&at_campaign=rss",
+              "text_len": 144
+            },
+            {
+              "title": "پس از کشته شدن خامنه‌ای، چرا هفت اقامتگاه کیم جونگ اون بازسازی شدند؟",
+              "link": "https://www.bbc.com/persian/articles/crwyy4l0l5llo?at_medium=RSS&at_campaign=rss",
+              "text_len": 233
+            },
+            {
+              "title": "آیا دریای مرده واقعا در حال مرگ است؟",
+              "link": "https://www.bbc.com/persian/articles/cvgye0jq9gqo?at_medium=RSS&at_campaign=rss",
+              "text_len": 335
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bbc-ur",
+      "name": "BBC Urdu",
+      "language": "ur",
+      "robots": {
+        "url": "https://feeds.bbci.co.uk/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 20,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/urdu/rss.xml": true,
+          "/urdu/live/cqe88dey36g3t": true,
+          "/urdu/articles/crjee94e20jko": true
+        }
+      },
+      "terms": [
+        {
+          "label": "terms",
+          "url": "https://www.bbc.com/terms",
+          "status": 200,
+          "final_url": "https://www.bbc.com/terms",
+          "content_type": "text/html",
+          "bytes": 112,
+          "elapsed_s": 0.62,
+          "error": null,
+          "text_len": 0,
+          "keyword_hits": {},
+          "snippet": ""
+        }
+      ],
+      "feeds": [
+        {
+          "label": "all",
+          "url": "https://feeds.bbci.co.uk/urdu/rss.xml",
+          "fetch": {
+            "url": "https://feeds.bbci.co.uk/urdu/rss.xml",
+            "status": 200,
+            "final_url": "https://feeds.bbci.co.uk/urdu/rss.xml",
+            "content_type": "text/xml",
+            "bytes": 25751,
+            "elapsed_s": 0.49,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://www.bbc.co.uk/urdu/live/cqe88dey36g3t?at_medium=RSS&at_campaign=rss",
+              "status": 200,
+              "final_url": "https://www.bbc.com/urdu/live/cqe88dey36g3t",
+              "content_type": "text/html",
+              "bytes": 472571,
+              "elapsed_s": 1.26,
+              "error": null,
+              "resolver_host": "www.bbc.com",
+              "p_count": 9,
+              "p_text_len": 1197,
+              "visible_text_len": 1316,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "59 منٹ قبل کراچی بندرگاہ پر دیوہیکل کنٹینر بردار جہاز کی آمد، سب سے زیادہ ڈرافٹ کا سابقہ ریکارڈ ٹوٹنے کا دعویٰ ،تصویر کا ذریعہ PTV کراچی پورٹ ٹرسٹ نے دعویٰ کیا ",
+              "feed_item_title": "سعودی دارالحکومت ریاض میں حوثیوں کا کروز میزائل حملہ: ملبہ گرنے سے دو خواتین ہلاک، 24 افراد زخمی"
+            },
+            {
+              "url": "https://www.bbc.com/urdu/articles/crjee94e20jko?at_medium=RSS&at_campaign=rss",
+              "status": 200,
+              "final_url": "https://www.bbc.com/urdu/articles/crjee94e20jko?at_medium=RSS&at_campaign=rss",
+              "content_type": "text/html",
+              "bytes": 430779,
+              "elapsed_s": 0.72,
+              "error": null,
+              "resolver_host": "www.bbc.com",
+              "p_count": 104,
+              "p_text_len": 13011,
+              "visible_text_len": 18722,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "’آپریشن سندور‘ کے دوران ’سر درد کا بہانہ‘: انڈین فضائیہ کے سکواڈرن لیڈر کا کورٹ مارشل، ایک سال قید کے خلاف اپیل بھی مسترد - BBC News اردو BBC News, اردو مواد پر",
+              "feed_item_title": "’آپریشن سندور‘ کے دوران ’سر درد کا بہانہ‘: انڈین فضائیہ کے سکواڈرن لیڈر کا کورٹ مارشل، ایک سال قید ک"
+            }
+          ],
+          "items_count": 22,
+          "items_with_content_encoded": 0,
+          "median_text_len": 239,
+          "max_text_len": 317,
+          "feed_text_kind": "summary",
+          "newest_published": "2026-12-26T15:47:56Z",
+          "oldest_published": "2026-11-04T03:59:57Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "سعودی دارالحکومت ریاض میں حوثیوں کا کروز میزائل حملہ: ملبہ گرنے سے دو خواتین ہلاک، 24 افراد زخمی",
+              "link": "https://www.bbc.co.uk/urdu/live/cqe88dey36g3t?at_medium=RSS&at_campaign=rss",
+              "text_len": 291
+            },
+            {
+              "title": "’آپریشن سندور‘ کے دوران ’سر درد کا بہانہ‘: انڈین فضائیہ کے سکواڈرن لیڈر کا کورٹ مارشل، ایک سال قید کے خلاف اپیل بھی مستر",
+              "link": "https://www.bbc.com/urdu/articles/crjee94e20jko?at_medium=RSS&at_campaign=rss",
+              "text_len": 279
+            },
+            {
+              "title": "ردا امان: مردان میں ٹک ٹاکر ’گڑیا جانی‘ کا مبینہ قتل، ’بہن کو لینے پہنچا تو وہ خون میں لت پت پڑی تھی‘",
+              "link": "https://www.bbc.com/urdu/articles/cr866we1nnjxo?at_medium=RSS&at_campaign=rss",
+              "text_len": 169
+            },
+            {
+              "title": "ترکی کے مقامی طور پر تیار کردہ ففتھ جنریشن طیارے ’کان‘ کی ’کامیاب پرواز‘ اور صدر اردوغان کی اُمید",
+              "link": "https://www.bbc.com/urdu/articles/c35yydwkknrqo?at_medium=RSS&at_campaign=rss",
+              "text_len": 229
+            },
+            {
+              "title": "عین وقت پر نشست کی تبدیلی اور عجیب مذاق: برازیلی فٹبال کلب کے طیارہ حادثے میں چھ افراد کیسے بچے؟",
+              "link": "https://www.bbc.com/urdu/articles/c6e990088zk1o?at_medium=RSS&at_campaign=rss",
+              "text_len": 263
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aljazeera-en",
+      "name": "Al Jazeera English",
+      "language": "en",
+      "robots": {
+        "url": "https://www.aljazeera.com/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 17,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/xml/rss/all.xml": true,
+          "/news/2026/12/26/us-lawmakers-increasingly-warn-trump-against-taking-military-action-in-cuba": true,
+          "/news/2026/12/26/at-least-20-dead-as-nigeria-suffers-second-christmas-crush-in-two-days": true
+        }
+      },
+      "terms": [
+        {
+          "label": "terms",
+          "url": "https://www.aljazeera.com/terms-and-conditions/",
+          "status": 200,
+          "final_url": "https://www.aljazeera.com/terms-and-conditions/",
+          "content_type": "text/html",
+          "bytes": 187933,
+          "elapsed_s": 0.72,
+          "error": null,
+          "text_len": 21302,
+          "keyword_hits": {
+            "reproduce": 2,
+            "scrape": 1,
+            "automated": 2,
+            "commercial": 3,
+            "non-commercial": 2,
+            "written permission": 1,
+            "copyright": 6
+          },
+          "snippet": "TERMS AND CONDITIONS | Today's latest from Al Jazeera Skip links Skip to Content Live Sign up Navigation menu News Show more news sections Middle East Africa Asia US & Canada Latin America Europe Asia Pacific Explained Sport Opinion Video Interactives More Show more sections Originals Features Econo"
+        }
+      ],
+      "feeds": [
+        {
+          "label": "all",
+          "url": "https://www.aljazeera.com/xml/rss/all.xml",
+          "fetch": {
+            "url": "https://www.aljazeera.com/xml/rss/all.xml",
+            "status": 200,
+            "final_url": "https://www.aljazeera.com/xml/rss/all.xml",
+            "content_type": "application/rss+xml",
+            "bytes": 17361,
+            "elapsed_s": 0.58,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://www.aljazeera.com/news/2026/12/26/us-lawmakers-increasingly-warn-trump-against-taking-military-action-in-cuba?traffic_source=rss",
+              "status": 200,
+              "final_url": "https://www.aljazeera.com/news/2026/12/26/us-lawmakers-increasingly-warn-trump-against-taking-military-action-in-cuba?traffic_source=rss",
+              "content_type": "text/html",
+              "bytes": 221377,
+              "elapsed_s": 0.66,
+              "error": null,
+              "resolver_host": "www.aljazeera.com",
+              "p_count": 29,
+              "p_text_len": 5196,
+              "visible_text_len": 7389,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "US lawmakers increasingly warn Trump against taking military action in Cuba | Military News | Al Jazeera Skip links Skip to Content Live Sign up Navigation menu",
+              "feed_item_title": "US lawmakers increasingly warn Trump against taking military action in Cuba"
+            },
+            {
+              "url": "https://www.aljazeera.com/news/2026/12/26/at-least-20-dead-as-nigeria-suffers-second-christmas-crush-in-two-days?traffic_source=rss",
+              "status": 200,
+              "final_url": "https://www.aljazeera.com/news/2026/12/26/at-least-20-dead-as-nigeria-suffers-second-christmas-crush-in-two-days?traffic_source=rss",
+              "content_type": "text/html",
+              "bytes": 212900,
+              "elapsed_s": 0.61,
+              "error": null,
+              "resolver_host": "www.aljazeera.com",
+              "p_count": 19,
+              "p_text_len": 2366,
+              "visible_text_len": 4736,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "At least 20 dead as Nigeria suffers second Christmas crush in two days | Food News | Al Jazeera Skip links Skip to Content Live Sign up Navigation menu News Sho",
+              "feed_item_title": "At least 20 dead as Nigeria suffers second Christmas crush in two days"
+            }
+          ],
+          "items_count": 25,
+          "items_with_content_encoded": 0,
+          "median_text_len": 115,
+          "max_text_len": 120,
+          "feed_text_kind": "headline/short",
+          "newest_published": "2026-12-26T17:24:30Z",
+          "oldest_published": "2026-12-26T09:35:41Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "Peruvians fight on Christmas Day to settle disputes",
+              "link": "https://www.aljazeera.com/video/newsfeed/2026/12/26/aje-onl-nf_peruvians-fight-on-christmas-day-to-settle-disputes-261226?traffic_source=rss",
+              "text_len": 120
+            },
+            {
+              "title": "Moment landslide crashes down an Indonesian hillside on Christmas Day",
+              "link": "https://www.aljazeera.com/video/newsfeed/2026/12/26/moment-landslide-crashes-down-an-indonesian-hillside-on-christmas-day?traffic_source=rss",
+              "text_len": 69
+            },
+            {
+              "title": "Iran says oil tanker ablaze after sea mine collision in Hormuz",
+              "link": "https://www.aljazeera.com/video/newsfeed/2026/12/26/iran-says-oil-tanker-ablaze-after-sea-mine-collision-in-hormuz?traffic_source=rss",
+              "text_len": 95
+            },
+            {
+              "title": "US lawmakers increasingly warn Trump against taking military action in Cuba",
+              "link": "https://www.aljazeera.com/news/2026/12/26/us-lawmakers-increasingly-warn-trump-against-taking-military-action-in-cuba?traffic_source=rss",
+              "text_len": 118
+            },
+            {
+              "title": "Al Jazeera responds to Pakistan’s closure of its Islamabad bureau",
+              "link": "https://www.aljazeera.com/video/newsfeed/2026/12/26/al-jazeera-responds-to-pakistans-closure-of-its-islamabad-bureau?traffic_source=rss",
+              "text_len": 65
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "irna-fa",
+      "name": "IRNA (fa)",
+      "language": "fa",
+      "robots": {
+        "url": "https://www.irna.ir/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 7,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/rss": true,
+          "/news/86359868/%D8%B4%DB%8C%D8%B1%D8%A7%D8%B2-%D9%85%DB%8C%D8%B2%D8%A8%D8%A7%D9%86-%DA%86%D9%87%D8%A7%D8%B1%D9%85%DB%8C%D9%86-%D8%AC%D8%B4%D9%86%D9%88%D8%A7%D8%B1%D9%87-%D9%88%D8%B1%D8%B2%D8%B4%DB%8C-%D8%A8%D8%A7%D9%86%D9%88%D8%A7%D9%86-%DA%A9%D8%A7%D8%B1%D9%85%D9%86%D8%AF-%D8%B2%D9%86%D8%AF%D8%A7%D9%86-%D9%87%D8%A7%DB%8C-%DA%A9%D8%B4%D9%88%D8%B1": true,
+          "/news/86359899/%D9%BE%D8%B2%D8%B4%DA%A9%DB%8C%D8%A7%D9%86-%D9%BE%DB%8C%D8%B4%DB%8C%D9%86%D9%87-%D8%B1%D9%88%D8%A7%D8%A8%D8%B7-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D9%88-%DA%98%D8%A7%D9%BE%D9%86-%D8%B2%D9%85%DB%8C%D9%86%D9%87-%D8%B3%D8%A7%D8%B2-%D8%AA%D9%88%D8%B3%D8%B9%D9%87-%D9%87%D9%85%DA%A9%D8%A7%D8%B1%DB%8C-%D9%87%D8%A7%DB%8C": true
+        }
+      },
+      "terms": [
+        {
+          "label": "rss page",
+          "url": "https://www.irna.ir/fa/rss",
+          "status": 200,
+          "final_url": "https://www.irna.ir/fa/rss",
+          "content_type": "text/html",
+          "bytes": 6206,
+          "elapsed_s": 0.62,
+          "error": null,
+          "text_len": 70,
+          "keyword_hits": {},
+          "snippet": "Transferring to the website... در ﺣﺎل اﻧﺘﻘﺎل ﺑﻪ ﺳﺎﯾﺖ ﻣﻮرد ﻧﻈﺮ ﻫﺴﺘﯿﺪ..."
+        }
+      ],
+      "feeds": [
+        {
+          "label": "all",
+          "url": "https://www.irna.ir/rss",
+          "fetch": {
+            "url": "https://www.irna.ir/rss",
+            "status": 200,
+            "final_url": "https://www.irna.ir/rss",
+            "content_type": "application/rss+xml",
+            "bytes": 47485,
+            "elapsed_s": 1.28,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://www.irna.ir/news/86359868/%D8%B4%DB%8C%D8%B1%D8%A7%D8%B2-%D9%85%DB%8C%D8%B2%D8%A8%D8%A7%D9%86-%DA%86%D9%87%D8%A7%D8%B1%D9%85%DB%8C%D9%86-%D8%AC%D8%B4%D9%86%D9%88%D8%A7%D8%B1%D9%87-%D9%88%D8%B1%D8%B2%D8%B4%DB%8C-%D8%A8%D8%A7%D9%86%D9%88%D8%A7%D9%86-%DA%A9%D8%A7%D8%B1%D9%85%D9%86%D8%AF-%D8%B2%D9%86%D8%AF%D8%A7%D9%86-%D9%87%D8%A7%DB%8C-%DA%A9%D8%B4%D9%88%D8%B1",
+              "status": 200,
+              "final_url": "https://www.irna.ir/news/86359868/%D8%B4%DB%8C%D8%B1%D8%A7%D8%B2-%D9%85%DB%8C%D8%B2%D8%A8%D8%A7%D9%86-%DA%86%D9%87%D8%A7%D8%B1%D9%85%DB%8C%D9%86-%D8%AC%D8%B4%D9%86%D9%88%D8%A7%D8%B1%D9%87-%D9%88%D8%B1%D8%B2%D8%B4%DB%8C-%D8%A8%D8%A7%D9%86%D9%88%D8%A7%D9%86-%DA%A9%D8%A7%D8%B1%D9%85%D9%86%D8%AF-%D8%B2%D9%86%D8%AF%D8%A7%D9%86-%D9%87%D8%A7%DB%8C-%DA%A9%D8%B4%D9%88%D8%B1",
+              "content_type": "text/html",
+              "bytes": 6012,
+              "elapsed_s": 0.81,
+              "error": null,
+              "resolver_host": "www.irna.ir",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 70,
+              "markers": [
+                "js_required"
+              ],
+              "full_text_on_page": false,
+              "page_kind": "js_required",
+              "text_start": "Transferring to the website... در ﺣﺎل اﻧﺘﻘﺎل ﺑﻪ ﺳﺎﯾﺖ ﻣﻮرد ﻧﻈﺮ ﻫﺴﺘﯿﺪ...",
+              "feed_item_title": "شیراز میزبان چهارمین جشنواره ورزشی بانوان کارمند زندان‌های کشور می‌شود"
+            },
+            {
+              "url": "https://www.irna.ir/news/86359899/%D9%BE%D8%B2%D8%B4%DA%A9%DB%8C%D8%A7%D9%86-%D9%BE%DB%8C%D8%B4%DB%8C%D9%86%D9%87-%D8%B1%D9%88%D8%A7%D8%A8%D8%B7-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D9%88-%DA%98%D8%A7%D9%BE%D9%86-%D8%B2%D9%85%DB%8C%D9%86%D9%87-%D8%B3%D8%A7%D8%B2-%D8%AA%D9%88%D8%B3%D8%B9%D9%87-%D9%87%D9%85%DA%A9%D8%A7%D8%B1%DB%8C-%D9%87%D8%A7%DB%8C",
+              "status": 200,
+              "final_url": "https://www.irna.ir/news/86359899/%D9%BE%D8%B2%D8%B4%DA%A9%DB%8C%D8%A7%D9%86-%D9%BE%DB%8C%D8%B4%DB%8C%D9%86%D9%87-%D8%B1%D9%88%D8%A7%D8%A8%D8%B7-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D9%88-%DA%98%D8%A7%D9%BE%D9%86-%D8%B2%D9%85%DB%8C%D9%86%D9%87-%D8%B3%D8%A7%D8%B2-%D8%AA%D9%88%D8%B3%D8%B9%D9%87-%D9%87%D9%85%DA%A9%D8%A7%D8%B1%DB%8C-%D9%87%D8%A7%DB%8C",
+              "content_type": "text/html",
+              "bytes": 6208,
+              "elapsed_s": 0.54,
+              "error": null,
+              "resolver_host": "www.irna.ir",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 70,
+              "markers": [
+                "js_required"
+              ],
+              "full_text_on_page": false,
+              "page_kind": "js_required",
+              "text_start": "Transferring to the website... در ﺣﺎل اﻧﺘﻘﺎل ﺑﻪ ﺳﺎﯾﺖ ﻣﻮرد ﻧﻈﺮ ﻫﺴﺘﯿﺪ...",
+              "feed_item_title": "پزشکیان: پیشینه روابط ایران و ژاپن، زمینه‌ساز توسعه همکاری‌های دوجانبه است"
+            }
+          ],
+          "items_count": 30,
+          "items_with_content_encoded": 0,
+          "median_text_len": 200,
+          "max_text_len": 366,
+          "feed_text_kind": "summary",
+          "newest_published": "2026-12-26T17:46:59Z",
+          "oldest_published": "2026-12-26T16:37:13Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "شیراز میزبان چهارمین جشنواره ورزشی بانوان کارمند زندان‌های کشور می‌شود",
+              "link": "https://www.irna.ir/news/86359868/%D8%B4%DB%8C%D8%B1%D8%A7%D8%B2-%D9%85%DB%8C%D8%B2%D8%A8%D8%A7%D9%86-%DA%86%D9%87%D8%A7%D8%B1%D9%85%DB%8C%D9%86-%D8%AC%D8%B4%D9%86%D9%88%D8%A7%D8%B1%D9%87-%D9%88%D8%B1%D8%B2%D8%B4%DB%8C-%D8%A8%D8%A7%D9%86%D9%88%D8%A7%D9%86-%DA%A9%D8%A7%D8%B1%D9%85%D9%86%D8%AF-%D8%B2%D9%86%D8%AF%D8%A7%D9%86-%D9%87%D8%A7%DB%8C-%DA%A9%D8%B4%D9%88%D8%B1",
+              "text_len": 267
+            },
+            {
+              "title": "پزشکیان: پیشینه روابط ایران و ژاپن، زمینه‌ساز توسعه همکاری‌های دوجانبه است",
+              "link": "https://www.irna.ir/news/86359899/%D9%BE%D8%B2%D8%B4%DA%A9%DB%8C%D8%A7%D9%86-%D9%BE%DB%8C%D8%B4%DB%8C%D9%86%D9%87-%D8%B1%D9%88%D8%A7%D8%A8%D8%B7-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D9%88-%DA%98%D8%A7%D9%BE%D9%86-%D8%B2%D9%85%DB%8C%D9%86%D9%87-%D8%B3%D8%A7%D8%B2-%D8%AA%D9%88%D8%B3%D8%B9%D9%87-%D9%87%D9%85%DA%A9%D8%A7%D8%B1%DB%8C-%D9%87%D8%A7%DB%8C",
+              "text_len": 345
+            },
+            {
+              "title": "یک رسانه عربستانی پیش‌بینی کرد؛ رونالدو چه زمانی هزارمین گل خود را به ثمر می‌رساند",
+              "link": "https://www.irna.ir/news/86359888/%DB%8C%DA%A9-%D8%B1%D8%B3%D8%A7%D9%86%D9%87-%D8%B9%D8%B1%D8%A8%D8%B3%D8%AA%D8%A7%D9%86%DB%8C-%D9%BE%DB%8C%D8%B4-%D8%A8%DB%8C%D9%86%DB%8C-%DA%A9%D8%B1%D8%AF-%D8%B1%D9%88%D9%86%D8%A7%D9%84%D8%AF%D9%88-%DA%86%D9%87-%D8%B2%D9%85%D8%A7%D9%86%DB%8C-%D9%87%D8%B2%D8%A7%D8%B1%D9%85%DB%8C%D9%86-%DA%AF%D9%84-%D8%AE%D9%88%D8%AF",
+              "text_len": 170
+            },
+            {
+              "title": "پزشکیان: ایران توسعه روابط سازنده با کشورهای جهان را دنبال می‌کند",
+              "link": "https://www.irna.ir/news/86359896/%D9%BE%D8%B2%D8%B4%DA%A9%DB%8C%D8%A7%D9%86-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D8%AA%D9%88%D8%B3%D8%B9%D9%87-%D8%B1%D9%88%D8%A7%D8%A8%D8%B7-%D8%B3%D8%A7%D8%B2%D9%86%D8%AF%D9%87-%D8%A8%D8%A7-%DA%A9%D8%B4%D9%88%D8%B1%D9%87%D8%A7%DB%8C-%D8%AC%D9%87%D8%A7%D9%86-%D8%B1%D8%A7-%D8%AF%D9%86%D8%A8%D8%A7%D9%84-%D9%85%DB%8C-%DA%A9%D9%86%D8%AF",
+              "text_len": 361
+            },
+            {
+              "title": "ثبت بیش از ۱۵ هزار شکایت بیمه‌ای/۶۸۵ مورد در حال رسیدگی است",
+              "link": "https://www.irna.ir/news/86359891/%D8%A2%D9%85%D8%A7%D8%B1-%D8%B4%DA%A9%D8%A7%DB%8C%D8%A7%D8%AA-%D8%A8%DB%8C%D9%85%D9%87-%D8%A7%DB%8C-%D8%AF%D8%B1-%D9%87%D8%B4%D8%AA-%D9%85%D8%A7%D9%87%D9%87-%D8%B3%D8%A7%D9%84-%DB%B1%DB%B4%DB%B0%DB%B5-%D9%85%D9%86%D8%AA%D8%B4%D8%B1-%D8%B4%D8%AF",
+              "text_len": 159
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "irna-en",
+      "name": "IRNA English",
+      "language": "en",
+      "robots": {
+        "url": "https://en.irna.ir/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 7,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/rss": true,
+          "/news/86359863/Aref-Enemies-humiliated-by-Iran-s-flag-at-2028-LA-Olympics": true,
+          "/news/86359816/Iran-s-enemies-defeated-on-military-political-fronts-Ghalibaf": true
+        }
+      },
+      "terms": [
+        {
+          "label": "rss page",
+          "url": "https://en.irna.ir/rss",
+          "status": 200,
+          "final_url": "https://en.irna.ir/rss",
+          "content_type": "application/rss+xml",
+          "bytes": 25832,
+          "elapsed_s": 0.96,
+          "error": null,
+          "text_len": 25832,
+          "keyword_hits": {},
+          "snippet": ""
+        }
+      ],
+      "feeds": [
+        {
+          "label": "all",
+          "url": "https://en.irna.ir/rss",
+          "fetch": {
+            "url": "https://en.irna.ir/rss",
+            "status": 200,
+            "final_url": "https://en.irna.ir/rss",
+            "content_type": "application/rss+xml",
+            "bytes": 25832,
+            "elapsed_s": 1.04,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://en.irna.ir/news/86359863/Aref-Enemies-humiliated-by-Iran-s-flag-at-2028-LA-Olympics",
+              "status": 200,
+              "final_url": "https://en.irna.ir/news/86359863/Aref-Enemies-humiliated-by-Iran-s-flag-at-2028-LA-Olympics",
+              "content_type": "text/html",
+              "bytes": 6172,
+              "elapsed_s": 0.56,
+              "error": null,
+              "resolver_host": "en.irna.ir",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 70,
+              "markers": [
+                "js_required"
+              ],
+              "full_text_on_page": false,
+              "page_kind": "js_required",
+              "text_start": "Transferring to the website... در ﺣﺎل اﻧﺘﻘﺎل ﺑﻪ ﺳﺎﯾﺖ ﻣﻮرد ﻧﻈﺮ ﻫﺴﺘﯿﺪ...",
+              "feed_item_title": "Aref: Enemies humiliated by Iran’s flag at 2028 LA Olympics"
+            },
+            {
+              "url": "https://en.irna.ir/news/86359816/Iran-s-enemies-defeated-on-military-political-fronts-Ghalibaf",
+              "status": 200,
+              "final_url": "https://en.irna.ir/news/86359816/Iran-s-enemies-defeated-on-military-political-fronts-Ghalibaf",
+              "content_type": "text/html",
+              "bytes": 6145,
+              "elapsed_s": 0.54,
+              "error": null,
+              "resolver_host": "en.irna.ir",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 70,
+              "markers": [
+                "js_required"
+              ],
+              "full_text_on_page": false,
+              "page_kind": "js_required",
+              "text_start": "Transferring to the website... در ﺣﺎل اﻧﺘﻘﺎل ﺑﻪ ﺳﺎﯾﺖ ﻣﻮرد ﻧﻈﺮ ﻫﺴﺘﯿﺪ...",
+              "feed_item_title": "Iran’s enemies defeated on military, political fronts: Ghalibaf"
+            }
+          ],
+          "items_count": 30,
+          "items_with_content_encoded": 0,
+          "median_text_len": 206,
+          "max_text_len": 327,
+          "feed_text_kind": "summary",
+          "newest_published": "2026-12-26T17:33:15Z",
+          "oldest_published": "2026-12-25T19:29:26Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "Aref: Enemies humiliated by Iran’s flag at 2028 LA Olympics",
+              "link": "https://en.irna.ir/news/86359863/Aref-Enemies-humiliated-by-Iran-s-flag-at-2028-LA-Olympics",
+              "text_len": 205
+            },
+            {
+              "title": "Iran’s enemies defeated on military, political fronts: Ghalibaf",
+              "link": "https://en.irna.ir/news/86359816/Iran-s-enemies-defeated-on-military-political-fronts-Ghalibaf",
+              "text_len": 203
+            },
+            {
+              "title": "14 Iranian prisoners released and returned from Azerbaijan, embassy says",
+              "link": "https://en.irna.ir/news/86359822/14-Iranian-prisoners-released-and-returned-from-Azerbaijan-embassy",
+              "text_len": 179
+            },
+            {
+              "title": "Iran’s power generation capacity nears 110,000 MW, minister says",
+              "link": "https://en.irna.ir/news/86359742/Iran-s-power-generation-capacity-nears-110-000-MW-minister-says",
+              "text_len": 214
+            },
+            {
+              "title": "Newcastle vs Man City: Maresca faces Haaland decision as Wissa misses out",
+              "link": "https://en.irna.ir/news/86359730/Newcastle-vs-Man-City-Maresca-faces-Haaland-decision-as-Wissa",
+              "text_len": 142
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "isna-fa",
+      "name": "ISNA (fa)",
+      "language": "fa",
+      "robots": {
+        "url": "https://www.isna.ir/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 3,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/rss": true,
+          "/news/1405100502451/%D9%BE%D8%B2%D8%B4%DA%A9%DB%8C%D8%A7%D9%86-%DA%98%D8%A7%D9%BE%D9%86-%D8%AF%D8%B1-%D8%B1%D9%88%D8%A7%D8%A8%D8%B7-%D8%A8%D8%A7-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D8%AA%D8%AD%D8%AA-%D8%AA%D8%A3%D8%AB%DB%8C%D8%B1-%D8%AA%D9%88%D8%B5%DB%8C%D9%87-%D9%87%D8%A7-%D9%88-%D9%85%D8%A7%D9%86%D8%B9-%D8%AA%D8%B1%D8%A7%D8%B4%DB%8C-%D9%87%D8%A7%DB%8C": true,
+          "/news/1405100502450/%D8%B9%D8%B1%D8%A7%D9%82%DA%86%DB%8C-%D8%B3%DB%8C%D8%A7%D8%B3%D8%AA-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D8%AF%D8%B1%D8%A8%D8%A7%D8%B1%D9%87-%D9%85%D9%85%D9%86%D9%88%D8%B9%DB%8C%D8%AA-%D8%B3%D9%84%D8%A7%D8%AD-%D9%87%D8%B3%D8%AA%D9%87-%D8%A7%DB%8C-%D8%AA%D8%BA%DB%8C%DB%8C%D8%B1-%D9%86%DA%A9%D8%B1%D8%AF%D9%87-%D8%A7%D8%B3%D8%AA": true
+        }
+      },
+      "terms": [
+        {
+          "label": "rss page",
+          "url": "https://www.isna.ir/fa/rss",
+          "status": 200,
+          "final_url": "https://www.isna.ir/rss",
+          "content_type": "application/rss+xml",
+          "bytes": 47754,
+          "elapsed_s": 1.76,
+          "error": null,
+          "text_len": 47754,
+          "keyword_hits": {},
+          "snippet": ""
+        }
+      ],
+      "feeds": [
+        {
+          "label": "all",
+          "url": "https://www.isna.ir/rss",
+          "fetch": {
+            "url": "https://www.isna.ir/rss",
+            "status": 200,
+            "final_url": "https://www.isna.ir/rss",
+            "content_type": "application/rss+xml",
+            "bytes": 47754,
+            "elapsed_s": 1.0,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://www.isna.ir/news/1405100502451/%D9%BE%D8%B2%D8%B4%DA%A9%DB%8C%D8%A7%D9%86-%DA%98%D8%A7%D9%BE%D9%86-%D8%AF%D8%B1-%D8%B1%D9%88%D8%A7%D8%A8%D8%B7-%D8%A8%D8%A7-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D8%AA%D8%AD%D8%AA-%D8%AA%D8%A3%D8%AB%DB%8C%D8%B1-%D8%AA%D9%88%D8%B5%DB%8C%D9%87-%D9%87%D8%A7-%D9%88-%D9%85%D8%A7%D9%86%D8%B9-%D8%AA%D8%B1%D8%A7%D8%B4%DB%8C-%D9%87%D8%A7%DB%8C",
+              "status": 200,
+              "final_url": "https://www.isna.ir/news/1405100502451/%D9%BE%D8%B2%D8%B4%DA%A9%DB%8C%D8%A7%D9%86-%DA%98%D8%A7%D9%BE%D9%86-%D8%AF%D8%B1-%D8%B1%D9%88%D8%A7%D8%A8%D8%B7-%D8%A8%D8%A7-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D8%AA%D8%AD%D8%AA-%D8%AA%D8%A3%D8%AB%DB%8C%D8%B1-%D8%AA%D9%88%D8%B5%DB%8C%D9%87-%D9%87%D8%A7-%D9%88-%D9%85%D8%A7%D9%86%D8%B9-%D8%AA%D8%B1%D8%A7%D8%B4%DB%8C-%D9%87%D8%A7%DB%8C",
+              "content_type": "text/html",
+              "bytes": 5990,
+              "elapsed_s": 0.6,
+              "error": null,
+              "resolver_host": "www.isna.ir",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 70,
+              "markers": [
+                "js_required"
+              ],
+              "full_text_on_page": false,
+              "page_kind": "js_required",
+              "text_start": "Transferring to the website... در ﺣﺎل اﻧﺘﻘﺎل ﺑﻪ ﺳﺎﯾﺖ ﻣﻮرد ﻧﻈﺮ ﻫﺴﺘﯿﺪ...",
+              "feed_item_title": "پزشکیان: ژاپن در روابط با ایران، تحت تأثیر توصیه‌ها و مانع‌تراشی‌های آمریکا قرار نگیرد"
+            },
+            {
+              "url": "https://www.isna.ir/news/1405100502450/%D8%B9%D8%B1%D8%A7%D9%82%DA%86%DB%8C-%D8%B3%DB%8C%D8%A7%D8%B3%D8%AA-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D8%AF%D8%B1%D8%A8%D8%A7%D8%B1%D9%87-%D9%85%D9%85%D9%86%D9%88%D8%B9%DB%8C%D8%AA-%D8%B3%D9%84%D8%A7%D8%AD-%D9%87%D8%B3%D8%AA%D9%87-%D8%A7%DB%8C-%D8%AA%D8%BA%DB%8C%DB%8C%D8%B1-%D9%86%DA%A9%D8%B1%D8%AF%D9%87-%D8%A7%D8%B3%D8%AA",
+              "status": 200,
+              "final_url": "https://www.isna.ir/news/1405100502450/%D8%B9%D8%B1%D8%A7%D9%82%DA%86%DB%8C-%D8%B3%DB%8C%D8%A7%D8%B3%D8%AA-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D8%AF%D8%B1%D8%A8%D8%A7%D8%B1%D9%87-%D9%85%D9%85%D9%86%D9%88%D8%B9%DB%8C%D8%AA-%D8%B3%D9%84%D8%A7%D8%AD-%D9%87%D8%B3%D8%AA%D9%87-%D8%A7%DB%8C-%D8%AA%D8%BA%DB%8C%DB%8C%D8%B1-%D9%86%DA%A9%D8%B1%D8%AF%D9%87-%D8%A7%D8%B3%D8%AA",
+              "content_type": "text/html",
+              "bytes": 6187,
+              "elapsed_s": 0.51,
+              "error": null,
+              "resolver_host": "www.isna.ir",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 70,
+              "markers": [
+                "js_required"
+              ],
+              "full_text_on_page": false,
+              "page_kind": "js_required",
+              "text_start": "Transferring to the website... در ﺣﺎل اﻧﺘﻘﺎل ﺑﻪ ﺳﺎﯾﺖ ﻣﻮرد ﻧﻈﺮ ﻫﺴﺘﯿﺪ...",
+              "feed_item_title": "عراقچی: سیاست ایران درباره ممنوعیت سلاح هسته‌ای تغییر نکرده است"
+            }
+          ],
+          "items_count": 30,
+          "items_with_content_encoded": 0,
+          "median_text_len": 188,
+          "max_text_len": 393,
+          "feed_text_kind": "summary",
+          "newest_published": "2026-12-26T17:47:01Z",
+          "oldest_published": "2026-12-26T16:19:18Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "پزشکیان: ژاپن در روابط با ایران، تحت تأثیر توصیه‌ها و مانع‌تراشی‌های آمریکا قرار نگیرد",
+              "link": "https://www.isna.ir/news/1405100502451/%D9%BE%D8%B2%D8%B4%DA%A9%DB%8C%D8%A7%D9%86-%DA%98%D8%A7%D9%BE%D9%86-%D8%AF%D8%B1-%D8%B1%D9%88%D8%A7%D8%A8%D8%B7-%D8%A8%D8%A7-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D8%AA%D8%AD%D8%AA-%D8%AA%D8%A3%D8%AB%DB%8C%D8%B1-%D8%AA%D9%88%D8%B5%DB%8C%D9%87-%D9%87%D8%A7-%D9%88-%D9%85%D8%A7%D9%86%D8%B9-%D8%AA%D8%B1%D8%A7%D8%B4%DB%8C-%D9%87%D8%A7%DB%8C",
+              "text_len": 211
+            },
+            {
+              "title": "عراقچی: سیاست ایران درباره ممنوعیت سلاح هسته‌ای تغییر نکرده است",
+              "link": "https://www.isna.ir/news/1405100502450/%D8%B9%D8%B1%D8%A7%D9%82%DA%86%DB%8C-%D8%B3%DB%8C%D8%A7%D8%B3%D8%AA-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D8%AF%D8%B1%D8%A8%D8%A7%D8%B1%D9%87-%D9%85%D9%85%D9%86%D9%88%D8%B9%DB%8C%D8%AA-%D8%B3%D9%84%D8%A7%D8%AD-%D9%87%D8%B3%D8%AA%D9%87-%D8%A7%DB%8C-%D8%AA%D8%BA%DB%8C%DB%8C%D8%B1-%D9%86%DA%A9%D8%B1%D8%AF%D9%87-%D8%A7%D8%B3%D8%AA",
+              "text_len": 149
+            },
+            {
+              "title": "استاندار کرمانشاه: موانع توسعه صادرات از مرزهای استان با هماهنگی دستگاه‌ها برطرف شود",
+              "link": "https://www.isna.ir/news/1405100502449/%D8%A7%D8%B3%D8%AA%D8%A7%D9%86%D8%AF%D8%A7%D8%B1-%DA%A9%D8%B1%D9%85%D8%A7%D9%86%D8%B4%D8%A7%D9%87-%D9%85%D9%88%D8%A7%D9%86%D8%B9-%D8%AA%D9%88%D8%B3%D8%B9%D9%87-%D8%B5%D8%A7%D8%AF%D8%B1%D8%A7%D8%AA-%D8%A7%D8%B2-%D9%85%D8%B1%D8%B2%D9%87%D8%A7%DB%8C-%D8%A7%D8%B3%D8%AA%D8%A7%D9%86-%D8%A8%D8%A7-%D9%87%D9%85%D8%A7%D9%87%D9%86%DA%AF%DB%8C",
+              "text_len": 307
+            },
+            {
+              "title": "پنتاگون برای پرداخت حقوق نظامیان با کمبود بودجه مواجه می‌شود",
+              "link": "https://www.isna.ir/news/1405100502448/%D9%BE%D9%86%D8%AA%D8%A7%DA%AF%D9%88%D9%86-%D8%A8%D8%B1%D8%A7%DB%8C-%D9%BE%D8%B1%D8%AF%D8%A7%D8%AE%D8%AA-%D8%AD%D9%82%D9%88%D9%82-%D9%86%D8%B8%D8%A7%D9%85%DB%8C%D8%A7%D9%86-%D8%A8%D8%A7-%DA%A9%D9%85%D8%A8%D9%88%D8%AF-%D8%A8%D9%88%D8%AF%D8%AC%D9%87-%D9%85%D9%88%D8%A7%D8%AC%D9%87-%D9%85%DB%8C-%D8%B4%D9%88%D8%AF",
+              "text_len": 176
+            },
+            {
+              "title": "پزشکیان: تحریم و تهدید نمی‌تواند ملت ایران را به تسلیم وادار کند",
+              "link": "https://www.isna.ir/news/1405100502447/%D9%BE%D8%B2%D8%B4%DA%A9%DB%8C%D8%A7%D9%86-%D8%AA%D8%AD%D8%B1%DB%8C%D9%85-%D9%88-%D8%AA%D9%87%D8%AF%DB%8C%D8%AF-%D9%86%D9%85%DB%8C-%D8%AA%D9%88%D8%A7%D9%86%D8%AF-%D9%85%D9%84%D8%AA-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D8%B1%D8%A7-%D8%A8%D9%87-%D8%AA%D8%B3%D9%84%DB%8C%D9%85-%D9%88%D8%A7%D8%AF%D8%A7%D8%B1",
+              "text_len": 235
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "isna-en",
+      "name": "ISNA English",
+      "language": "en",
+      "robots": {
+        "url": "https://en.isna.ir/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 3,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/rss": true,
+          "/news/1405100502446/Pezeshkian-Iran-and-Azerbaijan-Will-Not-Allow-Foreign-Interference": true,
+          "/news/1405100502434/Araghchi-Iran-Nuclear-Policy-Unchanged": true
+        }
+      },
+      "terms": [
+        {
+          "label": "rss page",
+          "url": "https://en.isna.ir/rss",
+          "status": 200,
+          "final_url": "https://en.isna.ir/rss",
+          "content_type": "application/rss+xml",
+          "bytes": 25482,
+          "elapsed_s": 0.83,
+          "error": null,
+          "text_len": 25482,
+          "keyword_hits": {},
+          "snippet": ""
+        }
+      ],
+      "feeds": [
+        {
+          "label": "all",
+          "url": "https://en.isna.ir/rss",
+          "fetch": {
+            "url": "https://en.isna.ir/rss",
+            "status": 200,
+            "final_url": "https://en.isna.ir/rss",
+            "content_type": "application/rss+xml",
+            "bytes": 25482,
+            "elapsed_s": 0.83,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://en.isna.ir/news/1405100502446/Pezeshkian-Iran-and-Azerbaijan-Will-Not-Allow-Foreign-Interference",
+              "status": 200,
+              "final_url": "https://en.isna.ir/news/1405100502446/Pezeshkian-Iran-and-Azerbaijan-Will-Not-Allow-Foreign-Interference",
+              "content_type": "text/html",
+              "bytes": 6084,
+              "elapsed_s": 0.55,
+              "error": null,
+              "resolver_host": "en.isna.ir",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 70,
+              "markers": [
+                "js_required"
+              ],
+              "full_text_on_page": false,
+              "page_kind": "js_required",
+              "text_start": "Transferring to the website... در ﺣﺎل اﻧﺘﻘﺎل ﺑﻪ ﺳﺎﯾﺖ ﻣﻮرد ﻧﻈﺮ ﻫﺴﺘﯿﺪ...",
+              "feed_item_title": "Pezeshkian: Iran and Azerbaijan Will Not Allow Foreign Interference to Harm Ties"
+            },
+            {
+              "url": "https://en.isna.ir/news/1405100502434/Araghchi-Iran-Nuclear-Policy-Unchanged",
+              "status": 200,
+              "final_url": "https://en.isna.ir/news/1405100502434/Araghchi-Iran-Nuclear-Policy-Unchanged",
+              "content_type": "text/html",
+              "bytes": 6168,
+              "elapsed_s": 0.54,
+              "error": null,
+              "resolver_host": "en.isna.ir",
+              "p_count": 0,
+              "p_text_len": 0,
+              "visible_text_len": 70,
+              "markers": [
+                "js_required"
+              ],
+              "full_text_on_page": false,
+              "page_kind": "js_required",
+              "text_start": "Transferring to the website... در ﺣﺎل اﻧﺘﻘﺎل ﺑﻪ ﺳﺎﯾﺖ ﻣﻮرد ﻧﻈﺮ ﻫﺴﺘﯿﺪ...",
+              "feed_item_title": "Araghchi: Iran Nuclear Policy Unchanged"
+            }
+          ],
+          "items_count": 30,
+          "items_with_content_encoded": 0,
+          "median_text_len": 223,
+          "max_text_len": 390,
+          "feed_text_kind": "summary",
+          "newest_published": "2026-12-26T17:20:30Z",
+          "oldest_published": "2026-12-24T18:26:15Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "Pezeshkian: Iran and Azerbaijan Will Not Allow Foreign Interference to Harm Ties",
+              "link": "https://en.isna.ir/news/1405100502446/Pezeshkian-Iran-and-Azerbaijan-Will-Not-Allow-Foreign-Interference",
+              "text_len": 295
+            },
+            {
+              "title": "Araghchi: Iran Nuclear Policy Unchanged",
+              "link": "https://en.isna.ir/news/1405100502434/Araghchi-Iran-Nuclear-Policy-Unchanged",
+              "text_len": 263
+            },
+            {
+              "title": "Ghalibaf: Exiting 'Neither War Nor Peace' Situation Is Directive of Supreme Leader",
+              "link": "https://en.isna.ir/news/1405100502425/Ghalibaf-Exiting-Neither-War-Nor-Peace-Situation-Is-Directive",
+              "text_len": 385
+            },
+            {
+              "title": "Iraqi Envoy to Tehran: Talks With Iran Continuing in Positive Atmosphere",
+              "link": "https://en.isna.ir/news/1405100502424/Iraqi-Envoy-to-Tehran-Talks-With-Iran-Continuing-in-Positive",
+              "text_len": 154
+            },
+            {
+              "title": "Opening of Iran Research and Technology Exhibition 2026",
+              "link": "https://en.isna.ir/photo/1405100502416/Opening-of-Iran-Research-and-Technology-Exhibition-2026",
+              "text_len": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mehr-fa",
+      "name": "Mehr News (fa)",
+      "language": "fa",
+      "robots": {
+        "url": "https://www.mehrnews.com/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 1,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/rss": true,
+          "/news/7054347/%D8%A7%D9%86%D8%AC%D8%A7%D9%85-%DB%B3%DB%B5%DB%B0%DB%B0-%D8%AA%D9%85%D8%A7%D8%B3-%D8%A8%D8%A7-%D8%A7%D9%88%D8%B1%DA%98%D8%A7%D9%86%D8%B3-%DB%B1%DB%B1%DB%B5-%D8%A8%D8%A7%D8%A8%D9%84": true,
+          "/news/7054344/%DA%A9%D8%B4%D9%81-%DB%B2-%D8%AA%D9%86-%DA%86%D9%88%D8%A8-%D9%82%D8%A7%DA%86%D8%A7%D9%82-%D9%88-%D8%AF%D8%B3%D8%AA%DA%AF%DB%8C%D8%B1%DB%8C-%D8%A8%D8%A7%D9%86%D8%AF-%DB%B4-%D9%86%D9%81%D8%B1%D9%87-%D8%B3%D8%A7%D8%B1%D9%82%D8%A7%D9%86-%D8%A7%D8%AD%D8%B4%D8%A7%D9%85-%D8%AF%D8%B1-%D8%B4%D8%A7%D9%87%D8%B1%D9%88%D8%AF": true
+        }
+      },
+      "terms": [
+        {
+          "label": "rss help",
+          "url": "https://www.mehrnews.com/rss-help",
+          "status": 200,
+          "final_url": "https://www.mehrnews.com/rss-help",
+          "content_type": "text/html",
+          "bytes": 143830,
+          "elapsed_s": 1.04,
+          "error": null,
+          "text_len": 12585,
+          "keyword_hits": {},
+          "snippet": "فید اخبار - مهرنیوز --> Languages فارسی العربية اردو کوردی Türkçe English شنبه ۵ دی ۱۴۰۵ × تلگرام سروش آی گپ بله اینستاگرام توییتر روبیکا ایتا خانه فرهنگ و ادب عناوین اخبار فرهنگ عمومی فرهنگ مقاومت صنایع فرهنگی کتاب و ادبیات رسانه هنر عناوین اخبار سینمای ایران سینمای جهان تئاتر رادیو و تلویزیون موسی"
+        }
+      ],
+      "feeds": [
+        {
+          "label": "all",
+          "url": "https://www.mehrnews.com/rss",
+          "fetch": {
+            "url": "https://www.mehrnews.com/rss",
+            "status": 200,
+            "final_url": "https://www.mehrnews.com/rss",
+            "content_type": "application/rss+xml",
+            "bytes": 44771,
+            "elapsed_s": 0.96,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://www.mehrnews.com/news/7054347/%D8%A7%D9%86%D8%AC%D8%A7%D9%85-%DB%B3%DB%B5%DB%B0%DB%B0-%D8%AA%D9%85%D8%A7%D8%B3-%D8%A8%D8%A7-%D8%A7%D9%88%D8%B1%DA%98%D8%A7%D9%86%D8%B3-%DB%B1%DB%B1%DB%B5-%D8%A8%D8%A7%D8%A8%D9%84",
+              "status": 200,
+              "final_url": "https://www.mehrnews.com/news/7054347/%D8%A7%D9%86%D8%AC%D8%A7%D9%85-%DB%B3%DB%B5%DB%B0%DB%B0-%D8%AA%D9%85%D8%A7%D8%B3-%D8%A8%D8%A7-%D8%A7%D9%88%D8%B1%DA%98%D8%A7%D9%86%D8%B3-%DB%B1%DB%B1%DB%B5-%D8%A8%D8%A7%D8%A8%D9%84",
+              "content_type": "text/html",
+              "bytes": 101075,
+              "elapsed_s": 0.98,
+              "error": null,
+              "resolver_host": "www.mehrnews.com",
+              "p_count": 7,
+              "p_text_len": 1233,
+              "visible_text_len": 1599,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "https://mehrnews.com/x3dY6h ۵ دی ۱۴۰۵، ۲۱:۱۴ کد مطلب 7054347 استانها مازندران استانها مازندران ۵ دی ۱۴۰۵، ۲۱:۱۴ انجام ۳۵۰۰ تماس با اورژانس ۱۱۵ بابل بابل - رئیس ",
+              "feed_item_title": "انجام ۳۵۰۰ تماس با اورژانس ۱۱۵ بابل"
+            },
+            {
+              "url": "https://www.mehrnews.com/news/7054344/%DA%A9%D8%B4%D9%81-%DB%B2-%D8%AA%D9%86-%DA%86%D9%88%D8%A8-%D9%82%D8%A7%DA%86%D8%A7%D9%82-%D9%88-%D8%AF%D8%B3%D8%AA%DA%AF%DB%8C%D8%B1%DB%8C-%D8%A8%D8%A7%D9%86%D8%AF-%DB%B4-%D9%86%D9%81%D8%B1%D9%87-%D8%B3%D8%A7%D8%B1%D9%82%D8%A7%D9%86-%D8%A7%D8%AD%D8%B4%D8%A7%D9%85-%D8%AF%D8%B1-%D8%B4%D8%A7%D9%87%D8%B1%D9%88%D8%AF",
+              "status": 200,
+              "final_url": "https://www.mehrnews.com/news/7054344/%DA%A9%D8%B4%D9%81-%DB%B2-%D8%AA%D9%86-%DA%86%D9%88%D8%A8-%D9%82%D8%A7%DA%86%D8%A7%D9%82-%D9%88-%D8%AF%D8%B3%D8%AA%DA%AF%DB%8C%D8%B1%DB%8C-%D8%A8%D8%A7%D9%86%D8%AF-%DB%B4-%D9%86%D9%81%D8%B1%D9%87-%D8%B3%D8%A7%D8%B1%D9%82%D8%A7%D9%86-%D8%A7%D8%AD%D8%B4%D8%A7%D9%85-%D8%AF%D8%B1-%D8%B4%D8%A7%D9%87%D8%B1%D9%88%D8%AF",
+              "content_type": "text/html",
+              "bytes": 102556,
+              "elapsed_s": 1.0,
+              "error": null,
+              "resolver_host": "www.mehrnews.com",
+              "p_count": 8,
+              "p_text_len": 1340,
+              "visible_text_len": 1818,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "https://mehrnews.com/x3dY6d ۵ دی ۱۴۰۵، ۲۱:۱۲ کد مطلب 7054344 استانها سمنان استانها سمنان ۵ دی ۱۴۰۵، ۲۱:۱۲ کشف ۲ تن چوب قاچاق و دستگیری باند ۴ نفره سارقان احشام ",
+              "feed_item_title": "کشف ۲ تن چوب قاچاق و دستگیری باند ۴ نفره سارقان احشام در شاهرود"
+            }
+          ],
+          "items_count": 30,
+          "items_with_content_encoded": 0,
+          "median_text_len": 163,
+          "max_text_len": 190,
+          "feed_text_kind": "summary",
+          "newest_published": "2026-12-26T17:44:51Z",
+          "oldest_published": "2026-12-26T16:30:41Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "انجام ۳۵۰۰ تماس با اورژانس ۱۱۵ بابل",
+              "link": "https://www.mehrnews.com/news/7054347/%D8%A7%D9%86%D8%AC%D8%A7%D9%85-%DB%B3%DB%B5%DB%B0%DB%B0-%D8%AA%D9%85%D8%A7%D8%B3-%D8%A8%D8%A7-%D8%A7%D9%88%D8%B1%DA%98%D8%A7%D9%86%D8%B3-%DB%B1%DB%B1%DB%B5-%D8%A8%D8%A7%D8%A8%D9%84",
+              "text_len": 185
+            },
+            {
+              "title": "کشف ۲ تن چوب قاچاق و دستگیری باند ۴ نفره سارقان احشام در شاهرود",
+              "link": "https://www.mehrnews.com/news/7054344/%DA%A9%D8%B4%D9%81-%DB%B2-%D8%AA%D9%86-%DA%86%D9%88%D8%A8-%D9%82%D8%A7%DA%86%D8%A7%D9%82-%D9%88-%D8%AF%D8%B3%D8%AA%DA%AF%DB%8C%D8%B1%DB%8C-%D8%A8%D8%A7%D9%86%D8%AF-%DB%B4-%D9%86%D9%81%D8%B1%D9%87-%D8%B3%D8%A7%D8%B1%D9%82%D8%A7%D9%86-%D8%A7%D8%AD%D8%B4%D8%A7%D9%85-%D8%AF%D8%B1-%D8%B4%D8%A7%D9%87%D8%B1%D9%88%D8%AF",
+              "text_len": 138
+            },
+            {
+              "title": "انجام ۲ مأموریت ویژه انتقال بیماران با اورژانس هوایی در ایلام",
+              "link": "https://www.mehrnews.com/news/7054346/%D8%A7%D9%86%D8%AC%D8%A7%D9%85-%DB%B2-%D9%85%D8%A3%D9%85%D9%88%D8%B1%DB%8C%D8%AA-%D9%88%DB%8C%DA%98%D9%87-%D8%A7%D9%86%D8%AA%D9%82%D8%A7%D9%84-%D8%A8%DB%8C%D9%85%D8%A7%D8%B1%D8%A7%D9%86-%D8%A8%D8%A7-%D8%A7%D9%88%D8%B1%DA%98%D8%A7%D9%86%D8%B3-%D9%87%D9%88%D8%A7%DB%8C%DB%8C-%D8%AF%D8%B1-%D8%A7%DB%8C%D9%84%D8%A7%D9%85",
+              "text_len": 115
+            },
+            {
+              "title": "صرفه‌جویی ۴۰ درصد گاز و ۶۰ درصد برق در استان سمنان رقم خورد",
+              "link": "https://www.mehrnews.com/news/7054330/%D8%B5%D8%B1%D9%81%D9%87-%D8%AC%D9%88%DB%8C%DB%8C-%DB%B4%DB%B0-%D8%AF%D8%B1%D8%B5%D8%AF-%DA%AF%D8%A7%D8%B2-%D9%88-%DB%B6%DB%B0-%D8%AF%D8%B1%D8%B5%D8%AF-%D8%A8%D8%B1%D9%82-%D8%AF%D8%B1-%D8%A7%D8%B3%D8%AA%D8%A7%D9%86-%D8%B3%D9%85%D9%86%D8%A7%D9%86-%D8%B1%D9%82%D9%85-%D8%AE%D9%88%D8%B1%D8%AF",
+              "text_len": 135
+            },
+            {
+              "title": "واکنش سناتور منتخب آمریکا به تحرکات دولت ترامپ برای حمله به کوبا",
+              "link": "https://www.mehrnews.com/news/7054331/%D9%88%D8%A7%DA%A9%D9%86%D8%B4-%D8%B3%D9%86%D8%A7%D8%AA%D9%88%D8%B1-%D9%85%D9%86%D8%AA%D8%AE%D8%A8-%D8%A2%D9%85%D8%B1%DB%8C%DA%A9%D8%A7-%D8%A8%D9%87-%D8%AA%D8%AD%D8%B1%DA%A9%D8%A7%D8%AA-%D8%AF%D9%88%D9%84%D8%AA-%D8%AA%D8%B1%D8%A7%D9%85%D9%BE-%D8%A8%D8%B1%D8%A7%DB%8C-%D8%AD%D9%85%D9%84%D9%87-%D8%A8%D9%87-%DA%A9%D9%88%D8%A8%D8%A7",
+              "text_len": 187
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mehr-en",
+      "name": "Mehr News English",
+      "language": "en",
+      "robots": {
+        "url": "https://en.mehrnews.com/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 1,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/rss": true,
+          "/news/250371/Big-fire-breaks-out-at-Baiji-oil-refinery-in-northern-Iraq": true,
+          "/news/250370/US-and-Israel-defeated-in-confrontation-with-Iran-Ghalibaf": true
+        }
+      },
+      "terms": [
+        {
+          "label": "rss help",
+          "url": "https://en.mehrnews.com/rss-help",
+          "status": 200,
+          "final_url": "https://en.mehrnews.com/rss-help",
+          "content_type": "text/html",
+          "bytes": 38801,
+          "elapsed_s": 0.92,
+          "error": null,
+          "text_len": 2915,
+          "keyword_hits": {},
+          "snippet": "News Feeds - مهرنیوز Languages فارسی العربية اردو کوردی Türkçe English Dec 26, 2026 × Telegram Instagram Twitter facebook RSS Archive Home Iran Iran Ethnic Groups Nature Historical Sites Souvenirs Persian Cuisine World All News Asia-Pacific Eurasia Middle East Africa Europe North America South Ameri"
+        }
+      ],
+      "feeds": [
+        {
+          "label": "all",
+          "url": "https://en.mehrnews.com/rss",
+          "fetch": {
+            "url": "https://en.mehrnews.com/rss",
+            "status": 200,
+            "final_url": "https://en.mehrnews.com/rss",
+            "content_type": "application/rss+xml",
+            "bytes": 25247,
+            "elapsed_s": 0.95,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://en.mehrnews.com/news/250371/Big-fire-breaks-out-at-Baiji-oil-refinery-in-northern-Iraq",
+              "status": 200,
+              "final_url": "https://en.mehrnews.com/news/250371/Big-fire-breaks-out-at-Baiji-oil-refinery-in-northern-Iraq",
+              "content_type": "text/html",
+              "bytes": 63258,
+              "elapsed_s": 0.97,
+              "error": null,
+              "resolver_host": "en.mehrnews.com",
+              "p_count": 5,
+              "p_text_len": 399,
+              "visible_text_len": 833,
+              "markers": [],
+              "full_text_on_page": false,
+              "page_kind": "partial_text",
+              "text_start": "https://en.mehrnews.com/news/250371/ Dec 26, 2026, 9:03 PM News ID 250371 Economy Economy Dec 26, 2026, 9:03 PM Big fire breaks out at Baiji oil refinery in nor",
+              "feed_item_title": "Big fire breaks out at Baiji oil refinery in northern Iraq"
+            },
+            {
+              "url": "https://en.mehrnews.com/news/250370/US-and-Israel-defeated-in-confrontation-with-Iran-Ghalibaf",
+              "status": 200,
+              "final_url": "https://en.mehrnews.com/news/250370/US-and-Israel-defeated-in-confrontation-with-Iran-Ghalibaf",
+              "content_type": "text/html",
+              "bytes": 64919,
+              "elapsed_s": 0.92,
+              "error": null,
+              "resolver_host": "en.mehrnews.com",
+              "p_count": 11,
+              "p_text_len": 2041,
+              "visible_text_len": 2418,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "https://en.mehrnews.com/news/250370/ Dec 26, 2026, 8:44 PM News ID 250370 Politics Politics Dec 26, 2026, 8:44 PM US and Israel defeated in confrontation with I",
+              "feed_item_title": "US and Israel defeated in confrontation with Iran: Ghalibaf"
+            }
+          ],
+          "items_count": 30,
+          "items_with_content_encoded": 0,
+          "median_text_len": 206,
+          "max_text_len": 249,
+          "feed_text_kind": "summary",
+          "newest_published": "2026-12-26T17:33:12Z",
+          "oldest_published": "2026-12-25T10:01:11Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "Big fire breaks out at Baiji oil refinery in northern Iraq",
+              "link": "https://en.mehrnews.com/news/250371/Big-fire-breaks-out-at-Baiji-oil-refinery-in-northern-Iraq",
+              "text_len": 116
+            },
+            {
+              "title": "US and Israel defeated in confrontation with Iran: Ghalibaf",
+              "link": "https://en.mehrnews.com/news/250370/US-and-Israel-defeated-in-confrontation-with-Iran-Ghalibaf",
+              "text_len": 245
+            },
+            {
+              "title": "Pezeshkian urges for AI use in agriculture, water management",
+              "link": "https://en.mehrnews.com/news/250369/Pezeshkian-urges-for-AI-use-in-agriculture-water-management",
+              "text_len": 182
+            },
+            {
+              "title": "Iran ready to play role in facilitating dialogue among Iraqis",
+              "link": "https://en.mehrnews.com/news/250368/Iran-Iraq-FMs-hold-call-to-discuss-ties-developments",
+              "text_len": 215
+            },
+            {
+              "title": "Yemenis launch missile at Saudi capital",
+              "link": "https://en.mehrnews.com/news/250367/Yemenis-launch-missile-at-Saudi-capital",
+              "text_len": 133
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tasnim-fa",
+      "name": "Tasnim (fa, via tasnimnews.ir)",
+      "language": "fa",
+      "robots": {
+        "url": "https://www.tasnimnews.ir/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 2,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/fa/rss/feed/0/0/8/1/TopStories": true,
+          "/fa/news/1405/10/05/3781702/%D8%A8%D8%A7%D8%B1%D8%A7%DA%A9-%D8%A2%D9%85%D8%B1%DB%8C%DA%A9%D8%A7%DB%8C%DB%8C-%D9%88-%D9%BE%D8%A7%D9%88%D9%84-%D8%A7%D9%86%DA%AF%D9%84%DB%8C%D8%B3%DB%8C-%DA%86%D9%87-%D8%AE%D9%88%D8%A7%D8%A8%DB%8C-%D8%A8%D8%B1%D8%A7%DB%8C-%D8%AF%D9%88%D9%84%D8%AA-%D8%B9%D8%B1%D8%A7%D9%82-%D8%AF%DB%8C%D8%AF%D9%87-%D8%A7%D9%86%D8%AF": true,
+          "/fa/news/1405/10/05/3781688/%D8%B9%D8%B1%D8%A7%D9%82%DA%86%DB%8C-%D8%AA%D8%AD%D8%B1%DB%8C%D9%85-%D8%B4%DA%A9%D8%B3%D8%AA-%D8%AE%D9%88%D8%B1%D8%AF-%D9%85%D8%B3%DB%8C%D8%B1%D9%87%D8%A7%DB%8C-%D8%AA%D8%B1%D8%A7%D9%86%D8%B2%DB%8C%D8%AA%DB%8C-%D8%B1%D8%A7-%D8%AA%D9%88%D8%B3%D8%B9%D9%87-%D8%AE%D9%88%D8%A7%D9%87%DB%8C%D9%85-%D8%AF%D8%A7%D8%AF": true
+        }
+      },
+      "terms": [
+        {
+          "label": "rss page",
+          "url": "https://www.tasnimnews.ir/fa/rss",
+          "status": 200,
+          "final_url": "https://www.tasnimnews.ir/fa/rss",
+          "content_type": "text/html",
+          "bytes": 70849,
+          "elapsed_s": 1.13,
+          "error": null,
+          "text_len": 3614,
+          "keyword_hits": {},
+          "snippet": "نسخه های RSS | خبرگزاری تسنیم | Tasnim صفحه اصلی پربیننده‌ترین اخبار مهمترین اخبار آرشیو اخبار سیاسی سیاست ایران نظامی | دفاعی | امنیتی گزارش و تحلیل سیاسی مجلس و دولت امام و رهبری ورزشی فوتبال ایران فوتبال جهان والیبال | بسکتبال | هندبال کشتی و وزنه‌برداری ورزش های رزمی ورزش زنان ورزش جهان رشته های"
+        }
+      ],
+      "feeds": [
+        {
+          "label": "top stories",
+          "url": "https://www.tasnimnews.ir/fa/rss/feed/0/0/8/1/TopStories",
+          "fetch": {
+            "url": "https://www.tasnimnews.ir/fa/rss/feed/0/0/8/1/TopStories",
+            "status": 200,
+            "final_url": "https://www.tasnimnews.ir/fa/rss/feed/0/0/8/1/TopStories",
+            "content_type": "application/rss+xml",
+            "bytes": 35439,
+            "elapsed_s": 1.21,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://www.tasnimnews.ir/fa/news/1405/10/05/3781702/%D8%A8%D8%A7%D8%B1%D8%A7%DA%A9-%D8%A2%D9%85%D8%B1%DB%8C%DA%A9%D8%A7%DB%8C%DB%8C-%D9%88-%D9%BE%D8%A7%D9%88%D9%84-%D8%A7%D9%86%DA%AF%D9%84%DB%8C%D8%B3%DB%8C-%DA%86%D9%87-%D8%AE%D9%88%D8%A7%D8%A8%DB%8C-%D8%A8%D8%B1%D8%A7%DB%8C-%D8%AF%D9%88%D9%84%D8%AA-%D8%B9%D8%B1%D8%A7%D9%82-%D8%AF%DB%8C%D8%AF%D9%87-%D8%A7%D9%86%D8%AF",
+              "status": 200,
+              "final_url": "https://www.tasnimnews.ir/fa/news/1405/10/05/3781702/%D8%A8%D8%A7%D8%B1%D8%A7%DA%A9-%D8%A2%D9%85%D8%B1%DB%8C%DA%A9%D8%A7%DB%8C%DB%8C-%D9%88-%D9%BE%D8%A7%D9%88%D9%84-%D8%A7%D9%86%DA%AF%D9%84%DB%8C%D8%B3%DB%8C-%DA%86%D9%87-%D8%AE%D9%88%D8%A7%D8%A8%DB%8C-%D8%A8%D8%B1%D8%A7%DB%8C-%D8%AF%D9%88%D9%84%D8%AA-%D8%B9%D8%B1%D8%A7%D9%82-%D8%AF%DB%8C%D8%AF%D9%87-%D8%A7%D9%86%D8%AF",
+              "content_type": "text/html",
+              "bytes": 83880,
+              "elapsed_s": 1.19,
+              "error": null,
+              "resolver_host": "www.tasnimnews.ir",
+              "p_count": 2,
+              "p_text_len": 3005,
+              "visible_text_len": 3232,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "باراک آمریکایی و پاول انگلیسی چه خوابی برای دولت عراق دیده‌اند؟ 05 دی 1405 - 21:06 اخبار بین الملل اخبار آسیای غربی ماجراهای اخیر در عراق زنگ هشدار جدی را نسبت ",
+              "feed_item_title": "باراک آمریکایی و پاول انگلیسی چه خوابی برای دولت عراق دیده‌اند؟"
+            },
+            {
+              "url": "https://www.tasnimnews.ir/fa/news/1405/10/05/3781688/%D8%B9%D8%B1%D8%A7%D9%82%DA%86%DB%8C-%D8%AA%D8%AD%D8%B1%DB%8C%D9%85-%D8%B4%DA%A9%D8%B3%D8%AA-%D8%AE%D9%88%D8%B1%D8%AF-%D9%85%D8%B3%DB%8C%D8%B1%D9%87%D8%A7%DB%8C-%D8%AA%D8%B1%D8%A7%D9%86%D8%B2%DB%8C%D8%AA%DB%8C-%D8%B1%D8%A7-%D8%AA%D9%88%D8%B3%D8%B9%D9%87-%D8%AE%D9%88%D8%A7%D9%87%DB%8C%D9%85-%D8%AF%D8%A7%D8%AF",
+              "status": 200,
+              "final_url": "https://www.tasnimnews.ir/fa/news/1405/10/05/3781688/%D8%B9%D8%B1%D8%A7%D9%82%DA%86%DB%8C-%D8%AA%D8%AD%D8%B1%DB%8C%D9%85-%D8%B4%DA%A9%D8%B3%D8%AA-%D8%AE%D9%88%D8%B1%D8%AF-%D9%85%D8%B3%DB%8C%D8%B1%D9%87%D8%A7%DB%8C-%D8%AA%D8%B1%D8%A7%D9%86%D8%B2%DB%8C%D8%AA%DB%8C-%D8%B1%D8%A7-%D8%AA%D9%88%D8%B3%D8%B9%D9%87-%D8%AE%D9%88%D8%A7%D9%87%DB%8C%D9%85-%D8%AF%D8%A7%D8%AF",
+              "content_type": "text/html",
+              "bytes": 92247,
+              "elapsed_s": 1.14,
+              "error": null,
+              "resolver_host": "www.tasnimnews.ir",
+              "p_count": 10,
+              "p_text_len": 5169,
+              "visible_text_len": 5441,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "عراقچی: تحریم شکست خورد/ مسیرهای ترانزیتی را توسعه خواهیم داد 05 دی 1405 - 20:10 اخبار بین الملل اخبار دیپلماسی ایران عراقچی با بیان اینکه تحریم و فشار اقتصادی ",
+              "feed_item_title": "عراقچی: تحریم شکست خورد/ مسیرهای ترانزیتی را توسعه خواهیم داد"
+            }
+          ],
+          "items_count": 25,
+          "items_with_content_encoded": 0,
+          "median_text_len": 104,
+          "max_text_len": 130,
+          "feed_text_kind": "headline/short",
+          "newest_published": "2026-12-26T17:36:25Z",
+          "oldest_published": "2026-12-26T11:13:39Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "باراک آمریکایی و پاول انگلیسی چه خوابی برای دولت عراق دیده‌اند؟",
+              "link": "https://www.tasnimnews.ir/fa/news/1405/10/05/3781702/%D8%A8%D8%A7%D8%B1%D8%A7%DA%A9-%D8%A2%D9%85%D8%B1%DB%8C%DA%A9%D8%A7%DB%8C%DB%8C-%D9%88-%D9%BE%D8%A7%D9%88%D9%84-%D8%A7%D9%86%DA%AF%D9%84%DB%8C%D8%B3%DB%8C-%DA%86%D9%87-%D8%AE%D9%88%D8%A7%D8%A8%DB%8C-%D8%A8%D8%B1%D8%A7%DB%8C-%D8%AF%D9%88%D9%84%D8%AA-%D8%B9%D8%B1%D8%A7%D9%82-%D8%AF%DB%8C%D8%AF%D9%87-%D8%A7%D9%86%D8%AF",
+              "text_len": 85
+            },
+            {
+              "title": "عراقچی: تحریم شکست خورد/ مسیرهای ترانزیتی را توسعه خواهیم داد",
+              "link": "https://www.tasnimnews.ir/fa/news/1405/10/05/3781688/%D8%B9%D8%B1%D8%A7%D9%82%DA%86%DB%8C-%D8%AA%D8%AD%D8%B1%DB%8C%D9%85-%D8%B4%DA%A9%D8%B3%D8%AA-%D8%AE%D9%88%D8%B1%D8%AF-%D9%85%D8%B3%DB%8C%D8%B1%D9%87%D8%A7%DB%8C-%D8%AA%D8%B1%D8%A7%D9%86%D8%B2%DB%8C%D8%AA%DB%8C-%D8%B1%D8%A7-%D8%AA%D9%88%D8%B3%D8%B9%D9%87-%D8%AE%D9%88%D8%A7%D9%87%DB%8C%D9%85-%D8%AF%D8%A7%D8%AF",
+              "text_len": 120
+            },
+            {
+              "title": "پزشکیان: اجازه نمی‌دهیم بیگانگان به روابط تهران-باکو آسیب بزنند",
+              "link": "https://www.tasnimnews.ir/fa/news/1405/10/05/3781694/%D9%BE%D8%B2%D8%B4%DA%A9%DB%8C%D8%A7%D9%86-%D8%A7%D8%AC%D8%A7%D8%B2%D9%87-%D9%86%D9%85%DB%8C-%D8%AF%D9%87%DB%8C%D9%85-%D8%A8%DB%8C%DA%AF%D8%A7%D9%86%DA%AF%D8%A7%D9%86-%D8%A8%D9%87-%D8%B1%D9%88%D8%A7%D8%A8%D8%B7-%D8%AA%D9%87%D8%B1%D8%A7%D9%86-%D8%A8%D8%A7%DA%A9%D9%88-%D8%A2%D8%B3%DB%8C%D8%A8-%D8%A8%D8%B2%D9%86%D9%86%D8%AF",
+              "text_len": 103
+            },
+            {
+              "title": "قالیباف: دشمن در میدان تقابل سیاسی و نظامی شکست خورده است",
+              "link": "https://www.tasnimnews.ir/fa/news/1405/10/05/3781662/%D9%82%D8%A7%D9%84%DB%8C%D8%A8%D8%A7%D9%81-%D8%AF%D8%B4%D9%85%D9%86-%D8%AF%D8%B1-%D9%85%DB%8C%D8%AF%D8%A7%D9%86-%D8%AA%D9%82%D8%A7%D8%A8%D9%84-%D8%B3%DB%8C%D8%A7%D8%B3%DB%8C-%D9%88-%D9%86%D8%B8%D8%A7%D9%85%DB%8C-%D8%B4%DA%A9%D8%B3%D8%AA-%D8%AE%D9%88%D8%B1%D8%AF%D9%87-%D8%A7%D8%B3%D8%AA",
+              "text_len": 84
+            },
+            {
+              "title": "ببینید|خشم مردم عراق از آمریکا با فریاد «آمریکا شیطان اکبر است»",
+              "link": "https://www.tasnimnews.ir/fa/news/1405/10/05/3781629/%D8%A8%D8%A8%DB%8C%D9%86%DB%8C%D8%AF-%D8%AE%D8%B4%D9%85-%D9%85%D8%B1%D8%AF%D9%85-%D8%B9%D8%B1%D8%A7%D9%82-%D8%A7%D8%B2-%D8%A2%D9%85%D8%B1%DB%8C%DA%A9%D8%A7-%D8%A8%D8%A7-%D9%81%D8%B1%DB%8C%D8%A7%D8%AF-%D8%A2%D9%85%D8%B1%DB%8C%DA%A9%D8%A7-%D8%B4%DB%8C%D8%B7%D8%A7%D9%86-%D8%A7%DA%A9%D8%A8%D8%B1-%D8%A7%D8%B3%D8%AA",
+              "text_len": 98
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tasnim-en",
+      "name": "Tasnim English (via tasnimnews.ir)",
+      "language": "en",
+      "robots": {
+        "url": "https://www.tasnimnews.ir/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 2,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/en/rss/feed/0/0/8/1/TopStories": true,
+          "/en/news/2026/12/26/3781247/enemies-to-be-defeated-at-every-stage-irgc-chief": true,
+          "/en/news/2026/12/26/3781599/iran-urges-iraqi-parties-to-exercise-restraint": true
+        }
+      },
+      "terms": [
+        {
+          "label": "rss page",
+          "url": "https://www.tasnimnews.ir/en/rss",
+          "status": 200,
+          "final_url": "https://www.tasnimnews.ir/en/rss",
+          "content_type": "text/html",
+          "bytes": 25612,
+          "elapsed_s": 0.95,
+          "error": null,
+          "text_len": 974,
+          "keyword_hits": {},
+          "snippet": "RSS Feeds | Tasnim News Agency All Stories Politics Economy World Nuclear Society/Culture Space/Science Sports Tourism Other Media Videos Photos Cartoons Interview فارسی العربیه Türkçe עברית Pусский RSS Telegram Instagram Twitter Facebook All Stories Politics Economy World Nuclear Society/Culture Sp"
+        }
+      ],
+      "feeds": [
+        {
+          "label": "top stories",
+          "url": "https://www.tasnimnews.ir/en/rss/feed/0/0/8/1/TopStories",
+          "fetch": {
+            "url": "https://www.tasnimnews.ir/en/rss/feed/0/0/8/1/TopStories",
+            "status": 200,
+            "final_url": "https://www.tasnimnews.ir/en/rss/feed/0/0/8/1/TopStories",
+            "content_type": "application/rss+xml",
+            "bytes": 30241,
+            "elapsed_s": 1.04,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://www.tasnimnews.ir/en/news/2026/12/26/3781247/enemies-to-be-defeated-at-every-stage-irgc-chief",
+              "status": 200,
+              "final_url": "https://www.tasnimnews.ir/en/news/2026/12/26/3781247/enemies-to-be-defeated-at-every-stage-irgc-chief",
+              "content_type": "text/html",
+              "bytes": 34800,
+              "elapsed_s": 0.98,
+              "error": null,
+              "resolver_host": "www.tasnimnews.ir",
+              "p_count": 6,
+              "p_text_len": 1389,
+              "visible_text_len": 1693,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "Enemies to Be Defeated at Every Stage: IRGC Chief December, 26, 2026 - 12:15 Politics news TEHRAN (Tasnim) – Commander of the Islamic Revolution Guards Corps Ma",
+              "feed_item_title": "Enemies to Be Defeated at Every Stage: IRGC Chief"
+            },
+            {
+              "url": "https://www.tasnimnews.ir/en/news/2026/12/26/3781599/iran-urges-iraqi-parties-to-exercise-restraint",
+              "status": 200,
+              "final_url": "https://www.tasnimnews.ir/en/news/2026/12/26/3781599/iran-urges-iraqi-parties-to-exercise-restraint",
+              "content_type": "text/html",
+              "bytes": 34006,
+              "elapsed_s": 0.95,
+              "error": null,
+              "resolver_host": "www.tasnimnews.ir",
+              "p_count": 5,
+              "p_text_len": 1075,
+              "visible_text_len": 1441,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "Iran Urges Iraqi Parties to Exercise Restraint December, 26, 2026 - 17:35 Politics news TEHRAN (Tasnim) – Iranian Foreign Minister Abbas Araqchi called on all I",
+              "feed_item_title": "Iran Urges Iraqi Parties to Exercise Restraint"
+            }
+          ],
+          "items_count": 25,
+          "items_with_content_encoded": 0,
+          "median_text_len": 262,
+          "max_text_len": 298,
+          "feed_text_kind": "summary",
+          "newest_published": "2026-12-26T14:05:19Z",
+          "oldest_published": "2026-12-25T05:53:19Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "Enemies to Be Defeated at Every Stage: IRGC Chief",
+              "link": "https://www.tasnimnews.ir/en/news/2026/12/26/3781247/enemies-to-be-defeated-at-every-stage-irgc-chief",
+              "text_len": 189
+            },
+            {
+              "title": "Iran Urges Iraqi Parties to Exercise Restraint",
+              "link": "https://www.tasnimnews.ir/en/news/2026/12/26/3781599/iran-urges-iraqi-parties-to-exercise-restraint",
+              "text_len": 255
+            },
+            {
+              "title": "Another Tanker Strikes Sea Mine in Strait of Hormuz",
+              "link": "https://www.tasnimnews.ir/en/news/2026/12/26/3781404/another-tanker-strikes-sea-mine-in-strait-of-hormuz",
+              "text_len": 207
+            },
+            {
+              "title": "Evidence of Israeli Banned Weapons Use in Iran Emerges",
+              "link": "https://www.tasnimnews.ir/en/news/2026/12/26/3781170/evidence-of-israeli-banned-weapons-use-in-iran-emerges",
+              "text_len": 245
+            },
+            {
+              "title": "President Calls for Data-Driven Farming to Boost Iran’s Food Security",
+              "link": "https://www.tasnimnews.ir/en/news/2026/12/26/3781539/president-calls-for-data-driven-farming-to-boost-iran-s-food-security",
+              "text_len": 296
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tasnim-com",
+      "name": "Tasnim (main domain tasnimnews.com)",
+      "language": "fa",
+      "robots": null,
+      "terms": [],
+      "feeds": [
+        {
+          "label": "fa rss",
+          "url": "https://www.tasnimnews.com/fa/rss",
+          "fetch": {
+            "url": "https://www.tasnimnews.com/fa/rss",
+            "status": null,
+            "final_url": null,
+            "content_type": "",
+            "bytes": 0,
+            "elapsed_s": 2.79,
+            "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+          },
+          "ok": false,
+          "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>",
+          "articles": []
+        },
+        {
+          "label": "en rss",
+          "url": "https://www.tasnimnews.com/en/rss",
+          "fetch": {
+            "url": "https://www.tasnimnews.com/en/rss",
+            "status": null,
+            "final_url": null,
+            "content_type": "",
+            "bytes": 0,
+            "elapsed_s": 2.84,
+            "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+          },
+          "ok": false,
+          "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>",
+          "articles": []
+        }
+      ]
+    },
+    {
+      "id": "fars-fa",
+      "name": "Fars News (fa)",
+      "language": "fa",
+      "robots": {
+        "url": "https://farsnews.ir/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 1,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/rss": true
+        }
+      },
+      "terms": [],
+      "feeds": [
+        {
+          "label": "rss (apex)",
+          "url": "https://farsnews.ir/rss",
+          "fetch": {
+            "url": "https://farsnews.ir/rss",
+            "status": 200,
+            "final_url": "https://farsnews.ir/rss",
+            "content_type": "text/html",
+            "bytes": 4909,
+            "elapsed_s": 6.24,
+            "error": null
+          },
+          "ok": false,
+          "error": "feed parse failed: ParseError: not well-formed (invalid token): line 32, column 38",
+          "articles": []
+        },
+        {
+          "label": "rss (www)",
+          "url": "https://www.farsnews.ir/rss",
+          "fetch": {
+            "url": "https://www.farsnews.ir/rss",
+            "status": null,
+            "final_url": null,
+            "content_type": "",
+            "bytes": 0,
+            "elapsed_s": 0.72,
+            "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.farsnews.ir'. (_ssl.c:1032)>"
+          },
+          "ok": false,
+          "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.farsnews.ir'. (_ssl.c:1032)>",
+          "articles": []
+        }
+      ]
+    },
+    {
+      "id": "fars-en",
+      "name": "Fars News English",
+      "language": "en",
+      "robots": null,
+      "terms": [],
+      "feeds": [
+        {
+          "label": "rss",
+          "url": "https://english.farsnews.ir/rss",
+          "fetch": {
+            "url": "https://english.farsnews.ir/rss",
+            "status": null,
+            "final_url": null,
+            "content_type": "",
+            "bytes": 0,
+            "elapsed_s": 3.16,
+            "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+          },
+          "ok": false,
+          "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>",
+          "articles": []
+        }
+      ]
+    },
+    {
+      "id": "irib-news",
+      "name": "IRIB News (fa)",
+      "language": "fa",
+      "robots": {
+        "url": "https://www.irib-news.ir/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 9,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/fa/rss/allnews": true,
+          "/fa/news/6003690/%D8%B3%D8%A7%D8%B2%D8%B4-23-%D9%BE%D8%B1%D9%88%D9%86%D8%AF%D9%87-%D9%82%D8%AA%D9%84-%D8%AF%D8%B1-%D8%AE%D9%88%D8%B2%D8%B3%D8%AA%D8%A7%D9%86-%D8%A8%D8%A7-%D9%BE%D9%88%DB%8C%D8%B4-%D8%A8%D9%87-%D8%AD%D8%B1%D9%85%D8%AA-%D8%B3%D8%B1%D8%AF%D8%A7%D8%B1-%D8%AF%D9%84-%D9%87%D8%A7": true,
+          "/fa/news/6003848/%D8%B4%D9%86%D8%A7%D8%B3%D8%A7%DB%8C%DB%8C-30-%D8%AA%D8%A7-36-%DA%AF%D8%B3%D9%84-%D8%AF%D8%B1-%D8%A7%D8%B3%D8%AA%D8%A7%D9%86-%D9%82%D8%B2%D9%88%DB%8C%D9%86-%D9%86%DA%AF%D8%B1%D8%A7%D9%86%DB%8C-%D8%A7%D8%B2-%DA%AF%D8%B3%D9%84-%D8%B4%D9%85%D8%A7%D9%84-%D9%82%D8%B2%D9%88%DB%8C%D9%86": true
+        }
+      },
+      "terms": [
+        {
+          "label": "rss list",
+          "url": "https://www.irib-news.ir/fa/rss",
+          "status": 200,
+          "final_url": "https://www.irib-news.ir/fa/rss",
+          "content_type": "text/html",
+          "bytes": 582850,
+          "elapsed_s": 2.12,
+          "error": null,
+          "text_len": 12116,
+          "keyword_hits": {},
+          "snippet": "RSS پخش زنده امروز ۰۵ دی ۱۴۰۵ صفحه نخست سیاسی امام‌ و رهبری دولت سیاست عمومی دفاعی امنیتی رسانه‌های بیگانه‌ و جنگ شناختی اقتصادی زیربنایی حکمرانی‌ اقتصاد کشاورزی‌، توسعه‌ روستایی‌ و محیط‌زیست صنعت‌ و‌ معدن بازار و تجارت پول‌ و‌ سرمایه آب‌ و انرژی اجتماعی نظام سلامت حوادث و انتظامی حقوق و قضایی رفاه "
+        }
+      ],
+      "feeds": [
+        {
+          "label": "all news",
+          "url": "https://www.irib-news.ir/fa/rss/allnews",
+          "fetch": {
+            "url": "https://www.irib-news.ir/fa/rss/allnews",
+            "status": 200,
+            "final_url": "https://www.irib-news.ir/fa/rss/allnews",
+            "content_type": "application/xml",
+            "bytes": 72570,
+            "elapsed_s": 1.13,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://www.irib-news.ir/fa/news/6003690/سازش-23-پرونده-قتل-در-خوزستان-با-پویش-به-حرمت-سردار-دل-ها",
+              "status": 200,
+              "final_url": "https://www.irib-news.ir/fa/news/6003690/%D8%B3%D8%A7%D8%B2%D8%B4-23-%D9%BE%D8%B1%D9%88%D9%86%D8%AF%D9%87-%D9%82%D8%AA%D9%84-%D8%AF%D8%B1-%D8%AE%D9%88%D8%B2%D8%B3%D8%AA%D8%A7%D9%86-%D8%A8%D8%A7-%D9%BE%D9%88%DB%8C%D8%B4-%D8%A8%D9%87-%D8%AD%D8%B1%D9%85%D8%AA-%D8%B3%D8%B1%D8%AF%D8%A7%D8%B1-%D8%AF%D9%84-%D9%87%D8%A7",
+              "content_type": "text/html",
+              "bytes": 591225,
+              "elapsed_s": 2.18,
+              "error": null,
+              "resolver_host": "www.irib-news.ir",
+              "p_count": 7,
+              "p_text_len": 1270,
+              "visible_text_len": 5945,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "سازش ۲۳ پرونده قتل در خوزستان با پویش «به حرمت سردار دل‌ها» پخش زنده امروز ۰۵ دی ۱۴۰۵ صفحه نخست سیاسی امام‌ و رهبری دولت سیاست عمومی دفاعی امنیتی رسانه‌های بیگا",
+              "feed_item_title": "سازش ۲۳ پرونده قتل در خوزستان با پویش «به حرمت سردار دل‌ها»"
+            },
+            {
+              "url": "https://www.irib-news.ir/fa/news/6003848/شناسایی-30-تا-36-گسل-در-استان-قزوین-نگرانی-از-گسل-شمال-قزوین",
+              "status": 200,
+              "final_url": "https://www.irib-news.ir/fa/news/6003848/%D8%B4%D9%86%D8%A7%D8%B3%D8%A7%DB%8C%DB%8C-30-%D8%AA%D8%A7-36-%DA%AF%D8%B3%D9%84-%D8%AF%D8%B1-%D8%A7%D8%B3%D8%AA%D8%A7%D9%86-%D9%82%D8%B2%D9%88%DB%8C%D9%86-%D9%86%DA%AF%D8%B1%D8%A7%D9%86%DB%8C-%D8%A7%D8%B2-%DA%AF%D8%B3%D9%84-%D8%B4%D9%85%D8%A7%D9%84-%D9%82%D8%B2%D9%88%DB%8C%D9%86",
+              "content_type": "text/html",
+              "bytes": 631641,
+              "elapsed_s": 2.59,
+              "error": null,
+              "resolver_host": "www.irib-news.ir",
+              "p_count": 34,
+              "p_text_len": 6585,
+              "visible_text_len": 11356,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "شناسایی ۳۰ تا ۳۶ گسل در استان قزوین؛ نگرانی از گسل شمال قزوین پخش زنده امروز ۰۵ دی ۱۴۰۵ صفحه نخست سیاسی امام‌ و رهبری دولت سیاست عمومی دفاعی امنیتی رسانه‌های بی",
+              "feed_item_title": "شناسایی ۳۰ تا ۳۶ گسل در استان قزوین؛ نگرانی از گسل شمال قزوین"
+            }
+          ],
+          "items_count": 100,
+          "items_with_content_encoded": 0,
+          "median_text_len": 128,
+          "max_text_len": 350,
+          "feed_text_kind": "summary",
+          "newest_published": "2026-12-26T17:40:02Z",
+          "oldest_published": "2026-12-26T15:15:04Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "سازش ۲۳ پرونده قتل در خوزستان با پویش «به حرمت سردار دل‌ها»",
+              "link": "https://www.irib-news.ir/fa/news/6003690/سازش-23-پرونده-قتل-در-خوزستان-با-پویش-به-حرمت-سردار-دل-ها",
+              "text_len": 173
+            },
+            {
+              "title": "شناسایی ۳۰ تا ۳۶ گسل در استان قزوین؛ نگرانی از گسل شمال قزوین",
+              "link": "https://www.irib-news.ir/fa/news/6003848/شناسایی-30-تا-36-گسل-در-استان-قزوین-نگرانی-از-گسل-شمال-قزوین",
+              "text_len": 156
+            },
+            {
+              "title": "لزوم صیانت از گونه‌های وحشی در فصل سرما",
+              "link": "https://www.irib-news.ir/fa/news/6003841/لزوم-صیانت-از-گونه-های-وحشی-در-فصل-سرما",
+              "text_len": 210
+            },
+            {
+              "title": "درخشش بدمینتون باز سمنانی در کشور",
+              "link": "https://www.irib-news.ir/fa/news/6003035/درخشش-بدمینتون-باز-سمنانی-در-کشور",
+              "text_len": 91
+            },
+            {
+              "title": "شلیک پلیس یزد سارقان احشام را زمین گیر کرد",
+              "link": "https://www.irib-news.ir/fa/news/6003711/شلیک-پلیس-یزد-سارقان-احشام-را-زمین-گیر-کرد",
+              "text_len": 89
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "khabaronline",
+      "name": "Khabar Online (fa)",
+      "language": "fa",
+      "robots": {
+        "url": "https://www.khabaronline.ir/robots.txt",
+        "status": 200,
+        "error": null,
+        "exists": true,
+        "star_rules": 7,
+        "star_disallow_all": false,
+        "crawl_delay": null,
+        "paths_allowed": {
+          "/feeds/": true,
+          "/the-tragic-true-story-of-a-woman-who-entered-a-hibernation-like-state-every-winter": true,
+          "/news/2319124/%D8%AB%D8%A8%D8%AA-%D9%86%D8%A7%D9%85-%D8%A8%DB%8C%D9%85%D9%87-%D8%B1%D8%A7%DB%8C%DA%AF%D8%A7%D9%86-%D9%85%D8%A7%D8%AF%D8%B1%D8%A7%D9%86-%D8%AF%D8%A7%D8%B1%D8%A7%DB%8C-%D8%B3%D9%87-%D9%81%D8%B1%D8%B2%D9%86%D8%AF-%D9%88-%D8%A8%DB%8C%D8%B4%D8%AA%D8%B1-%D8%A2%D8%BA%D8%A7%D8%B2-%D8%B4%D8%AF-%D9%BE%D9%88%D8%B4%D8%B4-%DB%B3%DB%B7%DB%B5-%D9%87%D8%B2%D8%A7%D8%B1-%D9%86%D9%81%D8%B1": true
+        }
+      },
+      "terms": [
+        {
+          "label": "rss help",
+          "url": "https://www.khabaronline.ir/rss-help",
+          "status": 200,
+          "final_url": "https://www.khabaronline.ir/feeds",
+          "content_type": "application/rss+xml",
+          "bytes": 44953,
+          "elapsed_s": 1.84,
+          "error": null,
+          "text_len": 44953,
+          "keyword_hits": {},
+          "snippet": ""
+        }
+      ],
+      "feeds": [
+        {
+          "label": "all",
+          "url": "https://www.khabaronline.ir/feeds/",
+          "fetch": {
+            "url": "https://www.khabaronline.ir/feeds/",
+            "status": 200,
+            "final_url": "https://www.khabaronline.ir/feeds/",
+            "content_type": "application/rss+xml",
+            "bytes": 45225,
+            "elapsed_s": 1.1,
+            "error": null
+          },
+          "ok": true,
+          "error": null,
+          "articles": [
+            {
+              "url": "https://www.khabaronline.ir/tiny/news-2319205",
+              "status": 200,
+              "final_url": "https://www.sciencealert.com/the-tragic-true-story-of-a-woman-who-entered-a-hibernation-like-state-every-winter",
+              "content_type": "text/html",
+              "bytes": 201890,
+              "elapsed_s": 2.5,
+              "error": null,
+              "resolver_host": "www.sciencealert.com",
+              "p_count": 27,
+              "p_text_len": 5297,
+              "visible_text_len": 5612,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "The Strange True Story of a Woman Who Entered a Hibernation-Like State Every Winter Health 25 December 2026 By Peter Dockrill (gremlin/iStock/Getty Images) Ever",
+              "feed_item_title": "زنی که سی سال به خواب زمستانی می‌رفت؛ کشف راز عجیب بدن او بعد از مرگش"
+            },
+            {
+              "url": "https://www.khabaronline.ir/tiny/news-2319124",
+              "status": 200,
+              "final_url": "https://www.khabaronline.ir/news/2319124/%D8%AB%D8%A8%D8%AA-%D9%86%D8%A7%D9%85-%D8%A8%DB%8C%D9%85%D9%87-%D8%B1%D8%A7%DB%8C%DA%AF%D8%A7%D9%86-%D9%85%D8%A7%D8%AF%D8%B1%D8%A7%D9%86-%D8%AF%D8%A7%D8%B1%D8%A7%DB%8C-%D8%B3%D9%87-%D9%81%D8%B1%D8%B2%D9%86%D8%AF-%D9%88-%D8%A8%DB%8C%D8%B4%D8%AA%D8%B1-%D8%A2%D8%BA%D8%A7%D8%B2-%D8%B4%D8%AF-%D9%BE%D9%88%D8%B4%D8%B4-%DB%B3%DB%B7%DB%B5-%D9%87%D8%B2%D8%A7%D8%B1-%D9%86%D9%81%D8%B1",
+              "content_type": "text/html",
+              "bytes": 364343,
+              "elapsed_s": 2.13,
+              "error": null,
+              "resolver_host": "www.khabaronline.ir",
+              "p_count": 14,
+              "p_text_len": 1715,
+              "visible_text_len": 2590,
+              "markers": [],
+              "full_text_on_page": true,
+              "page_kind": "full_text",
+              "text_start": "کپی لینک کوتاه اشتراک‌گذاری تلگرام واتساپ ایکس (توییتر) فیسبوک سایر برنامه‌ها چاپ خبر ۱۴۰۵/۱۰/۰۵ ۲۱:۰۰ ثبت‌نام بیمه رایگان مادران دارای سه فرزند و بیشتر آغاز شد",
+              "feed_item_title": "ثبت‌نام بیمه رایگان مادران دارای سه فرزند و بیشتر آغاز شد؛ پوشش ۳۷۵ هزار نفر"
+            }
+          ],
+          "items_count": 30,
+          "items_with_content_encoded": 0,
+          "median_text_len": 156,
+          "max_text_len": 446,
+          "feed_text_kind": "summary",
+          "newest_published": "2026-12-26T17:30:51Z",
+          "oldest_published": "2026-12-26T15:59:23Z",
+          "publishers_top": {},
+          "samples": [
+            {
+              "title": "زنی که سی سال به خواب زمستانی می‌رفت؛ کشف راز عجیب بدن او بعد از مرگش",
+              "link": "https://www.khabaronline.ir/tiny/news-2319205",
+              "text_len": 446
+            },
+            {
+              "title": "ثبت‌نام بیمه رایگان مادران دارای سه فرزند و بیشتر آغاز شد؛ پوشش ۳۷۵ هزار نفر",
+              "link": "https://www.khabaronline.ir/tiny/news-2319124",
+              "text_len": 94
+            },
+            {
+              "title": "قادری نماینده مجلس: در بودجه سال 1406 حتی یک دهک هم از مشمولان یارانه بگیر حذف نخواهند شد",
+              "link": "https://www.khabaronline.ir/tiny/news-2319164",
+              "text_len": 112
+            },
+            {
+              "title": "غلامحسین محمدی رئیس سازمان تأمین اجتماعی شد",
+              "link": "https://www.khabaronline.ir/tiny/news-2319224",
+              "text_len": 105
+            },
+            {
+              "title": "نادیده گرفته شدن اسطوره کرواسی توسط پروفسور؛ برانکو به لوکا مودریچ رأی نداد",
+              "link": "https://www.khabaronline.ir/tiny/news-2319228",
+              "text_len": 108
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
