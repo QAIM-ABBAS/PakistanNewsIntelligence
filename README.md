@@ -9,19 +9,22 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 
 | Phase | State |
 |---|---|
-| 0 — Source check | **Done, awaiting owner approval of the source list** (no application code yet) |
+| 0 — Source check | **Done and approved by the owner (2026-12-27)** |
 | 1 — Foundation | Not started |
+| 2–7 | Planned in [PLAN.md](PLAN.md); each starts only after owner approval of the previous phase |
 
-## Owner decisions (2026-12-26)
+## Owner decisions
 
 | Question | Answer |
 |---|---|
-| AI provider | NVIDIA API (owner's key; OpenAI-compatible hosted endpoints) |
+| AI provider | NVIDIA API (owner's key; OpenAI-compatible hosted endpoints); provider kept swappable |
 | Who approves posts | Owner only — Telegram `@waitforme313` (numeric user ID to be confirmed before Phase 6) |
 | Categories | Politics/diplomacy, security, economy, foreign relations |
 | Importance threshold | 3/5 or higher |
-| Target server | None yet — Phase 0 ran from the owner's PC; rerun the probe from the VPS when it exists |
-| Candidate sources tested | Khabarfarsi, Google News, Dawn, BBC, Al Jazeera, Iranian agencies |
+| Target server | Owner's PC for now; VPS in Phase 7 |
+| MVP source list (final, 2026-12-27) | **Full:** Mehr (fa), Tasnim (fa), IRIB News (fa), Khabar Online (fa), Dawn (en, feed text only). **Feed-only:** IRNA, ISNA (no page scraping; never invent missing text). **Excluded for now:** BBC, Al Jazeera, Google News, Khabarfarsi, Fars. No paid news APIs or workarounds. |
+| MVP publishing | Private test channel only; approval mode on |
+| Candidate sources tested | Khabarfarsi, Google News, Dawn, BBC, Al Jazeera, Iranian agencies (results in the Phase 0 report) |
 
 ## Phase 0 — source check
 
@@ -43,7 +46,7 @@ Files so far:
 ```
 PLAN.md                          build plan (owner-owned; do not edit)
 README.md                        this file
-docs/phase-0-source-check.md     report: table, rules/terms, recommended source list, open questions
+docs/phase-0-source-check.md     report: table, rules/terms, approved source list, MVP settings
 docs/phase-0-source-check.json   raw probe output (checked_at 2026-12-26T17:46:57Z)
 scripts/phase0_source_check.py   stdlib-only probe (feeds, sample article pages, robots.txt, terms pages)
 tests/test_phase0_source_check.py unit tests for the probe's parsing/robots/marker logic

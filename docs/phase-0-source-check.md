@@ -1,5 +1,14 @@
 # Phase 0 — Source check
 
+> **Phase 0 approved by the owner on 2026-12-27. The source list below is final for the MVP:**
+> - **Full sources:** Mehr (fa), Tasnim (fa), IRIB News (fa), Khabar Online (fa), Dawn (en, feed text only)
+> - **Feed-only:** IRNA, ISNA (no page scraping; never invent missing text)
+> - **Excluded for now:** BBC, Al Jazeera, Google News, Khabarfarsi, Fars
+> - **No paid news APIs or workarounds** in the MVP.
+> - **MVP publishing:** private test channel only, approval mode on; NVIDIA API fine for testing with the provider kept swappable; run from the owner's PC, VPS in Phase 7.
+>
+> Encoded in [`config/sources.yaml`](../config/sources.yaml) (each source has an `enabled` flag; excluded sources are listed only as comments).
+
 - **Checked:** 2026-12-26, 17:20–17:50 UTC
 - **From:** the owner's Windows PC (Python 3.13.7) — **not the target server** (there is none yet). Traffic left through the PC's Arman VPN (TUN mode, fake-IP DNS `198.18.x`); egress location is not known.
 - **Raw data:** [`phase-0-source-check.json`](phase-0-source-check.json) (`checked_at: 2026-12-26T17:46:57Z`), produced by [`scripts/phase0_source_check.py`](../scripts/phase0_source_check.py).
@@ -70,7 +79,7 @@ No login, CAPTCHA solving, paywall bypass or proxy rotation was used. `curl` (Wi
 - **Khabarfarsi:** 10 items, no `<pubDate>` at all, and pages are aggregator copies (`khabarfarsi.com/u/<id>`, e.g. "… - ایلنا", "… - خبرگزاری تسنیم").
 - **Al Jazeera English:** the `all.xml` feed mixes `/news/`, `/features/` and `/video/` items. Text articles are fully readable on the page; videos have no article body.
 
-## Recommended source list (for your approval)
+## Source list — approved by owner (2026-12-27), final for the MVP
 
 **Include in Phase 2**
 
@@ -82,26 +91,28 @@ No login, CAPTCHA solving, paywall bypass or proxy rotation was used. `curl` (Wi
 | Khabar Online | fa | `https://www.khabaronline.ir/feeds/` | `<guid>` URL → page fetch for full text | No terms page found (attribution + link only) |
 | Dawn | en | `https://www.dawn.com/feeds/home` and `…/feeds/world` | Full text already in the feed; **no page fetch** | Terms page 403 from this PC — to verify from the VPS |
 
-**Optional — feed-only (short summaries, no page text over plain HTTP):**
+**Feed-only (approved: no page fetching, RSS text only):**
 
 | Source | Lang | Feed | Effect |
 |---|---|---|---|
 | IRNA | fa | `https://www.irna.ir/rss` | Items carry an ≈200-char summary; articles need JS, so expect headline-only handling in Phase 3/5 |
 | ISNA | fa | `https://www.isna.ir/rss` | Same |
 
-**Not in the initial list (tested and available if wanted later):** English editions of Mehr, Tasnim, IRNA and ISNA. All work, but would add cross-language duplicates with the Persian editions.
+**Not in the MVP (excluded for now; tested and available if wanted later):** English editions of Mehr, Tasnim, IRNA and ISNA, BBC (en/fa/ur), Al Jazeera English, Google News (fa/en), Fars News (fa/en), Khabarfarsi. Al Jazeera Persian does not exist.
 
-**Excluded:** BBC (en/fa/ur), Al Jazeera English, Google News (fa/en), Fars News (fa/en), Khabarfarsi, Al Jazeera Persian (does not exist).
+## MVP settings agreed with the owner (2026-12-27)
 
-## Decisions needed from you
+| Topic | Decision |
+|---|---|
+| Source list | Final for the MVP as above; change via `config/sources.yaml` `enabled` flags |
+| Publishing | Private test channel only, approval mode on |
+| AI provider | NVIDIA API (owner's key) for testing; provider kept swappable |
+| Run on | Owner's PC for now; VPS in Phase 7 |
+| Paid APIs / workarounds | None in the MVP |
 
-1. **Source list:** do you approve the recommended list above? In particular:
-   - IRNA and ISNA: include as feed-only, or drop them for now?
-   - BBC, Al Jazeera English, Google News: exclude as recommended (their terms/robots conflict with an automated collector that writes AI summaries), or do you want any of them kept at your own risk?
-   - Khabarfarsi: exclude (aggregator, no dates, redundant)?
-   - Dawn: keep it on the list with its terms page still unverified (403 from this PC; I will re-check from the VPS/in a browser later)?
-2. **More English sources?** With BBC, Al Jazeera and Google News excluded, Dawn is the only English-language source. If you want more, I can run the same probe on other Pakistan-focused RSS feeds (e.g. The Express Tribune, Arab News Pakistan, Business Recorder, The News) before Phase 2.
-3. **VPS re-check:** when the target server exists, rerun the probe there; results (especially Tasnim's main domain, Dawn's 403s, Fars, Google News) may differ from this PC.
+## Original questions to the owner (answered 2026-12-27)
+
+The list above reflects the owner's answers: recommended list approved; IRNA and ISNA included as feed-only; BBC, Al Jazeera, Google News, Khabarfarsi and Fars excluded; Dawn kept (terms page to re-check from the VPS/browser); no extra English sources added for now.
 
 ## Reproduce
 
