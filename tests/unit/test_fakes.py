@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.ai.base import ArticleForScoring, ArticleForWriting
+from app.ai.base import ArticleForScoring, ArticleForWriting, SummaryDraft
 from app.ai.fake import FakeAIProvider
 from app.core.categories import Category
 from app.core.statuses import BodyOrigin
@@ -76,6 +76,20 @@ def test_fake_ai_provider_headline_only_has_no_summary() -> None:
     draft = provider.write_summary(headline_only)
     assert draft.summary is None
     assert draft.title.endswith("Headline only")
+
+
+def test_fake_ai_provider_custom_write_handler() -> None:
+    custom = SummaryDraft(
+        title="عنوان سفارشی",
+        summary="خلاصه سفارشی",
+        model="custom-model",
+        prompt_version="writing-v1",
+        tokens_in=11,
+        tokens_out=7,
+    )
+    provider = FakeAIProvider(write_handler=lambda article: custom)
+    assert provider.write_summary(ARTICLE) == custom
+    assert provider.calls == [ARTICLE]
 
 
 def test_fake_ai_provider_fails_then_succeeds() -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from pathlib import Path
 
 from pydantic import Field, field_validator
@@ -9,6 +10,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 VALID_LOG_LEVELS = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 DEFAULT_DATABASE_URL = "postgresql+psycopg://news:news@localhost:5432/pakistan_news"
+DEFAULT_NVIDIA_DAILY_SPEND_LIMIT_USD = Decimal("1.00")
+DEFAULT_NVIDIA_INPUT_PRICE_PER_MILLION_USD = Decimal("0.20")
+DEFAULT_NVIDIA_OUTPUT_PRICE_PER_MILLION_USD = Decimal("0.60")
 
 
 class Settings(BaseSettings):
@@ -36,9 +40,18 @@ class Settings(BaseSettings):
     nvidia_api_key: str | None = None
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     nvidia_scoring_model: str = "qwen/qwen4-35b-a3b"
+    nvidia_writing_model: str = "qwen/qwen4-35b-a3b"
     nvidia_embedding_model: str = "nvidia/nemotron-3.5-embed-1b"
     nvidia_timeout_seconds: float = Field(default=60.0, gt=0)
     nvidia_max_tokens: int = Field(default=1024, gt=0)
+    # Phase 5 Persian writing daily spend cap (estimated from recorded token use).
+    ai_daily_spend_limit_usd: Decimal = Field(default=DEFAULT_NVIDIA_DAILY_SPEND_LIMIT_USD, ge=0)
+    nvidia_input_price_per_million_usd: Decimal = Field(
+        default=DEFAULT_NVIDIA_INPUT_PRICE_PER_MILLION_USD, ge=0
+    )
+    nvidia_output_price_per_million_usd: Decimal = Field(
+        default=DEFAULT_NVIDIA_OUTPUT_PRICE_PER_MILLION_USD, ge=0
+    )
 
     @field_validator("database_url")
     @classmethod
@@ -86,7 +99,7 @@ class Settings(BaseSettings):
             raise ValueError("NVIDIA_BASE_URL must start with http:// or https://")
         return cleaned
 
-    @field_validator("nvidia_scoring_model", "nvidia_embedding_model")
+    @field_validator("nvidia_scoring_model", "nvidia_writing_model", "nvidia_embedding_model")
     @classmethod
     def _check_nvidia_model(cls, value: str) -> str:
         cleaned = value.strip()

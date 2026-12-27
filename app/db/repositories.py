@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -313,6 +313,13 @@ class ItemRepository:
         self.session.flush()
         return item
 
+    def defer(self, item: Item, *, until: datetime, reason: str) -> Item:
+        """Keep the current status and retry after `until` without spending an attempt."""
+        item.next_retry_at = until
+        item.last_error = _short_error(reason)
+        self.session.flush()
+        return item
+
     def record_sending_error(self, item: Item, error: str) -> Item:
         """Keep a failed publish in `sending` for a human; never schedule an auto-retry.
 
@@ -372,6 +379,7 @@ class OutputRepository:
         language: str = "fa",
         tokens_in: int = 0,
         tokens_out: int = 0,
+        created_at: datetime | None = None,
     ) -> Output:
         output = Output(
             item_id=item_id,
@@ -383,10 +391,20 @@ class OutputRepository:
             prompt_version=prompt_version,
             tokens_in=tokens_in,
             tokens_out=tokens_out,
+            created_at=created_at or utcnow(),
         )
         self.session.add(output)
         self.session.flush()
         return output
+
+    def token_totals_between(self, *, start: datetime, end: datetime) -> tuple[int, int]:
+        """Total input/output tokens recorded on outputs created in [start, end)."""
+        stmt = select(
+            func.coalesce(func.sum(Output.tokens_in), 0),
+            func.coalesce(func.sum(Output.tokens_out), 0),
+        ).where(Output.created_at >= start, Output.created_at < end)
+        tokens_in, tokens_out = self.session.execute(stmt).one()
+        return int(tokens_in), int(tokens_out)
 
     def get_summary_for_item(
         self,

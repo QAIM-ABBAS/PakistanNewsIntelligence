@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -24,9 +25,13 @@ def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "NVIDIA_API_KEY",
         "NVIDIA_BASE_URL",
         "NVIDIA_SCORING_MODEL",
+        "NVIDIA_WRITING_MODEL",
         "NVIDIA_EMBEDDING_MODEL",
         "NVIDIA_TIMEOUT_SECONDS",
         "NVIDIA_MAX_TOKENS",
+        "AI_DAILY_SPEND_LIMIT_USD",
+        "NVIDIA_INPUT_PRICE_PER_MILLION_USD",
+        "NVIDIA_OUTPUT_PRICE_PER_MILLION_USD",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -45,9 +50,13 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.nvidia_api_key is None
     assert settings.nvidia_base_url == "https://integrate.api.nvidia.com/v1"
     assert settings.nvidia_scoring_model == "qwen/qwen4-35b-a3b"
+    assert settings.nvidia_writing_model == "qwen/qwen4-35b-a3b"
     assert settings.nvidia_embedding_model == "nvidia/nemotron-3.5-embed-1b"
     assert settings.nvidia_timeout_seconds == 60.0
     assert settings.nvidia_max_tokens == 1024
+    assert settings.ai_daily_spend_limit_usd == Decimal("1.00")
+    assert settings.nvidia_input_price_per_million_usd == Decimal("0.20")
+    assert settings.nvidia_output_price_per_million_usd == Decimal("0.60")
 
 
 def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -62,9 +71,13 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("NVIDIA_API_KEY", "  secret-key  ")
     monkeypatch.setenv("NVIDIA_BASE_URL", "http://localhost:8000/v1/")
     monkeypatch.setenv("NVIDIA_SCORING_MODEL", "custom/score")
+    monkeypatch.setenv("NVIDIA_WRITING_MODEL", "custom/write")
     monkeypatch.setenv("NVIDIA_EMBEDDING_MODEL", "custom/embed")
     monkeypatch.setenv("NVIDIA_TIMEOUT_SECONDS", "15")
     monkeypatch.setenv("NVIDIA_MAX_TOKENS", "256")
+    monkeypatch.setenv("AI_DAILY_SPEND_LIMIT_USD", "2.50")
+    monkeypatch.setenv("NVIDIA_INPUT_PRICE_PER_MILLION_USD", "1.25")
+    monkeypatch.setenv("NVIDIA_OUTPUT_PRICE_PER_MILLION_USD", "3.75")
     settings = Settings(_env_file=None)
     assert settings.database_url == "postgresql+psycopg://u:p@db:5432/other"
     assert settings.log_level == "DEBUG"
@@ -76,9 +89,13 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.nvidia_api_key == "secret-key"
     assert settings.nvidia_base_url == "http://localhost:8000/v1"
     assert settings.nvidia_scoring_model == "custom/score"
+    assert settings.nvidia_writing_model == "custom/write"
     assert settings.nvidia_embedding_model == "custom/embed"
     assert settings.nvidia_timeout_seconds == 15.0
     assert settings.nvidia_max_tokens == 256
+    assert settings.ai_daily_spend_limit_usd == Decimal("2.50")
+    assert settings.nvidia_input_price_per_million_usd == Decimal("1.25")
+    assert settings.nvidia_output_price_per_million_usd == Decimal("3.75")
 
 
 def test_blank_nvidia_api_key_is_none(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -97,8 +114,12 @@ def test_blank_nvidia_api_key_is_none(monkeypatch: pytest.MonkeyPatch) -> None:
         ("NVIDIA_MAX_TOKENS", "0"),
         ("NVIDIA_BASE_URL", "ftp://example.test"),
         ("NVIDIA_SCORING_MODEL", "  "),
+        ("NVIDIA_WRITING_MODEL", ""),
         ("NVIDIA_EMBEDDING_MODEL", ""),
         ("FILTERS_CONFIG_PATH", "  "),
+        ("AI_DAILY_SPEND_LIMIT_USD", "-0.01"),
+        ("NVIDIA_INPUT_PRICE_PER_MILLION_USD", "-1"),
+        ("NVIDIA_OUTPUT_PRICE_PER_MILLION_USD", "not-a-number"),
     ],
 )
 def test_invalid_extraction_settings_rejected(
@@ -139,3 +160,7 @@ def test_env_example_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.sources_config_path == Path("config/sources.yaml")
     assert settings.filters_config_path == Path("config/filters.yaml")
     assert settings.nvidia_api_key is None
+    assert settings.nvidia_writing_model == "qwen/qwen4-35b-a3b"
+    assert settings.ai_daily_spend_limit_usd == Decimal("1.00")
+    assert settings.nvidia_input_price_per_million_usd == Decimal("0.20")
+    assert settings.nvidia_output_price_per_million_usd == Decimal("0.60")

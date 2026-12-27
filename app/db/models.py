@@ -133,6 +133,7 @@ class Output(Base):
     __tablename__ = "outputs"
     __table_args__ = (
         UniqueConstraint("item_id", "kind", "language", name="uq_outputs_item_id_kind_language"),
+        Index("ix_outputs_created_at", "created_at"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -152,6 +153,9 @@ class Output(Base):
     prompt_version: Mapped[str] = mapped_column(Text, nullable=False)
     tokens_in: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     tokens_out: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now()
+    )
 
     item: Mapped[Item] = relationship(back_populates="outputs")
     publications: Mapped[list[Publication]] = relationship(back_populates="output")

@@ -22,6 +22,17 @@ class PermanentError(StageError):
     """Retrying cannot help; the item is marked failed immediately."""
 
 
+class DeferredError(StageError):
+    """The item cannot run now (e.g. daily spend cap); retry after `retry_at`.
+
+    The status and attempt counter are kept; the runner sets next_retry_at.
+    """
+
+    def __init__(self, message: str, *, retry_at: datetime) -> None:
+        super().__init__(message)
+        self.retry_at = retry_at
+
+
 def describe_error(exc: BaseException) -> str:
     """Short one-line error text stored in items.last_error."""
     message = str(exc).strip()

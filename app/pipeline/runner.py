@@ -14,7 +14,7 @@ from app.db.repositories import Repositories
 from app.pipeline.dedupe import DedupeStage
 from app.pipeline.extract import ExtractStage
 from app.pipeline.select import SelectStage
-from app.pipeline.stage import PermanentError, Stage, StageContext, describe_error
+from app.pipeline.stage import DeferredError, PermanentError, Stage, StageContext, describe_error
 from app.pipeline.submit import SubmitStage
 from app.pipeline.write import WriteStage
 from app.publishing.base import Publisher
@@ -78,6 +78,23 @@ def run_stage_once(
                 )
             status = item.status
         return StageOutcome(stage=stage.name, item_id=item_id, status=status)
+    except DeferredError as exc:
+        if item_id is None:
+            raise
+        error = describe_error(exc)
+        with session_factory() as session, session.begin():
+            repos = Repositories.for_session(session)
+            item = repos.items.get(item_id)
+            if item is None:
+                raise LookupError(f"item {item_id} disappeared while recording deferral") from exc
+            repos.items.defer(item, until=exc.retry_at, reason=error)
+            return StageOutcome(
+                stage=stage.name,
+                item_id=item_id,
+                status=item.status,
+                attempts=item.attempts,
+                error=error,
+            )
     except Exception as exc:
         if item_id is None:
             # The claim itself failed (e.g. database outage); nothing to record.

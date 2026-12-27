@@ -40,11 +40,13 @@ class FakeAIProvider(AIProvider):
         score_fail_times: int = 0,
         score_error: Exception | None = None,
         embed_error: Exception | None = None,
+        write_handler: Callable[[ArticleForWriting], SummaryDraft] | None = None,
     ) -> None:
         self.model = model
         self.prompt_version = prompt_version
         self.fail_times = fail_times
         self.error = error or RuntimeError("fake AI failure")
+        self.write_handler = write_handler
         self.calls: list[ArticleForWriting] = []
         self.score_response = score_response
         self.score_handler = score_handler
@@ -61,6 +63,8 @@ class FakeAIProvider(AIProvider):
         if self.fail_times > 0:
             self.fail_times -= 1
             raise self.error
+        if self.write_handler is not None:
+            return self.write_handler(article)
         # Headline-only items (no body) get a translated headline and no summary.
         summary = f"خلاصه آزمایشی: {article.title}" if article.body else None
         body_words = len(article.body.split()) if article.body else 0

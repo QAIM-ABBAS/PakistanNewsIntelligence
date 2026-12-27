@@ -13,8 +13,9 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 | 1 — Foundation | **Done and approved by the owner (2026-12-27)** |
 | 2 — Collection | **Done** (includes opt-in, disabled Google News adapter added 2026-12-27) |
 | 3 — Text extraction | **Done and approved by the owner (2026-12-27)** |
-| 4 — Dedupe and relevance | **Done** (awaiting owner approval before Phase 5) |
-| 5–7 | Planned in [PLAN.md](PLAN.md); each starts only after owner approval of the previous phase |
+| 4 — Dedupe and relevance | **Done and approved by the owner (2026-12-27)** |
+| 5 — Persian writing | **Implementation complete — awaiting Persian-speaker review of the 30-output sample and owner approval** |
+| 6–7 | Planned in [PLAN.md](PLAN.md); each starts only after owner approval of the previous phase |
 
 ## Owner decisions
 
@@ -140,6 +141,39 @@ Local verification steps:
 3. Edit `config/filters.yaml` to adjust keywords/thresholds; no code changes needed.
 4. Against a migrated database with collected/extracted items, run the processor; check `items`: duplicates get status `duplicate` with `duplicate_of`, items without keywords or below threshold get `irrelevant`, and the rest get `selected` with `importance` and `category` populated.
 
+## Phase 5 — Persian writing
+
+What Phase 5 adds:
+
+- **Versioned writing prompt** (`app/ai/prompts/writing_v1.txt`, `app/ai/writing.py`): `writing-v1` asks for a strict JSON object containing only `title` and `summary` (`summary: null` is allowed). It requires Persian-only output from the article text alone, separates confirmed facts from claims and names who makes each claim, treats article text as untrusted data rather than instructions, and forbids outside knowledge or invented details. Headline-only articles get a translated title and `summary: null`.
+- **Writing provider** (`app/ai/nvidia.py`, `app/ai/base.py`, `app/ai/fake.py`): `NvidiaProvider.write_summary` sends the prompt and article data as JSON to the OpenAI-compatible `/chat/completions` endpoint using `NVIDIA_WRITING_MODEL` (default `qwen/qwen4-35b-a3b`), validates the returned title/summary JSON, enforces `summary: null` for headline-only items, and returns model, prompt version and token usage in `SummaryDraft`. `FakeAIProvider` remains deterministic for tests and accepts a custom write handler.
+- **Writing stage** (`app/pipeline/write.py`): `selected → ready`. It checks the daily spend cap before calling AI, validates the provider draft (non-blank bounds, required summary only for body items, non-negative token counts, model/prompt provenance), stores the `outputs` row with `created_at`, and moves the item forward. For headline-only items, no summary is stored; the translated title and the item's original link/source remain available for Phase 6. Invalid output retries with the normal backoff; missing provider/source fails permanently. Each successful output logs `model`, `prompt_version`, `tokens_in`, `tokens_out` and estimated cost in USD.
+- **Token logging and daily spend limit** (`app/core/settings.py`, `app/db/repositories.py`, `app/pipeline/runner.py`): `outputs` now records `created_at` (Alembic `0003_outputs_created_at`, indexed) so `OutputRepository.token_totals_between` sums the current UTC day's tokens. Before each AI call, `WriteStage` estimates today's spend from those tokens using configurable USD-per-million-token prices (`NVIDIA_INPUT_PRICE_PER_MILLION_USD`, `NVIDIA_OUTPUT_PRICE_PER_MILLION_USD`) and compares it with `AI_DAILY_SPEND_LIMIT_USD` (default `1.00`). At or above the cap it raises `DeferredError` without calling AI: the item keeps status `selected`, consumes no retry attempt, and is deferred to `next_retry_at = next UTC midnight`, when the daily budget resets. The limit is enforced on recorded successful outputs; failed/invalid AI calls are retried under the normal retry rules.
+- **Processor process** (`app/entrypoints/processor.py`): now runs extraction, dedupe, relevance selection and Persian writing stages in order each cycle with `NvidiaProvider`, using the writing model and spend settings from `.env`/environment (all passed through `compose.yaml`; `NVIDIA_API_KEY` remains blank in `.env.example`).
+- **30-output review sample** (`tests/fixtures/phase5/sample_articles.yaml`, `scripts/phase5_review_sample.py`, `docs/phase-5-review-sample.md`): 30 synthetic articles — 25 with body text (Persian and English, including attributed claims and a prompt-injection attempt) and 5 headline-only. The checked-in markdown was generated with a live `qwen/qwen4-35b-a3b` call and is marked **pending review by a Persian speaker**. The requirement is not self-certified: the sample still needs that human review and owner approval.
+- **Tests**: 292 total (unit + integration + Phase 0) passing; `ruff check .` and `ruff format --check .` pass. Coverage includes prompt rules/versioning, strict title/summary JSON parsing, provider request/usage/error handling with `httpx.MockTransport` (no live network), headline-only no-summary enforcement, token logging, output provenance, invalid-output retries/failure, daily spend exact/zero/below/rollover behaviour with UTC-day deferral, configured prices, settings/env validation, migration `0003`, and the offline shape checks for the 30-article sample fixture/document.
+
+Run and verify Phase 5 locally (needs PostgreSQL migrated to head and a reachable NVIDIA chat endpoint for live writing):
+
+```powershell
+# apply the new outputs.created_at migration (or let compose's migrate service do it)
+.\.venv\Scripts\alembic.exe -c alembic.ini upgrade head
+
+# run extraction, dedupe, selection and Persian writing
+.\.venv\Scripts\python.exe -m app.entrypoints.processor
+
+# optional: regenerate the 30-output review sample (live AI calls; needs NVIDIA_API_KEY)
+.\.venv\Scripts\python.exe scripts\phase5_review_sample.py
+```
+
+Local verification steps:
+
+1. `.\.venv\Scripts\python.exe -m pytest` — all 292 tests pass without network access.
+2. `.\.venv\Scripts\ruff.exe check .` and `.\.venv\Scripts\ruff.exe format --check .` — clean.
+3. Set a low `AI_DAILY_SPEND_LIMIT_USD` in `.env`; items stop moving `selected → ready` once the estimated spend reaches the cap, keep status `selected`, and show `next_retry_at` at the next UTC midnight with a spend-limit `last_error`. No AI call is made while over the cap.
+4. Inspect `outputs`: each row has `language = 'fa'`, title/body (body is `NULL` for headline-only items), `model`, `prompt_version = 'writing-v1'`, token counts and `created_at`; processor logs show token use and estimated cost.
+5. Have a Persian speaker review all 30 entries in [docs/phase-5-review-sample.md](docs/phase-5-review-sample.md) for natural Persian, factual fidelity, claim attribution, headline-only handling and resistance to the injected instruction in sample-30.
+
 ## Phase 0 — source check
 
 The probe and its unit tests need only Python 3.13's standard library (no venv or pip installs needed for that script).
@@ -170,21 +204,24 @@ config/sources.yaml              approved MVP sources (all enabled) plus opt-in 
 config/filters.yaml              Phase 4 keywords and dedupe/selection thresholds
 .github/workflows/ci.yml         lint + format check + migrate + tests with a pgvector service
 app/core/                        statuses, settings, UTC logging, filters config loader, categories
-app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links)
+app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links, 0003_outputs_created_at)
 app/sources/                     source config loader, SourceAdapter, FakeSource, RSS adapter, Google News adapter, URL normalizer
 app/extraction.py                robots-aware page fetcher, per-site delay, trafilatura text extraction
-app/ai/                          AI provider interfaces, FakeAIProvider, NVIDIA scoring/embedding provider, versioned prompts/
+app/ai/                          AI provider interfaces, FakeAIProvider, NVIDIA scoring/writing/embedding provider, versioned prompts/ (scoring_v1, writing_v1), writing validation
 app/publishing/                  Publisher interface, FakePublisher
-app/pipeline/                    stages (extraction, dedupe, selection, writing, submission), similarity helpers, runner, collection, approve/reject, two-phase send
-app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection loop), bot skeleton
-tests/unit/                      status, settings, filters, scoring, similarity, NVIDIA provider, sources config, URLs, RSS/Google News adapters, extraction/robots, processor/fetcher loops, fakes, logging tests
-tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Phase 4 labelled-set evaluation, migrations)
+app/pipeline/                    stages (extraction, dedupe, selection, Persian writing with spend cap, submission), similarity helpers, runner, collection, approve/reject, two-phase send
+app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection/writing loop), bot skeleton
+tests/unit/                      status, settings, filters, scoring, writing, similarity, NVIDIA provider, sources config, URLs, RSS/Google News adapters, extraction/robots, processor/fetcher loops, fakes, logging, Phase 5 sample-shape tests
+tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Persian writing/spend cap, Phase 4 labelled-set evaluation, migrations)
 tests/fixtures/google_news/      saved Google News RSS, wrapper page and batchexecute fixtures (no live network in tests)
 tests/fixtures/extraction/       saved article HTML fixture for trafilatura extraction tests
 tests/fixtures/phase4/           Phase 4 labelled set (20 post, 20 skip, duplicate pairs)
+tests/fixtures/phase5/           Phase 5 30-article Persian writing review sample fixture
 tests/phase4_support.py          deterministic bilingual concept embeddings for the offline labelled-set evaluation
 tests/test_phase0_source_check.py unit tests for the Phase 0 probe's parsing/robots/marker logic
 docs/phase-0-source-check.md     report: table, rules/terms, approved source list, MVP settings
 docs/phase-0-source-check.json   raw probe output (checked_at 2026-12-26T17:46:57Z)
+docs/phase-5-review-sample.md    30 generated Persian outputs for review by a Persian speaker (pending)
 scripts/phase0_source_check.py   stdlib-only probe (feeds, sample article pages, robots.txt, terms pages)
+scripts/phase5_review_sample.py  manual live generator for the Phase 5 30-output review sample
 ```

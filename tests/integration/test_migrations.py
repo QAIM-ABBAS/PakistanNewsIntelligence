@@ -114,6 +114,7 @@ def test_initial_migration_upgrade_downgrade_roundtrip(database_url: str) -> Non
             "prompt_version",
             "tokens_in",
             "tokens_out",
+            "created_at",
         }
         assert {column["name"] for column in inspector.get_columns("publications")} == {
             "id",
@@ -142,6 +143,9 @@ def test_initial_migration_upgrade_downgrade_roundtrip(database_url: str) -> Non
         }
         assert "ix_items_status_next_retry_at" in {
             index["name"] for index in inspector.get_indexes("items")
+        }
+        assert "ix_outputs_created_at" in {
+            index["name"] for index in inspector.get_indexes("outputs")
         }
 
         # Downgrade removes every app table and enum type.

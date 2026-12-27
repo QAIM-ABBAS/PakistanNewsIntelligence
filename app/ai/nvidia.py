@@ -1,4 +1,4 @@
-"""NVIDIA hosted API provider (OpenAI-compatible chat + embeddings) for Phase 4 scoring."""
+"""NVIDIA hosted API provider (OpenAI-compatible chat + embeddings) for scoring and writing."""
 
 from __future__ import annotations
 
@@ -8,27 +8,66 @@ from collections.abc import Sequence
 import httpx
 
 from app.ai.base import (
+    AIProvider,
     AIProviderError,
     ArticleForScoring,
-    EmbeddingProvider,
-    ScoringProvider,
+    ArticleForWriting,
+    SummaryDraft,
 )
 from app.ai.scoring import load_scoring_prompt
+from app.ai.writing import (
+    WRITING_PROMPT_VERSION,
+    SummaryValidationError,
+    load_writing_prompt,
+    parse_writing_response,
+)
+from app.core.statuses import BodyOrigin
 
 DEFAULT_BASE_URL = "https://integrate.api.nvidia.com/v1"
 DEFAULT_SCORING_MODEL = "qwen/qwen4-35b-a3b"
+DEFAULT_WRITING_MODEL = DEFAULT_SCORING_MODEL
 DEFAULT_EMBEDDING_MODEL = "nvidia/nemotron-3.5-embed-1b"
 DEFAULT_TIMEOUT_SECONDS = 60.0
 DEFAULT_MAX_TOKENS = 1024
 DEFAULT_EMBED_BATCH_SIZE = 32
 
 
-class NvidiaProvider(ScoringProvider, EmbeddingProvider):
-    """Scoring and embeddings via NVIDIA's OpenAI-compatible endpoints.
+def _extract_content(data: dict[str, object]) -> str:
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices:
+        raise AIProviderError("NVIDIA API response has no choices")
+    first = choices[0]
+    if not isinstance(first, dict):
+        raise AIProviderError("NVIDIA API response has an unexpected choice")
+    message = first.get("message")
+    if not isinstance(message, dict):
+        raise AIProviderError("NVIDIA API response has no message")
+    content = message.get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise AIProviderError("NVIDIA API response has no text content")
+    return content
+
+
+def _extract_usage(data: dict[str, object]) -> tuple[int, int]:
+    usage = data.get("usage")
+    if not isinstance(usage, dict):
+        raise AIProviderError("NVIDIA API response has no token usage")
+    tokens: list[int] = []
+    for key in ("prompt_tokens", "completion_tokens"):
+        value = usage.get(key)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise AIProviderError(f"NVIDIA API response has invalid usage.{key}")
+        tokens.append(value)
+    return tokens[0], tokens[1]
+
+
+class NvidiaProvider(AIProvider):
+    """Scoring, writing and embeddings via NVIDIA's OpenAI-compatible endpoints.
 
     `score_item` returns raw JSON text from the chat model; the pipeline validates it.
-    The embedding model is configured by name/dimension externally so it can be
-    swapped without touching pipeline code.
+    `write_summary` validates the writing JSON and returns token usage/provenance.
+    The models are configured by name externally so they can be swapped without
+    touching pipeline code.
     """
 
     def __init__(
@@ -36,6 +75,7 @@ class NvidiaProvider(ScoringProvider, EmbeddingProvider):
         *,
         api_key: str,
         scoring_model: str = DEFAULT_SCORING_MODEL,
+        writing_model: str = DEFAULT_WRITING_MODEL,
         embedding_model: str = DEFAULT_EMBEDDING_MODEL,
         base_url: str = DEFAULT_BASE_URL,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
@@ -51,12 +91,13 @@ class NvidiaProvider(ScoringProvider, EmbeddingProvider):
             raise ValueError("max_tokens must be > 0")
         if embed_batch_size <= 0:
             raise ValueError("embed_batch_size must be > 0")
-        if not scoring_model.strip() or not embedding_model.strip():
+        if not scoring_model.strip() or not writing_model.strip() or not embedding_model.strip():
             raise ValueError("model names must not be empty")
         if not base_url.startswith(("http://", "https://")):
             raise ValueError("base_url must be an http(s) URL")
         self._api_key = api_key.strip()
         self._scoring_model = scoring_model.strip()
+        self._writing_model = writing_model.strip()
         self._embedding_model = embedding_model.strip()
         self._base_url = base_url.rstrip("/")
         self._timeout = timeout
@@ -123,19 +164,54 @@ class NvidiaProvider(ScoringProvider, EmbeddingProvider):
             "max_tokens": self._max_tokens,
         }
         data = self._post_json("/chat/completions", payload)
-        choices = data.get("choices")
-        if not isinstance(choices, list) or not choices:
-            raise AIProviderError("NVIDIA API response has no choices")
-        first = choices[0]
-        if not isinstance(first, dict):
-            raise AIProviderError("NVIDIA API response has an unexpected choice")
-        message = first.get("message")
-        if not isinstance(message, dict):
-            raise AIProviderError("NVIDIA API response has no message")
-        content = message.get("content")
-        if not isinstance(content, str) or not content.strip():
-            raise AIProviderError("NVIDIA API response has no text content")
-        return content
+        return _extract_content(data)
+
+    def write_summary(self, article: ArticleForWriting) -> SummaryDraft:
+        headline_only = article.body_origin == BodyOrigin.NONE or not (
+            article.body and article.body.strip()
+        )
+        article_data = {
+            "title": article.title,
+            "body": article.body or "",
+            "body_origin": article.body_origin.value,
+            "source_name": article.source_name,
+            "language": article.language,
+            "url": article.url,
+        }
+        payload: dict[str, object] = {
+            "model": self._writing_model,
+            "messages": [
+                {"role": "system", "content": load_writing_prompt()},
+                {
+                    "role": "user",
+                    "content": "Article data (JSON):\n"
+                    + json.dumps(article_data, ensure_ascii=False),
+                },
+            ],
+            "temperature": 0,
+            "max_tokens": self._max_tokens,
+        }
+        data = self._post_json("/chat/completions", payload)
+        content = _extract_content(data)
+        tokens_in, tokens_out = _extract_usage(data)
+        try:
+            written = parse_writing_response(content)
+        except SummaryValidationError as exc:
+            raise AIProviderError(f"NVIDIA writing response is invalid: {exc}") from exc
+        if headline_only:
+            summary = None
+        else:
+            if written.summary is None:
+                raise AIProviderError("NVIDIA writing response is missing a summary")
+            summary = written.summary
+        return SummaryDraft(
+            title=written.title,
+            summary=summary,
+            model=self._writing_model,
+            prompt_version=WRITING_PROMPT_VERSION,
+            tokens_in=tokens_in,
+            tokens_out=tokens_out,
+        )
 
     def embed_texts(self, texts: Sequence[str]) -> list[list[float]]:
         if not texts:

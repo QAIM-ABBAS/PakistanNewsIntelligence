@@ -1,4 +1,4 @@
-"""Processor process entrypoint: extraction, dedupe and relevance selection loops."""
+"""Processor entrypoint: extraction, dedupe, relevance selection and Persian writing."""
 
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ from app.pipeline.extract import ExtractStage
 from app.pipeline.runner import StageOutcome, run_stage_once
 from app.pipeline.select import SelectStage
 from app.pipeline.stage import Stage
+from app.pipeline.write import WriteStage
 
 POLL_SECONDS = 5.0
 
@@ -98,7 +99,7 @@ def main() -> None:
     filters = load_filters_config(settings.filters_config_path)
     if not settings.nvidia_api_key:
         raise SystemExit(
-            "NVIDIA_API_KEY is required for dedupe embeddings and relevance scoring; set it in .env"
+            "NVIDIA_API_KEY is required for scoring, writing and embeddings; set it in .env"
         )
     engine = make_engine(settings.database_url)
     try:
@@ -110,6 +111,7 @@ def main() -> None:
             NvidiaProvider(
                 api_key=settings.nvidia_api_key,
                 scoring_model=settings.nvidia_scoring_model,
+                writing_model=settings.nvidia_writing_model,
                 embedding_model=settings.nvidia_embedding_model,
                 base_url=settings.nvidia_base_url,
                 timeout=settings.nvidia_timeout_seconds,
@@ -125,8 +127,15 @@ def main() -> None:
                 ExtractStage(extractor, min_chars=settings.extract_min_chars),
                 DedupeStage(filters.dedupe),
                 SelectStage(keywords=filters.keywords, selection=filters.selection),
+                WriteStage(
+                    daily_spend_limit_usd=settings.ai_daily_spend_limit_usd,
+                    input_price_per_million_usd=settings.nvidia_input_price_per_million_usd,
+                    output_price_per_million_usd=settings.nvidia_output_price_per_million_usd,
+                ),
             )
-            log.info("processor started (extraction, dedupe and relevance selection stages)")
+            log.info(
+                "processor started (extraction, dedupe, relevance selection and Persian writing)"
+            )
             run_processor_loop(session_factory, stages, ai=provider, logger=log)
     except KeyboardInterrupt:
         log.info("processor stopped")
