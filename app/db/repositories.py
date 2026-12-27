@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.statuses import (
@@ -58,6 +59,58 @@ class SourceRepository:
         self.session.flush()
         return source
 
+    def upsert(
+        self,
+        *,
+        id: str,
+        name: str,
+        type: str,
+        url: str,
+        language: str,
+        enabled: bool = True,
+        fetch_interval: int = 300,
+        fetch_pages: bool = True,
+    ) -> Source:
+        """Create the source row or refresh its settings from config."""
+        source = self.get(id)
+        if source is None:
+            return self.create(
+                id=id,
+                name=name,
+                type=type,
+                url=url,
+                language=language,
+                enabled=enabled,
+                fetch_interval=fetch_interval,
+                fetch_pages=fetch_pages,
+            )
+        source.name = name
+        source.type = type
+        source.url = url
+        source.language = language
+        source.enabled = enabled
+        source.fetch_interval = fetch_interval
+        source.fetch_pages = fetch_pages
+        self.session.flush()
+        return source
+
+    def mark_success(self, source_id: str, *, at: datetime) -> Source:
+        source = self.get(source_id)
+        if source is None:
+            raise LookupError(f"source {source_id!r} not found")
+        source.last_success_at = at
+        source.last_error = None
+        self.session.flush()
+        return source
+
+    def mark_error(self, source_id: str, error: str) -> Source:
+        source = self.get(source_id)
+        if source is None:
+            raise LookupError(f"source {source_id!r} not found")
+        source.last_error = _short_error(error)
+        self.session.flush()
+        return source
+
     def get(self, source_id: str) -> Source | None:
         return self.session.get(Source, source_id)
 
@@ -105,6 +158,51 @@ class ItemRepository:
 
     def get(self, item_id: int) -> Item | None:
         return self.session.get(Item, item_id)
+
+    def insert_if_new(
+        self,
+        *,
+        source_id: str,
+        canonical_url: str,
+        title: str,
+        language: str,
+        body: str | None = None,
+        body_origin: BodyOrigin = BodyOrigin.NONE,
+        published_at: datetime | None = None,
+        fetched_at: datetime | None = None,
+    ) -> tuple[Item, bool]:
+        """Insert a NEW item unless its canonical_url already exists.
+
+        Uses INSERT ... ON CONFLICT DO NOTHING so concurrent collectors cannot
+        create duplicate rows or raise a race error. Returns (item, created).
+        """
+        stmt = (
+            pg_insert(Item)
+            .values(
+                source_id=source_id,
+                canonical_url=canonical_url,
+                title=title,
+                body=body,
+                body_origin=body_origin,
+                language=language,
+                published_at=published_at,
+                fetched_at=fetched_at or utcnow(),
+                status=ItemStatus.NEW,
+                attempts=0,
+            )
+            .on_conflict_do_nothing(constraint="uq_items_canonical_url")
+            .returning(Item.id)
+        )
+        new_id = self.session.scalar(stmt)
+        if new_id is None:
+            existing = self.get_by_url(canonical_url)
+            if existing is None:
+                raise RuntimeError(f"conflict on {canonical_url!r} but no existing item found")
+            return existing, False
+        item = self.get(new_id)
+        if item is None:
+            raise RuntimeError(f"inserted item {new_id} could not be reloaded")
+        return item, True
 
     def get_by_url(self, canonical_url: str) -> Item | None:
         stmt = select(Item).where(Item.canonical_url == canonical_url)

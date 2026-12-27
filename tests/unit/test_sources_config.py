@@ -32,6 +32,7 @@ EXPECTED_SOURCES = {
         "url": "https://www.khabaronline.ir/feeds/",
         "language": "fa",
         "fetch_pages": True,
+        "url_from": "guid",
     },
     "dawn-en": {
         "url": "https://www.dawn.com/feeds/home",
@@ -63,6 +64,7 @@ def test_repo_sources_yaml_matches_approved_mvp_list() -> None:
         assert config.language == expected["language"]
         assert config.enabled is True
         assert config.fetch_pages is expected["fetch_pages"]
+        assert config.url_from == expected.get("url_from", "link")
         assert config.fetch_interval_seconds > 0
         lowered = config.url.lower()
         assert not any(host in lowered for host in EXCLUDED_HOSTS), config.url
@@ -115,6 +117,7 @@ sources:
     assert config.enabled is True
     assert config.fetch_interval_seconds == 300
     assert config.fetch_pages is True
+    assert config.url_from == "link"
 
 
 def _write(tmp_path: Path, text: str) -> Path:
@@ -162,6 +165,11 @@ sources:
             "sources:\n  - id: x\n    name: X\n    url: https://example.test/a\n"
             "    language: fa\n    unknown_field: 1\n",
             "unknown_field",
+        ),
+        (
+            "sources:\n  - id: x\n    name: X\n    url: https://example.test/a\n"
+            "    language: fa\n    url_from: redirect\n",
+            "url_from",
         ),
         ("sources: []\n", "sources"),
         ("other: 1\n", "sources"),

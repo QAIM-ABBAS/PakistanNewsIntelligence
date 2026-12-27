@@ -10,8 +10,9 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 | Phase | State |
 |---|---|
 | 0 — Source check | **Done and approved by the owner (2026-12-27)** |
-| 1 — Foundation | **Done** (awaiting owner approval before Phase 2) |
-| 2–7 | Planned in [PLAN.md](PLAN.md); each starts only after owner approval of the previous phase |
+| 1 — Foundation | **Done and approved by the owner (2026-12-27)** |
+| 2 — Collection | **Done** (awaiting owner approval before Phase 3) |
+| 3–7 | Planned in [PLAN.md](PLAN.md); each starts only after owner approval of the previous phase |
 
 ## Owner decisions
 
@@ -28,7 +29,7 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 
 ## Phase 1 — foundation
 
-What exists now (all fakes; no network calls yet):
+What Phase 1 added (the AI provider and publisher are still fakes; collection became real in Phase 2):
 
 - **Settings** from `.env` / environment (`DATABASE_URL`, `LOG_LEVEL`, `SOURCES_CONFIG_PATH`); copy `.env.example` to `.env` for local use. No secrets are committed.
 - **UTC JSON-friendly logging** (`app/core/logging.py`, ISO timestamps ending in `Z`).
@@ -36,7 +37,7 @@ What exists now (all fakes; no network calls yet):
 - **Database** (`app/db/`): SQLAlchemy models for `sources`, `items`, `outputs`, `publications`, repositories as the only DB access, and Alembic migration `0001_initial` (creates the `vector` extension).
 - **Interfaces + fakes**: `SourceAdapter`/`FakeSource`, `AIProvider`/`FakeAIProvider`, `Publisher`/`FakePublisher`.
 - **Pipeline** (`app/pipeline/`): placeholder stages for every automatic transition, retry-aware runner with `FOR UPDATE SKIP LOCKED`, approval/rejection, and two-phase sending that persists `sending` before calling the publisher. Items left in `sending` after a crash or publish error are reported for human review and never auto-resent.
-- **Entrypoints** (`app/entrypoints/`): `fetcher`, `processor`, `bot` skeletons that wait for PostgreSQL on startup and log a heartbeat.
+- **Entrypoints** (`app/entrypoints/`): `fetcher`, `processor`, `bot` process entrypoints that wait for PostgreSQL on startup; `fetcher` now collects feeds (Phase 2), `processor` and `bot` are still skeletons.
 - **`config/sources.yaml`**: the owner-approved MVP source list (all enabled) plus exclusion notes.
 - **Docker Compose** (`compose.yaml`: `db`, one-shot `migrate`, `fetcher`, `processor`, `bot`) and **GitHub Actions CI** (`.github/workflows/ci.yml`). Compose/CI images were not runtime-tested locally because Docker was intentionally not started.
 
@@ -57,12 +58,33 @@ python -m venv .venv
 # migrations against your configured DATABASE_URL (or set TEST_DATABASE_URL to use a container)
 .\.venv\Scripts\alembic.exe -c alembic.ini upgrade head
 
-# start a skeleton process (needs a reachable database)
+# start the fetcher: syncs disabled/enabled sources, then polls enabled feeds
+# on their fetch_interval_seconds (needs a reachable database)
 $env:DATABASE_URL = "postgresql+psycopg://news:news@localhost:5432/pakistan_news"
 .\.venv\Scripts\python.exe -m app.entrypoints.fetcher
 ```
 
-With Docker running, `docker compose up --build` starts the database, runs migrations and launches the three processes (not verified locally in Phase 1).
+With Docker running, `docker compose up --build` starts the database, runs migrations and launches the three processes (not verified locally because Docker was not started).
+
+## Phase 2 — collection
+
+What Phase 2 adds:
+
+- **RSS/Atom adapter** (`app/sources/rss.py`) using pinned `httpx==0.29.0` and `feedparser==6.0.14`: 25 s timeout, redirects, honest `PakistanNewsAgent/0.1` User-Agent; strips HTML from titles/summaries, keeps the longer of `<description>` and `<content:encoded>`, parses dates to UTC. Feed/page errors become `FeedError`.
+- **URL normalization** (`app/sources/urls.py`): deterministic, idempotent canonical URLs — lowercase scheme/host, drop default ports/credentials/fragments/trailing slash/tracking query parameters (`utm_*`, `fbclid`, `gclid`, `oc`, `ref`, …), sort query parameters, percent-encode non-ASCII paths (IRIB News) with uppercase hex. Invalid URLs are skipped.
+- **Khabar Online** uses `url_from: guid` in `config/sources.yaml` so item URLs come from `<guid>`, not the unreliable `/tiny/` `<link>` redirector.
+- **Google News** stays excluded per the owner's final source list; no JS/text-article workaround was added. Legacy `news.google.com/url?q=` / `?url=` redirect links are safely unwrapped, while opaque `news.google.com/rss/articles/...` wrappers are kept as-is with tracking stripped.
+- **Saving new items** (`app/pipeline/collection.py`, `app/db/repositories.py`): `INSERT ... ON CONFLICT (canonical_url) DO NOTHING` makes reruns idempotent and race-safe; new items start as `new` with `body_origin=feed` when feed text exists or `none` otherwise, language from config, `fetched_at`/`published_at` in UTC. Re-running a feed inserts no duplicates.
+- **Per-source error isolation**: each source is collected in its own try/except; failures update `sources.last_error` and success sets `sources.last_success_at` and clears the error. One broken source never stops the others.
+- **Fetcher process** (`app/entrypoints/fetcher.py`) now runs collection rounds, polling every 5 s and collecting each source when its own `fetch_interval_seconds` is due. Live check on 2026-12-26/27: all 7 enabled feeds parsed successfully with this adapter.
+- **Tests**: 68 unit + 41 integration = 109 passing (URL normalizer, RSS/Atom adapter with `httpx.MockTransport`, fetcher scheduling, collection idempotency, per-source isolation, Khabar `<guid>`, skip/duplicate counts).
+
+Run collection locally (needs PostgreSQL with migrations applied):
+
+```powershell
+.\.venv\Scripts\alembic.exe -c alembic.ini upgrade head
+.\.venv\Scripts\python.exe -m app.entrypoints.fetcher
+```
 
 ## Phase 0 — source check
 
@@ -89,17 +111,17 @@ pyproject.toml                   package metadata, pinned runtime/dev dependenci
 Dockerfile, .dockerignore        app image (python:3.13-slim, non-root user)
 compose.yaml                     db (pgvector/pgvector:1.0.0-pg18), migrate, fetcher, processor, bot
 alembic.ini                      Alembic config (URL comes from DATABASE_URL)
-config/sources.yaml              approved MVP sources with enabled/fetch_pages flags and exclusion notes
+config/sources.yaml              approved MVP sources with enabled/fetch_pages/url_from flags and exclusion notes
 .github/workflows/ci.yml         lint + format check + migrate + tests with a pgvector service
 app/core/                        statuses, settings, UTC logging
 app/db/                          SQLAlchemy models, session helpers, repositories, Alembic migrations (0001_initial)
-app/sources/                     source config loader, SourceAdapter interface, FakeSource
+app/sources/                     source config loader, SourceAdapter, FakeSource, RSS adapter, URL normalizer
 app/ai/                          AIProvider interface, FakeAIProvider
 app/publishing/                  Publisher interface, FakePublisher
-app/pipeline/                    stages, runner, approve/reject, two-phase send
-app/entrypoints/                 fetcher, processor, bot skeletons
-tests/unit/                      status, settings, sources config, fakes, logging tests
-tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, migrations)
+app/pipeline/                    stages, runner, collection, approve/reject, two-phase send
+app/entrypoints/                 fetcher (real collection loop), processor and bot skeletons
+tests/unit/                      status, settings, sources config, URLs, RSS adapter, fetcher loop, fakes, logging tests
+tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, migrations)
 tests/test_phase0_source_check.py unit tests for the Phase 0 probe's parsing/robots/marker logic
 docs/phase-0-source-check.md     report: table, rules/terms, approved source list, MVP settings
 docs/phase-0-source-check.json   raw probe output (checked_at 2026-12-26T17:46:57Z)

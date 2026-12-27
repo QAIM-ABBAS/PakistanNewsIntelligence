@@ -20,7 +20,7 @@ class RawItem:
 
 
 class SourceAdapter(ABC):
-    """Interface every source type implements (the RSS adapter arrives in Phase 2)."""
+    """Interface every source type implements (see `rss.RSSAdapter`)."""
 
     def __init__(self, config: SourceConfig) -> None:
         self.config = config

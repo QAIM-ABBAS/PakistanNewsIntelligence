@@ -13,6 +13,7 @@
 #   enabled                 true = fetch this source, false = keep configured but off
 #   fetch_interval_seconds  seconds between fetches
 #   fetch_pages             false = feed-only (never fetch article pages)
+#   url_from                link (default) or guid (use <guid> when it is an absolute URL)
 #
 # Approved MVP list:
 #   Full:      Mehr (fa), Tasnim (fa), IRIB News (fa), Khabar Online (fa),
@@ -42,7 +43,7 @@ sources:
   - id: irib-news-fa
     name: IRIB News
     type: rss
-    # Item links contain raw Persian characters; percent-encode before page fetch (Phase 3).
+    # Item paths may contain raw Persian characters; collection percent-encodes them.
     url: https://www.irib-news.ir/fa/rss/allnews
     language: fa
     enabled: true
@@ -52,12 +53,13 @@ sources:
   - id: khabaronline-fa
     name: Khabar Online
     type: rss
-    # Build item URLs from <guid>; <link> is an unreliable /tiny/ redirector (Phase 2).
+    # <link> is an unreliable /tiny/ redirector; canonical item URLs come from <guid>.
     url: https://www.khabaronline.ir/feeds/
     language: fa
     enabled: true
     fetch_interval_seconds: 300
     fetch_pages: true
+    url_from: guid
 
   - id: dawn-en
     name: Dawn

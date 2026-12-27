@@ -25,6 +25,9 @@ class SourceConfig(BaseModel):
     fetch_interval_seconds: int = Field(default=300, gt=0)
     # False for feed-only sources (never fetch article pages for them).
     fetch_pages: bool = True
+    # "guid" reads the item URL from <guid>/<id> when it is an absolute URL
+    # (Khabar Online: its <link> is an unreliable redirector); "link" uses <link>.
+    url_from: Literal["link", "guid"] = "link"
 
     @field_validator("url")
     @classmethod
