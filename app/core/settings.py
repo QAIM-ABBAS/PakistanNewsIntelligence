@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 VALID_LOG_LEVELS = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # Path to the sources YAML file, relative to the working directory unless absolute.
     sources_config_path: Path = Path("config/sources.yaml")
+    # Feed text shorter than this (characters) triggers a page fetch (Phase 3).
+    extract_min_chars: int = Field(default=500, gt=0)
+    extract_timeout_seconds: float = Field(default=20.0, gt=0)
+    extract_site_delay_seconds: float = Field(default=2.0, ge=0)
 
     @field_validator("database_url")
     @classmethod

@@ -204,6 +204,13 @@ class ItemRepository:
             raise RuntimeError(f"inserted item {new_id} could not be reloaded")
         return item, True
 
+    def set_body(self, item: Item, *, body: str | None, origin: BodyOrigin) -> Item:
+        """Record extracted article text and where it came from."""
+        item.body = body
+        item.body_origin = origin
+        self.session.flush()
+        return item
+
     def get_by_url(self, canonical_url: str) -> Item | None:
         stmt = select(Item).where(Item.canonical_url == canonical_url)
         return self.session.scalars(stmt).first()

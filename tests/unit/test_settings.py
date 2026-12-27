@@ -13,7 +13,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("DATABASE_URL", "LOG_LEVEL", "SOURCES_CONFIG_PATH"):
+    for name in (
+        "DATABASE_URL",
+        "LOG_LEVEL",
+        "SOURCES_CONFIG_PATH",
+        "EXTRACT_MIN_CHARS",
+        "EXTRACT_TIMEOUT_SECONDS",
+        "EXTRACT_SITE_DELAY_SECONDS",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -24,16 +31,43 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.database_url.startswith("postgresql+psycopg://")
     assert settings.log_level == "INFO"
     assert settings.sources_config_path == Path("config/sources.yaml")
+    assert settings.extract_min_chars == 500
+    assert settings.extract_timeout_seconds == 20.0
+    assert settings.extract_site_delay_seconds == 2.0
 
 
 def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_env(monkeypatch)
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@db:5432/other")
     monkeypatch.setenv("LOG_LEVEL", "debug")
     monkeypatch.setenv("SOURCES_CONFIG_PATH", "custom/sources.yaml")
+    monkeypatch.setenv("EXTRACT_MIN_CHARS", "800")
+    monkeypatch.setenv("EXTRACT_TIMEOUT_SECONDS", "12.5")
+    monkeypatch.setenv("EXTRACT_SITE_DELAY_SECONDS", "0")
     settings = Settings(_env_file=None)
     assert settings.database_url == "postgresql+psycopg://u:p@db:5432/other"
     assert settings.log_level == "DEBUG"
     assert settings.sources_config_path == Path("custom/sources.yaml")
+    assert settings.extract_min_chars == 800
+    assert settings.extract_timeout_seconds == 12.5
+    assert settings.extract_site_delay_seconds == 0.0
+
+
+@pytest.mark.parametrize(
+    "name,value",
+    [
+        ("EXTRACT_MIN_CHARS", "0"),
+        ("EXTRACT_TIMEOUT_SECONDS", "0"),
+        ("EXTRACT_SITE_DELAY_SECONDS", "-1"),
+    ],
+)
+def test_invalid_extraction_settings_rejected(
+    monkeypatch: pytest.MonkeyPatch, name: str, value: str
+) -> None:
+    _clear_env(monkeypatch)
+    monkeypatch.setenv(name, value)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
 
 
 @pytest.mark.parametrize("level", ["INFO", "debug", "Warning", "ERROR", "CRITICAL"])
