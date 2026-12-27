@@ -17,7 +17,7 @@ from app.core.statuses import (
     OutputKind,
     backoff_delay,
 )
-from app.db.models import Item, Output, Publication, Source, utcnow
+from app.db.models import GoogleNewsLink, Item, Output, Publication, Source, utcnow
 
 MAX_ERROR_LENGTH = 4000
 
@@ -284,6 +284,36 @@ class ItemRepository:
         return item
 
 
+class GoogleNewsLinkRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def get(self, google_url: str) -> GoogleNewsLink | None:
+        return self.session.get(GoogleNewsLink, google_url)
+
+    def record(
+        self,
+        *,
+        google_url: str,
+        decoded_url: str | None,
+        error: str | None,
+        checked_at: datetime,
+    ) -> None:
+        """Insert one attempt; concurrent or repeated attempts never overwrite it."""
+        stmt = (
+            pg_insert(GoogleNewsLink)
+            .values(
+                google_url=google_url,
+                decoded_url=decoded_url,
+                error=_short_error(error) if error else None,
+                checked_at=checked_at,
+            )
+            .on_conflict_do_nothing(index_elements=[GoogleNewsLink.google_url])
+        )
+        self.session.execute(stmt)
+        self.session.flush()
+
+
 class OutputRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
@@ -378,6 +408,7 @@ class Repositories:
     """Bundle of repositories sharing one session/transaction."""
 
     sources: SourceRepository
+    google_news_links: GoogleNewsLinkRepository
     items: ItemRepository
     outputs: OutputRepository
     publications: PublicationRepository
@@ -386,6 +417,7 @@ class Repositories:
     def for_session(cls, session: Session) -> Repositories:
         return cls(
             sources=SourceRepository(session),
+            google_news_links=GoogleNewsLinkRepository(session),
             items=ItemRepository(session),
             outputs=OutputRepository(session),
             publications=PublicationRepository(session),

@@ -11,6 +11,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.entrypoints import fetcher
 from app.pipeline.collection import SourceCollectionOutcome
 from app.sources.config import SourceConfig
+from app.sources.google_news import GoogleNewsAdapter
+from app.sources.rss import RSSAdapter
 
 
 def _config(source_id: str, interval: int, enabled: bool = True) -> SourceConfig:
@@ -120,3 +122,21 @@ def test_fetcher_loop_survives_database_errors(
         start + timedelta(seconds=60),
         start + timedelta(seconds=120),
     ]
+
+
+def test_adapter_factory_dispatches_rss_and_google_news() -> None:
+    import httpx
+
+    rss_config = _config("aa", 300)
+    google_config = SourceConfig(
+        id="google-news-en",
+        name="Google News",
+        type="google_news",
+        url="https://news.google.com/rss/search?q=Pakistan&hl=en-US&gl=US&ceid=US:en",
+        language="en",
+        enabled=False,
+    )
+    with httpx.Client() as client:
+        factory = fetcher.make_adapter_factory(client, object())  # type: ignore[arg-type]
+        assert isinstance(factory(rss_config), RSSAdapter)
+        assert isinstance(factory(google_config), GoogleNewsAdapter)

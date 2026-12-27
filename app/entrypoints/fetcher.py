@@ -6,17 +6,19 @@ import logging
 import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
-from functools import partial
 
+import httpx
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.logging import configure_logging, get_logger
 from app.core.settings import Settings
+from app.db.cache import GoogleNewsLinkCache
 from app.db.models import utcnow
 from app.db.session import make_engine, make_session_factory, wait_for_database
 from app.pipeline.collection import AdapterFactory, collect_sources, sync_sources
 from app.sources.config import SourceConfig, enabled_sources, load_sources_config
+from app.sources.google_news import GoogleNewsAdapter
 from app.sources.rss import RSSAdapter, make_http_client
 
 POLL_SECONDS = 5.0
@@ -79,6 +81,20 @@ def run_fetcher_loop(
         sleep(poll_seconds)
 
 
+def make_adapter_factory(
+    client: httpx.Client, session_factory: sessionmaker[Session]
+) -> AdapterFactory:
+    """Build the source-type dispatch (RSS by default, opt-in Google News)."""
+    google_cache = GoogleNewsLinkCache(session_factory)
+
+    def build(config: SourceConfig) -> RSSAdapter | GoogleNewsAdapter:
+        if config.type == "google_news":
+            return GoogleNewsAdapter(config, client=client, cache=google_cache)
+        return RSSAdapter(config, client=client)
+
+    return build
+
+
 def main() -> None:
     settings = Settings()
     configure_logging(settings.log_level)
@@ -91,7 +107,7 @@ def main() -> None:
         session_factory = make_session_factory(engine)
         sync_sources(session_factory, configs)
         with make_http_client() as client:
-            factory: AdapterFactory = partial(RSSAdapter, client=client)
+            factory = make_adapter_factory(client, session_factory)
             log.info("fetcher started")
             run_fetcher_loop(session_factory, configs, factory, logger=log)
     except KeyboardInterrupt:

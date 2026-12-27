@@ -55,7 +55,8 @@ def engine(database_url: str) -> Iterator[Engine]:
         with eng.begin() as connection:
             connection.execute(
                 sa.text(
-                    "TRUNCATE TABLE publications, outputs, items, sources RESTART IDENTITY CASCADE"
+                    "TRUNCATE TABLE publications, outputs, items, sources, "
+                    "google_news_links RESTART IDENTITY CASCADE"
                 )
             )
         yield eng

@@ -12,7 +12,7 @@ from sqlalchemy import Engine, make_url
 from app.core.statuses import BodyOrigin, ItemStatus, OutputKind
 from tests.integration.helpers import alembic_config, upgrade_head
 
-APP_TABLES = {"sources", "items", "outputs", "publications"}
+APP_TABLES = {"sources", "items", "outputs", "publications", "google_news_links"}
 
 
 def _with_database(database_url: str, database: str) -> str:
@@ -122,6 +122,12 @@ def test_initial_migration_upgrade_downgrade_roundtrip(database_url: str) -> Non
             "message_id",
             "approved_by",
             "sent_at",
+        }
+        assert {column["name"] for column in inspector.get_columns("google_news_links")} == {
+            "google_url",
+            "decoded_url",
+            "error",
+            "checked_at",
         }
 
         # Key constraints exist with their expected names.

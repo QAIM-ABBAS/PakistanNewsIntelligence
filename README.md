@@ -73,11 +73,11 @@ What Phase 2 adds:
 - **RSS/Atom adapter** (`app/sources/rss.py`) using pinned `httpx==0.29.0` and `feedparser==6.0.14`: 25 s timeout, redirects, honest `PakistanNewsAgent/0.1` User-Agent; strips HTML from titles/summaries, keeps the longer of `<description>` and `<content:encoded>`, parses dates to UTC. Feed/page errors become `FeedError`.
 - **URL normalization** (`app/sources/urls.py`): deterministic, idempotent canonical URLs — lowercase scheme/host, drop default ports/credentials/fragments/trailing slash/tracking query parameters (`utm_*`, `fbclid`, `gclid`, `oc`, `ref`, …), sort query parameters, percent-encode non-ASCII paths (IRIB News) with uppercase hex. Invalid URLs are skipped.
 - **Khabar Online** uses `url_from: guid` in `config/sources.yaml` so item URLs come from `<guid>`, not the unreliable `/tiny/` `<link>` redirector.
-- **Google News** stays excluded per the owner's final source list; no JS/text-article workaround was added. Legacy `news.google.com/url?q=` / `?url=` redirect links are safely unwrapped, while opaque `news.google.com/rss/articles/...` wrappers are kept as-is with tracking stripped.
+- **Google News (opt-in, disabled by default)** (`app/sources/google_news.py`): `config/sources.yaml` has `google-news-en` with `type: google_news` and `enabled: false`. It fetches the Google News RSS feed with the existing `feedparser` stack, resolves opaque `/rss/articles/...` wrappers through the wrapper page plus the undocumented batchexecute RPC (rewritten from the prototype, not copied), and spaces every decode request by 2 seconds. Every attempt (success **or** failure) is cached permanently in the `google_news_links` table (Alembic `0002_google_news_links`) keyed by the normalized wrapper URL, so the same link is never decoded twice; failed decodes keep the wrapper URL and headline-only (`body_origin=none`) without stopping the rest of the feed or other sources. Google News RSS text is ignored as article body because it is only linked headline/source markup. Legacy `news.google.com/url?q=` / `?url=` redirect links are still safely unwrapped by URL normalization.
 - **Saving new items** (`app/pipeline/collection.py`, `app/db/repositories.py`): `INSERT ... ON CONFLICT (canonical_url) DO NOTHING` makes reruns idempotent and race-safe; new items start as `new` with `body_origin=feed` when feed text exists or `none` otherwise, language from config, `fetched_at`/`published_at` in UTC. Re-running a feed inserts no duplicates.
 - **Per-source error isolation**: each source is collected in its own try/except; failures update `sources.last_error` and success sets `sources.last_success_at` and clears the error. One broken source never stops the others.
 - **Fetcher process** (`app/entrypoints/fetcher.py`) now runs collection rounds, polling every 5 s and collecting each source when its own `fetch_interval_seconds` is due. Live check on 2026-12-26/27: all 7 enabled feeds parsed successfully with this adapter.
-- **Tests**: 68 unit + 41 integration = 109 passing (URL normalizer, RSS/Atom adapter with `httpx.MockTransport`, fetcher scheduling, collection idempotency, per-source isolation, Khabar `<guid>`, skip/duplicate counts).
+- **Tests**: 73 unit + 44 integration = 117 passing (URL normalizer, RSS/Atom adapter with `httpx.MockTransport`, Google News adapter with saved fixtures, fetcher scheduling, collection idempotency, per-source isolation, Khabar `<guid>`, skip/duplicate counts).
 
 Run collection locally (needs PostgreSQL with migrations applied):
 
@@ -111,17 +111,18 @@ pyproject.toml                   package metadata, pinned runtime/dev dependenci
 Dockerfile, .dockerignore        app image (python:3.13-slim, non-root user)
 compose.yaml                     db (pgvector/pgvector:1.0.0-pg18), migrate, fetcher, processor, bot
 alembic.ini                      Alembic config (URL comes from DATABASE_URL)
-config/sources.yaml              approved MVP sources with enabled/fetch_pages/url_from flags and exclusion notes
+config/sources.yaml              approved MVP sources (all enabled) plus opt-in disabled google-news-en
 .github/workflows/ci.yml         lint + format check + migrate + tests with a pgvector service
 app/core/                        statuses, settings, UTC logging
-app/db/                          SQLAlchemy models, session helpers, repositories, Alembic migrations (0001_initial)
-app/sources/                     source config loader, SourceAdapter, FakeSource, RSS adapter, URL normalizer
+app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links)
+app/sources/                     source config loader, SourceAdapter, FakeSource, RSS adapter, Google News adapter, URL normalizer
 app/ai/                          AIProvider interface, FakeAIProvider
 app/publishing/                  Publisher interface, FakePublisher
 app/pipeline/                    stages, runner, collection, approve/reject, two-phase send
 app/entrypoints/                 fetcher (real collection loop), processor and bot skeletons
-tests/unit/                      status, settings, sources config, URLs, RSS adapter, fetcher loop, fakes, logging tests
-tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, migrations)
+tests/unit/                      status, settings, sources config, URLs, RSS/Google News adapters, fetcher loop, fakes, logging tests
+tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, migrations)
+tests/fixtures/google_news/      saved Google News RSS, wrapper page and batchexecute fixtures (no live network in tests)
 tests/test_phase0_source_check.py unit tests for the Phase 0 probe's parsing/robots/marker logic
 docs/phase-0-source-check.md     report: table, rules/terms, approved source list, MVP settings
 docs/phase-0-source-check.json   raw probe output (checked_at 2026-12-26T17:46:57Z)

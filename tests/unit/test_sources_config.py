@@ -50,13 +50,20 @@ EXPECTED_SOURCES = {
         "fetch_pages": False,  # feed-only
     },
 }
-EXCLUDED_HOSTS = ("bbc.", "aljazeera", "news.google", "khabarfarsi", "farsnews")
+EXCLUDED_HOSTS = ("bbc.", "aljazeera", "khabarfarsi", "farsnews")
+GOOGLE_NEWS_CONFIG = {
+    "id": "google-news-en",
+    "type": "google_news",
+    "url": "https://news.google.com/rss/search?q=Pakistan&hl=en-US&gl=US&ceid=US:en",
+    "language": "en",
+    "fetch_pages": True,
+}
 
 
 def test_repo_sources_yaml_matches_approved_mvp_list() -> None:
     configs = load_sources_config(SOURCES_YAML)
-    assert [config.id for config in configs] == list(EXPECTED_SOURCES)
-    for config in configs:
+    assert [config.id for config in configs] == [*list(EXPECTED_SOURCES), "google-news-en"]
+    for config in configs[: len(EXPECTED_SOURCES)]:
         expected = EXPECTED_SOURCES[config.id]
         assert config.name
         assert config.type == "rss"
@@ -68,6 +75,14 @@ def test_repo_sources_yaml_matches_approved_mvp_list() -> None:
         assert config.fetch_interval_seconds > 0
         lowered = config.url.lower()
         assert not any(host in lowered for host in EXCLUDED_HOSTS), config.url
+
+    google = configs[-1]
+    assert google.type == GOOGLE_NEWS_CONFIG["type"]
+    assert google.url == GOOGLE_NEWS_CONFIG["url"]
+    assert google.language == GOOGLE_NEWS_CONFIG["language"]
+    assert google.fetch_pages is GOOGLE_NEWS_CONFIG["fetch_pages"]
+    assert google.enabled is False  # opt-in only, never collected unless the owner enables it
+    assert google.fetch_interval_seconds > 0
 
 
 def test_repo_sources_yaml_has_all_enabled() -> None:

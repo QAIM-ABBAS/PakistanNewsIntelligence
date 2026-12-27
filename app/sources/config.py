@@ -18,7 +18,7 @@ class SourceConfig(BaseModel):
 
     id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", min_length=2, max_length=64)
     name: str = Field(min_length=1)
-    type: Literal["rss"] = "rss"
+    type: Literal["rss", "google_news"] = "rss"
     url: str
     language: Literal["fa", "en"]
     enabled: bool = True

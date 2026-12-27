@@ -7,7 +7,7 @@
 # Fields:
 #   id                      lowercase slug; unique; used as sources.id in the database
 #   name                    display name shown in outputs
-#   type                    adapter type; only "rss" exists at the moment
+#   type                    adapter type: "rss" or "google_news" (opt-in, disabled)
 #   url                     feed URL (as checked in Phase 0)
 #   language                source language: fa or en
 #   enabled                 true = fetch this source, false = keep configured but off
@@ -91,10 +91,23 @@ sources:
     fetch_interval_seconds: 300
     fetch_pages: false
 
+# Opt-in only: disabled by default. robots.txt disallows /rss/*, links need an
+# undocumented decoding endpoint that can change or rate-limit, and every decode
+# is cached in google_news_links so a link is never decoded twice. Enable only
+# with the owner's approval.
+  - id: google-news-en
+    name: Google News (English)
+    type: google_news
+    url: https://news.google.com/rss/search?q=Pakistan&hl=en-US&gl=US&ceid=US:en
+    language: en
+    enabled: false
+    fetch_interval_seconds: 600
+    fetch_pages: true
+
 # Excluded for now (final MVP decision, 2026-12-27). Kept here only as a comment;
 # do not enable without the owner's approval:
 #   BBC (en/fa/ur)        - robots.txt/terms ban scraping, AI use and summaries
 #   Al Jazeera English    - terms ban bots/scrapers and automated analysis; no Persian site
-#   Google News (fa/en)   - robots.txt disallows /rss/*; links are JS wrappers
+#   Google News (fa/en)   - opt-in and disabled above; robots.txt disallows /rss/*
 #   Khabarfarsi (fa)      - aggregator copies, no dates, third-party copyright
 #   Fars News (fa/en)     - no working feed in Phase 0

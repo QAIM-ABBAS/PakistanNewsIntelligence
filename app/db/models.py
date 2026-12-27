@@ -68,6 +68,20 @@ class Source(Base):
     items: Mapped[list[Item]] = relationship(back_populates="source")
 
 
+class GoogleNewsLink(Base):
+    """Cache of Google News wrapper URL -> publisher URL (or a failed attempt).
+
+    A row is written once per wrapper URL so the same link is never decoded twice.
+    """
+
+    __tablename__ = "google_news_links"
+
+    google_url: Mapped[str] = mapped_column(Text, primary_key=True)
+    decoded_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class Item(Base):
     __tablename__ = "items"
     __table_args__ = (
