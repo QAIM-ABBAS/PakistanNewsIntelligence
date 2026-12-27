@@ -179,3 +179,26 @@ class Publication(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     output: Mapped[Output] = relationship(back_populates="publications")
+
+
+class ApprovalNotification(Base):
+    """A draft sent to an approver; one row per (item, approver) prevents resends."""
+
+    __tablename__ = "approval_notifications"
+    __table_args__ = (
+        UniqueConstraint(
+            "item_id",
+            "approver_id",
+            name="uq_approval_notifications_item_id_approver_id",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("items.id", name="fk_approval_notifications_item_id_items"), nullable=False
+    )
+    # Telegram user ID of the approver who received the draft message.
+    approver_id: Mapped[str] = mapped_column(Text, nullable=False)
+    # Telegram message ID of the draft message with Approve/Reject buttons.
+    message_id: Mapped[str] = mapped_column(Text, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

@@ -4,12 +4,16 @@ from __future__ import annotations
 
 from decimal import Decimal
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+from app.core.publishing import PublishingMode
 
 VALID_LOG_LEVELS = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 DEFAULT_DATABASE_URL = "postgresql+psycopg://news:news@localhost:5432/pakistan_news"
+DEFAULT_TELEGRAM_API_BASE_URL = "https://api.telegram.org"
 DEFAULT_NVIDIA_DAILY_SPEND_LIMIT_USD = Decimal("1.00")
 DEFAULT_NVIDIA_INPUT_PRICE_PER_MILLION_USD = Decimal("0.20")
 DEFAULT_NVIDIA_OUTPUT_PRICE_PER_MILLION_USD = Decimal("0.60")
@@ -52,6 +56,13 @@ class Settings(BaseSettings):
     nvidia_output_price_per_million_usd: Decimal = Field(
         default=DEFAULT_NVIDIA_OUTPUT_PRICE_PER_MILLION_USD, ge=0
     )
+    # Phase 6 Telegram approval/publishing. Secrets stay in `.env` only.
+    publishing_mode: PublishingMode = PublishingMode.APPROVAL
+    telegram_bot_token: str | None = None
+    telegram_channel_id: str | None = None
+    telegram_approver_ids: Annotated[list[int], NoDecode] = Field(default_factory=list)
+    telegram_api_base_url: str = DEFAULT_TELEGRAM_API_BASE_URL
+    telegram_timeout_seconds: float = Field(default=30.0, gt=0)
 
     @field_validator("database_url")
     @classmethod
@@ -105,4 +116,69 @@ class Settings(BaseSettings):
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("NVIDIA model names must not be empty")
+        return cleaned
+
+    @field_validator("publishing_mode", mode="before")
+    @classmethod
+    def _check_publishing_mode(cls, value: object) -> object:
+        if isinstance(value, PublishingMode):
+            return value
+        cleaned = str(value).strip().lower()
+        try:
+            return PublishingMode(cleaned)
+        except ValueError:
+            raise ValueError("PUBLISHING_MODE must be 'approval' or 'auto'") from None
+
+    @field_validator("telegram_bot_token")
+    @classmethod
+    def _check_telegram_bot_token(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+    @field_validator("telegram_channel_id")
+    @classmethod
+    def _check_telegram_channel_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+    @field_validator("telegram_approver_ids", mode="before")
+    @classmethod
+    def _check_telegram_approver_ids(cls, value: object) -> list[int]:
+        if value is None:
+            return []
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return []
+            parts = [part.strip() for part in raw.split(",")]
+        elif isinstance(value, (list, tuple, set, frozenset)):
+            parts = list(value)
+        else:
+            raise ValueError("TELEGRAM_APPROVER_IDS must be a comma-separated list of user IDs")
+        approver_ids: list[int] = []
+        for part in parts:
+            if isinstance(part, bool):
+                raise ValueError("TELEGRAM_APPROVER_IDS must contain positive integer user IDs")
+            if isinstance(part, int):
+                number = part
+            elif isinstance(part, str) and part.isdigit():
+                number = int(part)
+            else:
+                raise ValueError("TELEGRAM_APPROVER_IDS must contain positive integer user IDs")
+            if number <= 0:
+                raise ValueError("TELEGRAM_APPROVER_IDS must contain positive integer user IDs")
+            if number not in approver_ids:
+                approver_ids.append(number)
+        return approver_ids
+
+    @field_validator("telegram_api_base_url")
+    @classmethod
+    def _check_telegram_api_base_url(cls, value: str) -> str:
+        cleaned = value.strip().rstrip("/")
+        if not cleaned.startswith(("http://", "https://")):
+            raise ValueError("TELEGRAM_API_BASE_URL must start with http:// or https://")
         return cleaned

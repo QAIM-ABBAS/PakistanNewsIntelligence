@@ -17,6 +17,7 @@ from app.db.models import Item, Output, utcnow
 from app.db.repositories import Repositories
 from app.pipeline.stage import describe_error
 from app.publishing.base import OutgoingMessage, Publisher
+from app.publishing.templates import format_post_message
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,12 +29,13 @@ class SendOutcome:
 
 
 def _message_text(output: Output, item: Item, source_name: str) -> str:
-    # Placeholder template; Phase 6 adds the proper Telegram message template.
-    parts = [output.title_text]
-    if output.body_text:
-        parts.append(output.body_text)
-    parts.append(f"{source_name}: {item.canonical_url}")
-    return "\n\n".join(parts)
+    return format_post_message(
+        title=output.title_text,
+        summary=output.body_text,
+        source_name=source_name,
+        url=item.canonical_url,
+        event_at=item.published_at or item.fetched_at,
+    )
 
 
 def send_one_approved(

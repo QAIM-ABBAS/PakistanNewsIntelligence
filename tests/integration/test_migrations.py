@@ -12,7 +12,14 @@ from sqlalchemy import Engine, make_url
 from app.core.statuses import BodyOrigin, ItemStatus, OutputKind
 from tests.integration.helpers import alembic_config, upgrade_head
 
-APP_TABLES = {"sources", "items", "outputs", "publications", "google_news_links"}
+APP_TABLES = {
+    "sources",
+    "items",
+    "outputs",
+    "publications",
+    "google_news_links",
+    "approval_notifications",
+}
 
 
 def _with_database(database_url: str, database: str) -> str:
@@ -130,6 +137,13 @@ def test_initial_migration_upgrade_downgrade_roundtrip(database_url: str) -> Non
             "error",
             "checked_at",
         }
+        assert {column["name"] for column in inspector.get_columns("approval_notifications")} == {
+            "id",
+            "item_id",
+            "approver_id",
+            "message_id",
+            "sent_at",
+        }
 
         # Key constraints exist with their expected names.
         assert "uq_items_canonical_url" in {
@@ -140,6 +154,10 @@ def test_initial_migration_upgrade_downgrade_roundtrip(database_url: str) -> Non
         }
         assert "uq_outputs_item_id_kind_language" in {
             constraint["name"] for constraint in inspector.get_unique_constraints("outputs")
+        }
+        assert "uq_approval_notifications_item_id_approver_id" in {
+            constraint["name"]
+            for constraint in inspector.get_unique_constraints("approval_notifications")
         }
         assert "ix_items_status_next_retry_at" in {
             index["name"] for index in inspector.get_indexes("items")

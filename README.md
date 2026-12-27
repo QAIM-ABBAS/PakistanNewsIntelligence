@@ -15,14 +15,15 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 | 3 — Text extraction | **Done and approved by the owner (2026-12-27)** |
 | 4 — Dedupe and relevance | **Done and approved by the owner (2026-12-27)** |
 | 5 — Persian writing | **Implementation complete — awaiting Persian-speaker review of the 30-output sample and owner approval** |
-| 6–7 | Planned in [PLAN.md](PLAN.md); each starts only after owner approval of the previous phase |
+| 6 — Approval and publishing | **Implementation complete (offline tests) — awaiting owner approval and live Telegram verification** (needs bot token, numeric approver ID, test channel ID) |
+| 7 | Planned in [PLAN.md](PLAN.md); starts only after owner approval of Phase 6 |
 
 ## Owner decisions
 
 | Question | Answer |
 |---|---|
 | AI provider | NVIDIA API (owner's key; OpenAI-compatible hosted endpoints); provider kept swappable |
-| Who approves posts | Owner only — Telegram `@waitforme313` (numeric user ID to be confirmed before Phase 6) |
+| Who approves posts | Owner only — Telegram `@waitforme313` (numeric user ID still to be supplied as `TELEGRAM_APPROVER_IDS` for the live run; only listed numeric IDs may act) |
 | Categories | Politics/diplomacy, security, economy, foreign relations |
 | Importance threshold | 3/5 or higher |
 | Target server | Owner's PC for now; VPS in Phase 7 |
@@ -41,7 +42,7 @@ What Phase 1 added (the AI provider and publisher are still fakes; collection be
 - **Database** (`app/db/`): SQLAlchemy models for `sources`, `items`, `outputs`, `publications`, repositories as the only DB access, and Alembic migration `0001_initial` (creates the `vector` extension).
 - **Interfaces + fakes**: `SourceAdapter`/`FakeSource`, `AIProvider`/`FakeAIProvider`, `Publisher`/`FakePublisher`.
 - **Pipeline** (`app/pipeline/`): placeholder stages for every automatic transition, retry-aware runner with `FOR UPDATE SKIP LOCKED`, approval/rejection, and two-phase sending that persists `sending` before calling the publisher. Items left in `sending` after a crash or publish error are reported for human review and never auto-resent.
-- **Entrypoints** (`app/entrypoints/`): `fetcher`, `processor`, `bot` process entrypoints that wait for PostgreSQL on startup; `fetcher` collects feeds (Phases 2–3), `processor` runs the automatic stages implemented so far (extraction, dedupe, relevance selection), and `bot` is still a skeleton.
+- **Entrypoints** (`app/entrypoints/`): `fetcher`, `processor`, `bot` process entrypoints that wait for PostgreSQL on startup; `fetcher` collects feeds (Phases 2–3), `processor` runs the automatic stages implemented so far (extraction, dedupe, relevance selection), and `bot` runs approval callbacks plus the submit/notify/publish cycle (Phase 6).
 - **`config/sources.yaml`**: the owner-approved MVP source list (all enabled) plus exclusion notes.
 - **Docker Compose** (`compose.yaml`: `db`, one-shot `migrate`, `fetcher`, `processor`, `bot`) and **GitHub Actions CI** (`.github/workflows/ci.yml`). Compose/CI images were not runtime-tested locally because Docker was intentionally not started.
 
@@ -174,6 +175,39 @@ Local verification steps:
 4. Inspect `outputs`: each row has `language = 'fa'`, title/body (body is `NULL` for headline-only items), `model`, `prompt_version = 'writing-v1'`, token counts and `created_at`; processor logs show token use and estimated cost.
 5. Have a Persian speaker review all 30 entries in [docs/phase-5-review-sample.md](docs/phase-5-review-sample.md) for natural Persian, factual fidelity, claim attribution, headline-only handling and resistance to the injected instruction in sample-30.
 
+## Phase 6 — approval and publishing
+
+What Phase 6 adds:
+
+- **Approval bot process** (`app/entrypoints/bot.py`, pinned `aiogram==3.34.0`): the `bot` process now runs aiogram long polling for Approve/Reject button callbacks alongside a background cycle (`run_bot_cycle`). Each cycle drains `ready` items through `SubmitStage`, sends approval drafts (approval mode), and drains `approved` items to the channel through the two-phase sender. `run_bot_loop` catches cycle failures and keeps running; startup refuses to begin without `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_ID`, and (in approval mode) at least one `TELEGRAM_APPROVER_IDS` entry. Items left in `sending` are logged for human review and never resent.
+- **Draft notifications** (`app/pipeline/notify.py`, `app/publishing/telegram.py`, migration `0004_approval_notifications`): after `ready → pending_approval`, each listed approver receives a private Telegram draft message with `✅ تأیید` (`approve:<item_id>`) and `❌ رد` (`reject:<item_id>`) inline buttons. The draft uses the same message template as the channel post, so the approver previews the exact title, summary (none for headline-only items), source, UTC date and link. One `approval_notifications` row per `(item_id, approver_id)` records Telegram's message id after a confirmed send, so later cycles and restarts do not resend it; failed Telegram sends are not recorded and are retried on the next cycle without blocking other approvers.
+- **Authorization and decisions** (`app/pipeline/approve.py`): callback data is parsed and checked against `TELEGRAM_APPROVER_IDS`; an unlisted user ID gets no state change, no publication row and no message edit. A listed approver's Approve calls `approve_item` (creating the single `(output_id, channel)` publication placeholder with `approved_by = "<user id>"` and moving to `approved`); Reject calls `reject_item` and blocks publishing. The draft message is edited to show the decision and its buttons are removed; a failed Telegram edit is logged and never undoes the recorded decision. Double taps, late taps and opposing taps are handled by the existing status checks and unique publication constraint (`approved_by` keeps the first approver; rejected items cannot be approved).
+- **Telegram publisher and notifier** (`app/publishing/telegram.py`, `app/publishing/templates.py`): synchronous `httpx` Bot API clients. `TelegramPublisher.publish` calls `sendMessage` with the channel id and returns Telegram's `message_id`; `TelegramDraftNotifier` sends drafts with inline keyboards and edits decided drafts via `editMessageText` (removing the keyboard, ignoring Telegram's `message is not modified`). Errors become `TelegramError` without exposing the bot token; the `httpx` request logger is raised to WARNING and a logging filter redacts any `/bot<token>` URL before output. Message template: Persian title, optional Persian summary, then `منبع: <source>`, `تاریخ: <YYYY-MM-DD HH:MM UTC>`, `لینک: <url>`; the item's `published_at` is used, falling back to `fetched_at`.
+- **Auto mode switch** (`app/core/publishing.py`, `app/pipeline/submit.py`, `PUBLISHING_MODE`): `approval` (default) keeps the human step. `auto` makes `SubmitStage` move `ready → approved` directly with `approved_by = "auto"` and no draft notifications; the same two-phase `send_approved` path publishes it. Both modes share the double-post protections: the item is durably moved to `sending` before the Telegram call, a publish error or crash leaves it in `sending` for human review, and the unique `(output_id, channel)` publication row prevents a second post.
+- **Settings and deployment** (`app/core/settings.py`, `.env.example`, `compose.yaml`): `PUBLISHING_MODE=approval`, `TELEGRAM_BOT_TOKEN` (blank in `.env.example`; fill in `.env` only), `TELEGRAM_CHANNEL_ID` (private test channel numeric ID), `TELEGRAM_APPROVER_IDS` (comma-separated numeric user IDs), `TELEGRAM_API_BASE_URL`, `TELEGRAM_TIMEOUT_SECONDS`. No secrets are committed. `TELEGRAM_APPROVER_IDS` accepts only positive numeric IDs (not usernames).
+- **Tests**: 329 total passing (up from 292); `ruff check .` and `ruff format --check .` pass. New offline coverage includes template/source/date/link formatting, callback data parsing, Telegram Bot API publisher/notifier request shapes and token-safe errors/log redaction with `httpx.MockTransport`, submit modes, authorization, approve/reject/double taps, message edits and edit failures, draft retry and restart deduplication, auto mode, publish-error/restart no-double-post behaviour, aiogram callback handler wiring, settings/env validation, and migration `0004` upgrade/downgrade round-trip.
+
+Run and verify Phase 6 locally (needs PostgreSQL migrated to head; live Telegram needs the three settings below):
+
+```powershell
+# apply migration 0004 (or let compose's migrate service do it)
+.\.venv\Scripts\alembic.exe -c alembic.ini upgrade head
+
+# fill these in .env (never commit .env):
+# PUBLISHING_MODE=approval
+# TELEGRAM_BOT_TOKEN=<token from @BotFather>
+# TELEGRAM_CHANNEL_ID=<private test channel numeric id>
+# TELEGRAM_APPROVER_IDS=<numeric id of @waitforme313>
+.\.venv\Scripts\python.exe -m app.entrypoints.bot
+```
+
+Local verification steps:
+
+1. `.\.venv\Scripts\python.exe -m pytest` — all 329 tests pass without network access.
+2. `.\.venv\Scripts\ruff.exe check .` and `.\.venv\Scripts\ruff.exe format --check .` — clean.
+3. Offline/DB checks are already covered by `tests/integration/test_phase6.py`: an item moves `ready → pending_approval`, each listed approver gets one draft, unlisted users cannot act, approve creates one publication and publish once, reject blocks publishing, double taps/restarts never add a second post, a publish timeout stays in `sending`, and auto mode publishes once with `approved_by = "auto"`.
+4. **Live Telegram check still pending owner credentials:** the owner must supply the bot token, the numeric Telegram user ID for `@waitforme313`, and the private test channel ID; the approver must have started the bot. Then run the bot, confirm the draft arrives with Approve/Reject buttons, approve it, confirm exactly one channel post with source/date/link, and confirm tapping Approve again adds no second post.
+
 ## Phase 0 — source check
 
 The probe and its unit tests need only Python 3.13's standard library (no venv or pip installs needed for that script).
@@ -204,15 +238,15 @@ config/sources.yaml              approved MVP sources (all enabled) plus opt-in 
 config/filters.yaml              Phase 4 keywords and dedupe/selection thresholds
 .github/workflows/ci.yml         lint + format check + migrate + tests with a pgvector service
 app/core/                        statuses, settings, UTC logging, filters config loader, categories
-app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links, 0003_outputs_created_at)
+app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links, 0003_outputs_created_at, 0004_approval_notifications)
 app/sources/                     source config loader, SourceAdapter, FakeSource, RSS adapter, Google News adapter, URL normalizer
 app/extraction.py                robots-aware page fetcher, per-site delay, trafilatura text extraction
 app/ai/                          AI provider interfaces, FakeAIProvider, NVIDIA scoring/writing/embedding provider, versioned prompts/ (scoring_v1, writing_v1), writing validation
-app/publishing/                  Publisher interface, FakePublisher
-app/pipeline/                    stages (extraction, dedupe, selection, Persian writing with spend cap, submission), similarity helpers, runner, collection, approve/reject, two-phase send
-app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection/writing loop), bot skeleton
-tests/unit/                      status, settings, filters, scoring, writing, similarity, NVIDIA provider, sources config, URLs, RSS/Google News adapters, extraction/robots, processor/fetcher loops, fakes, logging, Phase 5 sample-shape tests
-tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Persian writing/spend cap, Phase 4 labelled-set evaluation, migrations)
+app/publishing/                  Publisher/DraftNotifier interfaces and fakes, Telegram publisher/notifier, message templates and callback data helpers
+app/pipeline/                    stages (extraction, dedupe, selection, Persian writing with spend cap, submission in approval/auto mode), draft notifications, similarity helpers, runner, collection, approve/reject/decision callback, two-phase send
+app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection/writing loop), bot (aiogram approval callbacks + submit/notify/publish cycle)
+tests/unit/                      status, settings, filters, scoring, writing, similarity, NVIDIA provider, sources config, URLs, RSS/Google News adapters, extraction/robots, processor/fetcher/bot loops, Telegram publisher/notifier and templates, fakes, logging, Phase 5 sample-shape tests
+tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Persian writing/spend cap, Phase 4 labelled-set evaluation, Phase 6 approval/publishing no-double-post, migrations)
 tests/fixtures/google_news/      saved Google News RSS, wrapper page and batchexecute fixtures (no live network in tests)
 tests/fixtures/extraction/       saved article HTML fixture for trafilatura extraction tests
 tests/fixtures/phase4/           Phase 4 labelled set (20 post, 20 skip, duplicate pairs)

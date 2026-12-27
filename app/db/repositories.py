@@ -17,7 +17,15 @@ from app.core.statuses import (
     OutputKind,
     backoff_delay,
 )
-from app.db.models import GoogleNewsLink, Item, Output, Publication, Source, utcnow
+from app.db.models import (
+    ApprovalNotification,
+    GoogleNewsLink,
+    Item,
+    Output,
+    Publication,
+    Source,
+    utcnow,
+)
 
 MAX_ERROR_LENGTH = 4000
 
@@ -463,6 +471,61 @@ class PublicationRepository:
         return publication
 
 
+class ApprovalNotificationRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def get(self, item_id: int, approver_id: str) -> ApprovalNotification | None:
+        stmt = select(ApprovalNotification).where(
+            ApprovalNotification.item_id == item_id,
+            ApprovalNotification.approver_id == approver_id,
+        )
+        return self.session.scalars(stmt).first()
+
+    def list_for_item(self, item_id: int) -> list[ApprovalNotification]:
+        stmt = (
+            select(ApprovalNotification)
+            .where(ApprovalNotification.item_id == item_id)
+            .order_by(ApprovalNotification.id)
+        )
+        return list(self.session.scalars(stmt))
+
+    def record(
+        self,
+        *,
+        item_id: int,
+        approver_id: str,
+        message_id: str,
+        sent_at: datetime,
+    ) -> ApprovalNotification:
+        """Record a sent draft once per (item, approver); repeats keep the first row."""
+        stmt = (
+            pg_insert(ApprovalNotification)
+            .values(
+                item_id=item_id,
+                approver_id=approver_id,
+                message_id=message_id,
+                sent_at=sent_at,
+            )
+            .on_conflict_do_nothing(
+                index_elements=[ApprovalNotification.item_id, ApprovalNotification.approver_id]
+            )
+            .returning(ApprovalNotification.id)
+        )
+        new_id = self.session.scalar(stmt)
+        if new_id is None:
+            existing = self.get(item_id, approver_id)
+            if existing is None:
+                raise RuntimeError(
+                    f"conflict on notification for item {item_id} approver {approver_id!r}"
+                )
+            return existing
+        notification = self.session.get(ApprovalNotification, new_id)
+        if notification is None:
+            raise RuntimeError(f"inserted approval notification {new_id} could not be reloaded")
+        return notification
+
+
 @dataclass(frozen=True, slots=True)
 class Repositories:
     """Bundle of repositories sharing one session/transaction."""
@@ -472,6 +535,7 @@ class Repositories:
     items: ItemRepository
     outputs: OutputRepository
     publications: PublicationRepository
+    approval_notifications: ApprovalNotificationRepository
 
     @classmethod
     def for_session(cls, session: Session) -> Repositories:
@@ -481,4 +545,5 @@ class Repositories:
             items=ItemRepository(session),
             outputs=OutputRepository(session),
             publications=PublicationRepository(session),
+            approval_notifications=ApprovalNotificationRepository(session),
         )

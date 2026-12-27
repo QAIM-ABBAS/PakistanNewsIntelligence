@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Collection
+from dataclasses import dataclass
+
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.statuses import ItemStatus
 from app.db.models import Item
 from app.db.repositories import Repositories
+from app.publishing.base import DraftNotifier
+from app.publishing.templates import (
+    APPROVE_ACTION,
+    format_decision_text,
+    format_post_message,
+    parse_approval_callback,
+)
 
 
 class ApprovalError(Exception):
@@ -69,7 +80,119 @@ def reject_item(
         if item.status != ItemStatus.PENDING_APPROVAL:
             raise ApprovalError(f"item {item_id} is {item.status.value}, not pending_approval")
         repos.items.transition(item, ItemStatus.REJECTED)
-        # Audit note until Phase 6 adds a dedicated approval/rejection record.
+        # Audit note (the publication row records who approved; rejections have no row).
         item.last_error = f"rejected by {rejected_by}" + (f": {reason}" if reason else "")
         session.flush()
         return item
+
+
+@dataclass(frozen=True, slots=True)
+class DecisionOutcome:
+    item_id: int | None
+    action: str | None
+    authorised: bool
+    status: ItemStatus | None = None
+    error: str | None = None
+    answer_text: str = ""
+
+
+def _decided_message_text(
+    session_factory: sessionmaker[Session],
+    item_id: int,
+    *,
+    approved: bool,
+    decided_by: str,
+) -> str | None:
+    with session_factory() as session:
+        repos = Repositories.for_session(session)
+        item = repos.items.get(item_id)
+        if item is None or item.source is None:
+            return None
+        output = repos.outputs.get_summary_for_item(item.id)
+        if output is None:
+            return None
+        original = format_post_message(
+            title=output.title_text,
+            summary=output.body_text,
+            source_name=item.source.name,
+            url=item.canonical_url,
+            event_at=item.published_at or item.fetched_at,
+        )
+        return format_decision_text(original, approved=approved, decided_by=decided_by)
+
+
+def handle_approval_callback(
+    session_factory: sessionmaker[Session],
+    notifier: DraftNotifier,
+    *,
+    callback_data: str | None,
+    user_id: int,
+    allowed_user_ids: Collection[int],
+    channel: str,
+    chat_id: str | int,
+    message_id: str | int,
+    logger: logging.Logger | None = None,
+) -> DecisionOutcome:
+    """Authorize and apply an Approve/Reject callback, then update the draft message.
+
+    Only listed user IDs may act. Approve/reject transitions are idempotent, so
+    double taps and duplicate callbacks leave one publication row at most. A
+    failed Telegram message edit never undoes an already-recorded decision.
+    """
+    log = logger or logging.getLogger(__name__)
+    parsed = parse_approval_callback(callback_data)
+    if parsed is None:
+        return DecisionOutcome(
+            item_id=None,
+            action=None,
+            authorised=False,
+            error="invalid callback data",
+            answer_text="درخواست نامعتبر است.",
+        )
+    action, item_id = parsed
+    if user_id not in set(allowed_user_ids):
+        log.warning(
+            "unauthorized approval callback: user %s tried %s on item %s", user_id, action, item_id
+        )
+        return DecisionOutcome(
+            item_id=item_id,
+            action=action,
+            authorised=False,
+            error="user is not an authorized approver",
+            answer_text="شما مجاز به این اقدام نیستید.",
+        )
+
+    approved = action == APPROVE_ACTION
+    try:
+        if approved:
+            item = approve_item(session_factory, item_id, approved_by=str(user_id), channel=channel)
+        else:
+            item = reject_item(session_factory, item_id, rejected_by=str(user_id))
+    except (ApprovalError, LookupError) as exc:
+        log.warning("approval callback %s for item %d rejected: %s", action, item_id, exc)
+        return DecisionOutcome(
+            item_id=item_id,
+            action=action,
+            authorised=True,
+            error=str(exc),
+            answer_text="این مورد قابل تغییر نیست.",
+        )
+
+    try:
+        decided_text = _decided_message_text(
+            session_factory, item_id, approved=approved, decided_by=str(user_id)
+        )
+        if decided_text is not None:
+            notifier.mark_decided(
+                chat_id=str(chat_id), message_id=str(message_id), text=decided_text
+            )
+    except Exception as exc:
+        log.warning("could not update draft message for item %d: %s", item_id, exc)
+
+    return DecisionOutcome(
+        item_id=item_id,
+        action=action,
+        authorised=True,
+        status=item.status,
+        answer_text="✅ تأیید شد." if approved else "❌ رد شد.",
+    )

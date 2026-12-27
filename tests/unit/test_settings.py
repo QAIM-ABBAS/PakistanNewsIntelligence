@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from app.core.publishing import PublishingMode
 from app.core.settings import DEFAULT_DATABASE_URL, Settings
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,6 +33,12 @@ def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "AI_DAILY_SPEND_LIMIT_USD",
         "NVIDIA_INPUT_PRICE_PER_MILLION_USD",
         "NVIDIA_OUTPUT_PRICE_PER_MILLION_USD",
+        "PUBLISHING_MODE",
+        "TELEGRAM_BOT_TOKEN",
+        "TELEGRAM_CHANNEL_ID",
+        "TELEGRAM_APPROVER_IDS",
+        "TELEGRAM_API_BASE_URL",
+        "TELEGRAM_TIMEOUT_SECONDS",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -57,6 +64,12 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.ai_daily_spend_limit_usd == Decimal("1.00")
     assert settings.nvidia_input_price_per_million_usd == Decimal("0.20")
     assert settings.nvidia_output_price_per_million_usd == Decimal("0.60")
+    assert settings.publishing_mode is PublishingMode.APPROVAL
+    assert settings.telegram_bot_token is None
+    assert settings.telegram_channel_id is None
+    assert settings.telegram_approver_ids == []
+    assert settings.telegram_api_base_url == "https://api.telegram.org"
+    assert settings.telegram_timeout_seconds == 30.0
 
 
 def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -78,6 +91,12 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AI_DAILY_SPEND_LIMIT_USD", "2.50")
     monkeypatch.setenv("NVIDIA_INPUT_PRICE_PER_MILLION_USD", "1.25")
     monkeypatch.setenv("NVIDIA_OUTPUT_PRICE_PER_MILLION_USD", "3.75")
+    monkeypatch.setenv("PUBLISHING_MODE", " AUTO ")
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "  123:telegram-token  ")
+    monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "  -1001234567890  ")
+    monkeypatch.setenv("TELEGRAM_APPROVER_IDS", "111, 222, 111")
+    monkeypatch.setenv("TELEGRAM_API_BASE_URL", "http://localhost:8081/")
+    monkeypatch.setenv("TELEGRAM_TIMEOUT_SECONDS", "12.5")
     settings = Settings(_env_file=None)
     assert settings.database_url == "postgresql+psycopg://u:p@db:5432/other"
     assert settings.log_level == "DEBUG"
@@ -96,12 +115,33 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.ai_daily_spend_limit_usd == Decimal("2.50")
     assert settings.nvidia_input_price_per_million_usd == Decimal("1.25")
     assert settings.nvidia_output_price_per_million_usd == Decimal("3.75")
+    assert settings.publishing_mode is PublishingMode.AUTO
+    assert settings.telegram_bot_token == "123:telegram-token"
+    assert settings.telegram_channel_id == "-1001234567890"
+    assert settings.telegram_approver_ids == [111, 222]
+    assert settings.telegram_api_base_url == "http://localhost:8081"
+    assert settings.telegram_timeout_seconds == 12.5
 
 
-def test_blank_nvidia_api_key_is_none(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_blank_nvidia_api_key_and_telegram_values_are_none_or_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     _clear_env(monkeypatch)
     monkeypatch.setenv("NVIDIA_API_KEY", "   ")
-    assert Settings(_env_file=None).nvidia_api_key is None
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "   ")
+    monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "  ")
+    monkeypatch.setenv("TELEGRAM_APPROVER_IDS", "  ")
+    settings = Settings(_env_file=None)
+    assert settings.nvidia_api_key is None
+    assert settings.telegram_bot_token is None
+    assert settings.telegram_channel_id is None
+    assert settings.telegram_approver_ids == []
+
+
+def test_publishing_mode_is_case_insensitive(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_env(monkeypatch)
+    monkeypatch.setenv("PUBLISHING_MODE", "Approval")
+    assert Settings(_env_file=None).publishing_mode is PublishingMode.APPROVAL
 
 
 @pytest.mark.parametrize(
@@ -120,6 +160,13 @@ def test_blank_nvidia_api_key_is_none(monkeypatch: pytest.MonkeyPatch) -> None:
         ("AI_DAILY_SPEND_LIMIT_USD", "-0.01"),
         ("NVIDIA_INPUT_PRICE_PER_MILLION_USD", "-1"),
         ("NVIDIA_OUTPUT_PRICE_PER_MILLION_USD", "not-a-number"),
+        ("PUBLISHING_MODE", "manual"),
+        ("TELEGRAM_APPROVER_IDS", "101,abc"),
+        ("TELEGRAM_APPROVER_IDS", "0"),
+        ("TELEGRAM_APPROVER_IDS", "-5"),
+        ("TELEGRAM_APPROVER_IDS", "101,,102"),
+        ("TELEGRAM_API_BASE_URL", "ftp://example.test"),
+        ("TELEGRAM_TIMEOUT_SECONDS", "0"),
     ],
 )
 def test_invalid_extraction_settings_rejected(
@@ -164,3 +211,9 @@ def test_env_example_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.ai_daily_spend_limit_usd == Decimal("1.00")
     assert settings.nvidia_input_price_per_million_usd == Decimal("0.20")
     assert settings.nvidia_output_price_per_million_usd == Decimal("0.60")
+    assert settings.publishing_mode is PublishingMode.APPROVAL
+    assert settings.telegram_bot_token is None
+    assert settings.telegram_channel_id is None
+    assert settings.telegram_approver_ids == []
+    assert settings.telegram_api_base_url == "https://api.telegram.org"
+    assert settings.telegram_timeout_seconds == 30.0
