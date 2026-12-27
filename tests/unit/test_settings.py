@@ -20,6 +20,13 @@ def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "EXTRACT_MIN_CHARS",
         "EXTRACT_TIMEOUT_SECONDS",
         "EXTRACT_SITE_DELAY_SECONDS",
+        "FILTERS_CONFIG_PATH",
+        "NVIDIA_API_KEY",
+        "NVIDIA_BASE_URL",
+        "NVIDIA_SCORING_MODEL",
+        "NVIDIA_EMBEDDING_MODEL",
+        "NVIDIA_TIMEOUT_SECONDS",
+        "NVIDIA_MAX_TOKENS",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -34,6 +41,13 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.extract_min_chars == 500
     assert settings.extract_timeout_seconds == 20.0
     assert settings.extract_site_delay_seconds == 2.0
+    assert settings.filters_config_path == Path("config/filters.yaml")
+    assert settings.nvidia_api_key is None
+    assert settings.nvidia_base_url == "https://integrate.api.nvidia.com/v1"
+    assert settings.nvidia_scoring_model == "qwen/qwen4-35b-a3b"
+    assert settings.nvidia_embedding_model == "nvidia/nemotron-3.5-embed-1b"
+    assert settings.nvidia_timeout_seconds == 60.0
+    assert settings.nvidia_max_tokens == 1024
 
 
 def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -44,6 +58,13 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("EXTRACT_MIN_CHARS", "800")
     monkeypatch.setenv("EXTRACT_TIMEOUT_SECONDS", "12.5")
     monkeypatch.setenv("EXTRACT_SITE_DELAY_SECONDS", "0")
+    monkeypatch.setenv("FILTERS_CONFIG_PATH", "custom/filters.yaml")
+    monkeypatch.setenv("NVIDIA_API_KEY", "  secret-key  ")
+    monkeypatch.setenv("NVIDIA_BASE_URL", "http://localhost:8000/v1/")
+    monkeypatch.setenv("NVIDIA_SCORING_MODEL", "custom/score")
+    monkeypatch.setenv("NVIDIA_EMBEDDING_MODEL", "custom/embed")
+    monkeypatch.setenv("NVIDIA_TIMEOUT_SECONDS", "15")
+    monkeypatch.setenv("NVIDIA_MAX_TOKENS", "256")
     settings = Settings(_env_file=None)
     assert settings.database_url == "postgresql+psycopg://u:p@db:5432/other"
     assert settings.log_level == "DEBUG"
@@ -51,6 +72,19 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.extract_min_chars == 800
     assert settings.extract_timeout_seconds == 12.5
     assert settings.extract_site_delay_seconds == 0.0
+    assert settings.filters_config_path == Path("custom/filters.yaml")
+    assert settings.nvidia_api_key == "secret-key"
+    assert settings.nvidia_base_url == "http://localhost:8000/v1"
+    assert settings.nvidia_scoring_model == "custom/score"
+    assert settings.nvidia_embedding_model == "custom/embed"
+    assert settings.nvidia_timeout_seconds == 15.0
+    assert settings.nvidia_max_tokens == 256
+
+
+def test_blank_nvidia_api_key_is_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_env(monkeypatch)
+    monkeypatch.setenv("NVIDIA_API_KEY", "   ")
+    assert Settings(_env_file=None).nvidia_api_key is None
 
 
 @pytest.mark.parametrize(
@@ -59,6 +93,12 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
         ("EXTRACT_MIN_CHARS", "0"),
         ("EXTRACT_TIMEOUT_SECONDS", "0"),
         ("EXTRACT_SITE_DELAY_SECONDS", "-1"),
+        ("NVIDIA_TIMEOUT_SECONDS", "0"),
+        ("NVIDIA_MAX_TOKENS", "0"),
+        ("NVIDIA_BASE_URL", "ftp://example.test"),
+        ("NVIDIA_SCORING_MODEL", "  "),
+        ("NVIDIA_EMBEDDING_MODEL", ""),
+        ("FILTERS_CONFIG_PATH", "  "),
     ],
 )
 def test_invalid_extraction_settings_rejected(
@@ -97,3 +137,5 @@ def test_env_example_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.database_url.startswith("postgresql+psycopg://")
     assert settings.log_level == "INFO"
     assert settings.sources_config_path == Path("config/sources.yaml")
+    assert settings.filters_config_path == Path("config/filters.yaml")
+    assert settings.nvidia_api_key is None

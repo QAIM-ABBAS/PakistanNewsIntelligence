@@ -6,8 +6,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.ai.base import ArticleForWriting
+from app.ai.base import ArticleForScoring, ArticleForWriting
 from app.ai.fake import FakeAIProvider
+from app.core.categories import Category
 from app.core.statuses import BodyOrigin
 from app.publishing.base import OutgoingMessage
 from app.publishing.fake import FakePublisher
@@ -86,6 +87,49 @@ def test_fake_ai_provider_fails_then_succeeds() -> None:
     draft = provider.write_summary(ARTICLE)
     assert draft.model == "fake-model"
     assert len(provider.calls) == 3
+
+
+def test_fake_ai_provider_scoring_and_embeddings() -> None:
+    provider = FakeAIProvider()
+    article = ArticleForScoring(
+        title="Pakistan story",
+        body="Body text",
+        language="en",
+        url="https://example.test/news/1",
+    )
+    raw = provider.score_item(article)
+    assert '"relevance": 4' in raw
+    score = provider.parsed_score(article)
+    assert score.relevance == 4
+    assert score.importance == 4
+    assert score.category == Category.POLITICS
+    assert len(provider.score_calls) == 2
+
+    vectors = provider.embed_texts(["same", "same", "different"])
+    assert len(vectors) == 3
+    assert len(vectors[0]) == 64
+    assert vectors[0] == vectors[1]
+    assert provider.embed_calls == [["same", "same", "different"]]
+
+
+def test_fake_ai_provider_scoring_embedding_errors() -> None:
+    provider = FakeAIProvider(score_fail_times=1, score_error=RuntimeError("score down"))
+    article = ArticleForScoring(
+        title="t",
+        body=None,
+        language="fa",
+        url="https://example.test/1",
+    )
+    with pytest.raises(RuntimeError, match="score down"):
+        provider.score_item(article)
+    assert provider.score_item(article)
+
+    failing_embeddings = FakeAIProvider(embed_error=RuntimeError("embed down"))
+    with pytest.raises(RuntimeError, match="embed down"):
+        failing_embeddings.embed_texts(["x"])
+
+    custom = FakeAIProvider(embed_handler=lambda text: [float(len(text))])
+    assert custom.embed_texts(["ab", "c"]) == [[2.0], [1.0]]
 
 
 def test_fake_publisher_records_messages() -> None:

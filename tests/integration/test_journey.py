@@ -44,8 +44,8 @@ def test_fake_item_travels_through_all_statuses(
         [
             RawItem(
                 url="https://example.test/news/1",
-                title="خبر آزمایشی",
-                text="متن کامل خبر آزمایشی برای خلاصه‌سازی.",
+                title="خبر آزمایشی پاکستان",
+                text="متن کامل خبر آزمایشی پاکستان برای خلاصه‌سازی.",
                 published_at=NOW,
             )
         ],
@@ -228,11 +228,11 @@ def test_runner_drains_multiple_items_and_headline_only_item(
     session_factory: sessionmaker[Session],
 ) -> None:
     seed_source(session_factory)
-    first = seed_item(session_factory, url="https://example.test/news/1", title="خبر اول")
+    first = seed_item(session_factory, url="https://example.test/news/1", title="خبر اول پاکستان")
     second = seed_item(
         session_factory,
         url="https://example.test/news/2",
-        title="Headline only",
+        title="Headline only Pakistan",
         body=None,
     )
     ai = FakeAIProvider()
@@ -262,7 +262,7 @@ def test_runner_drains_multiple_items_and_headline_only_item(
         assert first_output is not None and first_output.body_text is not None
         # Headline-only item: translated headline and link, no summary invented.
         assert second_output is not None
-        assert second_output.title_text.endswith("Headline only")
+        assert second_output.title_text.endswith("Headline only Pakistan")
         assert second_output.body_text is None
         assert second_output.tokens_out == 0
         assert "خلاصه آزمایشی" not in publisher.sent[1].text

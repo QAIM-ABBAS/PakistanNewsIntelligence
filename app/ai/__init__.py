@@ -1,1 +1,1 @@
-"""AI provider interface and providers (real NVIDIA provider arrives in Phase 5)."""
+"""AI provider interfaces, fakes, NVIDIA scoring/embedding provider and versioned prompts."""

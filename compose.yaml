@@ -3,6 +3,13 @@ name: pakistan-news-agent
 x-app-environment: &app-environment
   DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-news}:${POSTGRES_PASSWORD:-news}@db:5432/${POSTGRES_DB:-pakistan_news}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  FILTERS_CONFIG_PATH: ${FILTERS_CONFIG_PATH:-config/filters.yaml}
+  NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+  NVIDIA_BASE_URL: ${NVIDIA_BASE_URL:-https://integrate.api.nvidia.com/v1}
+  NVIDIA_SCORING_MODEL: ${NVIDIA_SCORING_MODEL:-qwen/qwen4-35b-a3b}
+  NVIDIA_EMBEDDING_MODEL: ${NVIDIA_EMBEDDING_MODEL:-nvidia/nemotron-3.5-embed-1b}
+  NVIDIA_TIMEOUT_SECONDS: ${NVIDIA_TIMEOUT_SECONDS:-60}
+  NVIDIA_MAX_TOKENS: ${NVIDIA_MAX_TOKENS:-1024}
 
 x-app: &app
   image: pakistan-news-agent:dev

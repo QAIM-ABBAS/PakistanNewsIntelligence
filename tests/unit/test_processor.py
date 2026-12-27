@@ -33,7 +33,13 @@ def test_processor_loop_drains_then_sleeps(monkeypatch) -> None:
         None,
     ]
 
-    def fake_run(session_factory: object, stage: object, *, now: datetime | None = None):
+    def fake_run(
+        session_factory: object,
+        stage: object,
+        *,
+        ai: object = None,
+        now: datetime | None = None,
+    ):
         assert now is not None
         calls.append(now)
         return outcomes.pop(0) if outcomes else None
@@ -64,7 +70,13 @@ def test_processor_loop_survives_database_errors(monkeypatch) -> None:
     clock = _Clock(start)
     calls: list[datetime] = []
 
-    def fake_run(session_factory: object, stage: object, *, now: datetime | None = None):
+    def fake_run(
+        session_factory: object,
+        stage: object,
+        *,
+        ai: object = None,
+        now: datetime | None = None,
+    ):
         assert now is not None
         calls.append(now)
         if len(calls) == 1:
@@ -82,3 +94,34 @@ def test_processor_loop_survives_database_errors(monkeypatch) -> None:
         max_cycles=2,
     )
     assert calls == [start, start + timedelta(seconds=60)]
+
+
+def test_processor_loop_drains_multiple_stages_in_order_and_forwards_ai(monkeypatch) -> None:
+    start = datetime(2026, 12, 27, 9, 0, tzinfo=UTC)
+    first_stage = object()
+    second_stage = object()
+    provider = object()
+    seen: list[tuple[object, object, datetime]] = []
+
+    def fake_run(
+        session_factory: object,
+        stage: object,
+        *,
+        ai: object = None,
+        now: datetime | None = None,
+    ):
+        assert now is not None
+        seen.append((stage, ai, now))
+        return None
+
+    monkeypatch.setattr(processor, "run_stage_once", fake_run)
+    processor.run_processor_loop(
+        object(),  # type: ignore[arg-type]
+        [first_stage, second_stage],  # type: ignore[list-item]
+        ai=provider,  # type: ignore[arg-type]
+        clock=lambda: start,
+        sleep=lambda seconds: None,
+        logger=logging.getLogger("test.processor"),
+        max_cycles=1,
+    )
+    assert seen == [(first_stage, provider, start), (second_stage, provider, start)]

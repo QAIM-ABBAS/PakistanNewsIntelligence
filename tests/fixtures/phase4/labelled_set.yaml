@@ -1,0 +1,339 @@
+# Phase 4 labelled evaluation set (offline; no live network or AI calls).
+#
+# selection.post: 20 Pakistan-relevant news items that should be selected.
+# selection.skip: 20 items that should NOT be selected:
+#   - 10 contain no configured keyword (rejected by the pre-filter, no AI call)
+#   - 10 contain a keyword but have relevance or importance below threshold
+# Each score block simulates the scored response of a working AI provider on the
+# labelled article (used only by the deterministic evaluation test).
+#
+# duplicate_pairs: true duplicate pairs (URL match, same-language title
+# similarity, cross-language Persian/English embedding similarity) plus
+# non-duplicate control pairs that must not be merged.
+
+selection:
+  post:
+    - key: post-01
+      language: fa
+      title: "پاکستان و ایران توافق تجاری امضا کردند"
+      body: "وزیران دو کشور در اسلام آباد توافقنامه تجاری امضا کردند."
+      score: {relevance: 5, importance: 5, category: foreign_relations}
+    - key: post-02
+      language: fa
+      title: "نیروهای امنیتی پاکستان در بلوچستان عملیات انجام دادند"
+      body: "نیروهای امنیتی منطقه مرزی را پاکسازی کردند."
+      score: {relevance: 5, importance: 4, category: security}
+    - key: post-03
+      language: en
+      title: "Pakistan parliament passes budget with new taxes"
+      body: "Lawmakers in Islamabad approved the annual budget after a long debate."
+      score: {relevance: 5, importance: 4, category: economy}
+    - key: post-04
+      language: en
+      title: "Pakistan and China sign energy corridor agreement"
+      body: "The two governments signed a long-term energy and trade agreement."
+      score: {relevance: 5, importance: 5, category: foreign_relations}
+    - key: post-05
+      language: fa
+      title: "نواز شریف جلسه پارلمان را تشکیل داد"
+      body: "نمایندگان در اسلام آباد درباره بودجه بحث کردند."
+      score: {relevance: 4, importance: 4, category: politics}
+    - key: post-06
+      language: en
+      title: "Karachi police arrest suspects in bombing case"
+      body: "Police said several suspects were detained after the investigation."
+      score: {relevance: 5, importance: 4, category: security}
+    - key: post-07
+      language: fa
+      title: "شهباز شریف از برنامه اقتصادی پاکستان رونمایی کرد"
+      body: "نخست وزیر جزئیات برنامه سرمایه‌گذاری را اعلام کرد."
+      score: {relevance: 4, importance: 4, category: economy}
+    - key: post-08
+      language: en
+      title: "Imran Khan supporters hold rally in Lahore"
+      body: "Thousands gathered for a political rally in the city."
+      score: {relevance: 4, importance: 3, category: politics}
+    - key: post-09
+      language: fa
+      title: "ارتش پاکستان مانور نظامی در پنجاب برگزار کرد"
+      body: "یگان‌های زرهی در مانور سالانه شرکت کردند."
+      score: {relevance: 5, importance: 4, category: security}
+    - key: post-10
+      language: en
+      title: "Pakistan army chief visits Quetta after border clashes"
+      body: "The military chief reviewed security along the border."
+      score: {relevance: 5, importance: 5, category: security}
+    - key: post-11
+      language: fa
+      title: "پاکستان با صندوق بین‌المللی پول مذاکره کرد"
+      body: "مذاکرات درباره بسته مالی و اصلاحات اقتصادی ادامه دارد."
+      score: {relevance: 4, importance: 4, category: economy}
+    - key: post-12
+      language: en
+      title: "Islamabad court delays verdict in election case"
+      body: "The court set a new date for the next hearing."
+      score: {relevance: 4, importance: 3, category: politics}
+    - key: post-13
+      language: fa
+      title: "وزیر خارجه پاکستان به ایران سفر کرد"
+      body: "وزیر امور خارجه با مقامات ایرانی دیدار کرد."
+      score: {relevance: 5, importance: 5, category: foreign_relations}
+    - key: post-14
+      language: en
+      title: "Peshawar university reopens after repairs"
+      body: "Classes resumed after the building was repaired."
+      score: {relevance: 3, importance: 3, category: politics}
+    - key: post-15
+      language: fa
+      title: "سند و پنجاب توافق آبی امضا کردند"
+      body: "مقامات استان‌ها درباره تقسیم آب توافق کردند."
+      score: {relevance: 4, importance: 3, category: politics}
+    - key: post-16
+      language: en
+      title: "Pakistan launches new investment fund in Karachi"
+      body: "The fund will finance infrastructure and technology projects."
+      score: {relevance: 4, importance: 4, category: economy}
+    - key: post-17
+      language: fa
+      title: "پاکستان و ترکیه روابط دیپلماتیک را تقویت می‌کنند"
+      body: null
+      score: {relevance: 4, importance: 4, category: foreign_relations}
+    - key: post-18
+      language: en
+      title: "Rawalpindi court sentences suspect in terrorism case"
+      body: null
+      score: {relevance: 4, importance: 4, category: security}
+    - key: post-19
+      language: fa
+      title: "قیمت برنج در کراچی افزایش یافت"
+      body: "فروشندگان از افزایش قیمت مواد غذایی خبر دادند."
+      score: {relevance: 3, importance: 3, category: economy}
+    - key: post-20
+      language: en
+      title: "Balochistan mine collapse kills three workers"
+      body: "Rescue teams recovered the bodies from the mine."
+      score: {relevance: 4, importance: 4, category: security}
+
+  skip:
+    - key: skip-01
+      language: fa
+      title: "تیم فوتبال بارسلونا قهرمان شد"
+      body: "بازیکنان در مادرید جشن گرفتند."
+      score: {relevance: 4, importance: 4, category: politics}
+    - key: skip-02
+      language: en
+      title: "European markets rise on tech earnings"
+      body: "Stocks in London and Frankfurt closed higher."
+      score: {relevance: 4, importance: 4, category: economy}
+    - key: skip-03
+      language: fa
+      title: "جشنواره فیلم کن برگزار شد"
+      body: "کارگردانان از کشورهای مختلف در مراسم شرکت کردند."
+      score: {relevance: 4, importance: 4, category: politics}
+    - key: skip-04
+      language: en
+      title: "NASA announces new Mars mission"
+      body: "The space agency plans to launch a rover next year."
+      score: {relevance: 4, importance: 4, category: politics}
+    - key: skip-05
+      language: fa
+      title: "افزایش قیمت نفت در بازارهای جهانی"
+      body: "معامله‌گران درباره عرضه و تقاضا بحث کردند."
+      score: {relevance: 4, importance: 4, category: economy}
+    - key: skip-06
+      language: en
+      title: "Japanese prime minister visits France"
+      body: "Leaders discussed trade and technology cooperation."
+      score: {relevance: 4, importance: 4, category: foreign_relations}
+    - key: skip-07
+      language: fa
+      title: "نتایج مسابقات تنیس ویمبلدون اعلام شد"
+      body: "بازیکنان برتر به مرحله بعد راه یافتند."
+      score: {relevance: 4, importance: 4, category: politics}
+    - key: skip-08
+      language: en
+      title: "New smartphone launched by Samsung"
+      body: "The device features a faster chip and longer battery life."
+      score: {relevance: 4, importance: 4, category: economy}
+    - key: skip-09
+      language: fa
+      title: "کشف سیاره جدید توسط ستاره شناسان"
+      body: "پژوهشگران از تلسکوپ فضایی استفاده کردند."
+      score: {relevance: 4, importance: 4, category: politics}
+    - key: skip-10
+      language: en
+      title: "Hollywood awards ceremony draws celebrities"
+      body: "Actors and directors walked the red carpet in Los Angeles."
+      score: {relevance: 4, importance: 4, category: politics}
+    - key: skip-11
+      language: en
+      title: "Karachi shopping festival draws crowds"
+      body: "Retailers offered discounts during the weekend event."
+      score: {relevance: 4, importance: 2, category: economy}
+    - key: skip-12
+      language: fa
+      title: "پاکستان در مسابقات کریکت شکست خورد"
+      body: "تیم ملی در دیدار دوستانه بازی را واگذار کرد."
+      score: {relevance: 4, importance: 2, category: politics}
+    - key: skip-13
+      language: en
+      title: "Lahore restaurant ranked among regional best"
+      body: "Food critics praised the traditional menu."
+      score: {relevance: 3, importance: 2, category: economy}
+    - key: skip-14
+      language: fa
+      title: "جشنواره بهار در اسلام آباد"
+      body: "خانواده‌ها در پارک‌های شهر گرد آمدند."
+      score: {relevance: 3, importance: 2, category: politics}
+    - key: skip-15
+      language: en
+      title: "Pakistan film wins award at festival"
+      body: "The director thanked the cast and crew."
+      score: {relevance: 4, importance: 1, category: politics}
+    - key: skip-16
+      language: fa
+      title: "فیلم کمدی جدید در لاهور اکران شد"
+      body: "بازیگران در مراسم نخستین نمایش حضور یافتند."
+      score: {relevance: 2, importance: 2, category: politics}
+    - key: skip-17
+      language: en
+      title: "Karachi fashion week announces schedule"
+      body: "Designers will present their new collections."
+      score: {relevance: 2, importance: 2, category: economy}
+    - key: skip-18
+      language: fa
+      title: "قیمت طلا در بازار کراچی کاهش یافت"
+      body: "فروشندگان تغییرات روزانه بازار را اعلام کردند."
+      score: {relevance: 2, importance: 2, category: economy}
+    - key: skip-19
+      language: en
+      title: "Peshawar school cricket team wins trophy"
+      body: "Students celebrated the victory with their teachers."
+      score: {relevance: 3, importance: 2, category: politics}
+    - key: skip-20
+      language: fa
+      title: "پاکستان در فهرست کشورهای شاد قرار گرفت"
+      body: "گزارش سالانه شاخص شادی منتشر شد."
+      score: {relevance: 2, importance: 2, category: politics}
+
+duplicate_pairs:
+  - key: dup-url-1
+    duplicate: true
+    first:
+      url: "https://example.test/phase4/pairs/url-1"
+      language: en
+      title: "Pakistan and Iran sign trade agreement"
+      body: "The ministers met in Islamabad and signed the agreement."
+    second:
+      url: "https://example.test/phase4/pairs/url-1/?utm_source=rss&utm_campaign=daily"
+      language: en
+      title: "Iranian and Pakistani ministers meet in Islamabad"
+      body: "The two delegations held talks in the capital."
+  - key: dup-title-en-1
+    duplicate: true
+    first:
+      url: "https://example.test/phase4/pairs/title-en-1-a"
+      language: en
+      title: "Pakistan and Iran sign trade agreement in Islamabad"
+      body: "The ministers met in the capital and signed the agreement."
+    second:
+      url: "https://example.test/phase4/pairs/title-en-1-b"
+      language: en
+      title: "Pakistan and Iran sign a major trade agreement in Islamabad"
+      body: "The two sides signed the agreement after talks."
+  - key: dup-title-fa-1
+    duplicate: true
+    first:
+      url: "https://example.test/phase4/pairs/title-fa-1-a"
+      language: fa
+      title: "پاکستان و ایران توافق تجاری امضا کردند"
+      body: "وزیران دو کشور در اسلام آباد توافقنامه تجاری امضا کردند."
+    second:
+      url: "https://example.test/phase4/pairs/title-fa-1-b"
+      language: fa
+      title: "پاکستان و ایران توافقنامه تجاری امضا کردند"
+      body: "دو کشور پس از مذاکرات توافقنامه را امضا کردند."
+  - key: dup-title-arabic-variants
+    duplicate: true
+    first:
+      url: "https://example.test/phase4/pairs/title-arabic-a"
+      language: fa
+      title: "پاكستان و ايران توافق تجاری امضا كردند"
+      body: "وزيران دو كشور در اسلام آباد توافقنامه را امضا كردند."
+    second:
+      url: "https://example.test/phase4/pairs/title-arabic-b"
+      language: fa
+      title: "پاکستان و ایران توافق تجاری امضا کردند"
+      body: "دو کشور پس از مذاکرات توافقنامه را امضا کردند."
+  - key: dup-embed-fa-en-1
+    duplicate: true
+    first:
+      url: "https://example.test/phase4/pairs/embed-1-fa"
+      language: fa
+      title: "پاکستان و ایران توافق تجاری امضا کردند"
+      body: "وزیران دو کشور در اسلام آباد توافقنامه تجاری امضا کردند."
+    second:
+      url: "https://example.test/phase4/pairs/embed-1-en"
+      language: en
+      title: "Iran and Pakistan seal commercial pact"
+      body: "The ministers signed a trade agreement in Islamabad."
+  - key: dup-embed-fa-en-2
+    duplicate: true
+    first:
+      url: "https://example.test/phase4/pairs/embed-2-fa"
+      language: fa
+      title: "ارتش پاکستان عملیات امنیتی در بلوچستان آغاز کرد"
+      body: "نیروهای امنیتی در منطقه مرزی عملیات کردند."
+    second:
+      url: "https://example.test/phase4/pairs/embed-2-en"
+      language: en
+      title: "Pakistan military launches security operation in Balochistan"
+      body: "Security forces began an operation along the border region."
+  - key: dup-embed-fa-en-3
+    duplicate: true
+    first:
+      url: "https://example.test/phase4/pairs/embed-3-fa"
+      language: fa
+      title: "قیمت نفت در پاکستان افزایش یافت"
+      body: "وزارت انرژی از افزایش قیمت سوخت خبر داد."
+    second:
+      url: "https://example.test/phase4/pairs/embed-3-en"
+      language: en
+      title: "Fuel prices climb across Pakistan"
+      body: "The energy ministry announced higher fuel and oil prices."
+  - key: control-en-1
+    duplicate: false
+    first:
+      url: "https://example.test/phase4/pairs/control-en-1-a"
+      language: en
+      title: "Pakistan parliament passes budget with new taxes"
+      body: "Lawmakers in Islamabad approved the annual budget."
+    second:
+      url: "https://example.test/phase4/pairs/control-en-1-b"
+      language: en
+      title: "Karachi police arrest suspects in bombing case"
+      body: "Police detained several suspects after an investigation."
+  - key: control-fa-1
+    duplicate: false
+    first:
+      url: "https://example.test/phase4/pairs/control-fa-1-a"
+      language: fa
+      title: "پاکستان و ایران توافق تجاری امضا کردند"
+      body: "وزیران دو کشور در اسلام آباد توافقنامه تجاری امضا کردند."
+    second:
+      url: "https://example.test/phase4/pairs/control-fa-1-b"
+      language: fa
+      title: "پاکستان در مسابقات کریکت شکست خورد"
+      body: "تیم ملی در دیدار دوستانه بازی را واگذار کرد."
+  - key: control-cross-language-1
+    duplicate: false
+    first:
+      url: "https://example.test/phase4/pairs/control-cross-1-en"
+      language: en
+      title: "Pakistan launches new investment fund in Karachi"
+      body: "The fund will finance infrastructure and technology projects."
+    second:
+      url: "https://example.test/phase4/pairs/control-cross-1-fa"
+      language: fa
+      title: "نیروهای امنیتی پاکستان در بلوچستان عملیات انجام دادند"
+      body: "نیروهای امنیتی منطقه مرزی را پاکسازی کردند."

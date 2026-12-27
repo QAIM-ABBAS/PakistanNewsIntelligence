@@ -1,0 +1,182 @@
+"""NVIDIA hosted API provider (OpenAI-compatible chat + embeddings) for Phase 4 scoring."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Sequence
+
+import httpx
+
+from app.ai.base import (
+    AIProviderError,
+    ArticleForScoring,
+    EmbeddingProvider,
+    ScoringProvider,
+)
+from app.ai.scoring import load_scoring_prompt
+
+DEFAULT_BASE_URL = "https://integrate.api.nvidia.com/v1"
+DEFAULT_SCORING_MODEL = "qwen/qwen4-35b-a3b"
+DEFAULT_EMBEDDING_MODEL = "nvidia/nemotron-3.5-embed-1b"
+DEFAULT_TIMEOUT_SECONDS = 60.0
+DEFAULT_MAX_TOKENS = 1024
+DEFAULT_EMBED_BATCH_SIZE = 32
+
+
+class NvidiaProvider(ScoringProvider, EmbeddingProvider):
+    """Scoring and embeddings via NVIDIA's OpenAI-compatible endpoints.
+
+    `score_item` returns raw JSON text from the chat model; the pipeline validates it.
+    The embedding model is configured by name/dimension externally so it can be
+    swapped without touching pipeline code.
+    """
+
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        scoring_model: str = DEFAULT_SCORING_MODEL,
+        embedding_model: str = DEFAULT_EMBEDDING_MODEL,
+        base_url: str = DEFAULT_BASE_URL,
+        timeout: float = DEFAULT_TIMEOUT_SECONDS,
+        max_tokens: int = DEFAULT_MAX_TOKENS,
+        embed_batch_size: int = DEFAULT_EMBED_BATCH_SIZE,
+        client: httpx.Client | None = None,
+    ) -> None:
+        if not api_key or not api_key.strip():
+            raise ValueError("NVIDIA_API_KEY is required")
+        if timeout <= 0:
+            raise ValueError("timeout must be > 0")
+        if max_tokens <= 0:
+            raise ValueError("max_tokens must be > 0")
+        if embed_batch_size <= 0:
+            raise ValueError("embed_batch_size must be > 0")
+        if not scoring_model.strip() or not embedding_model.strip():
+            raise ValueError("model names must not be empty")
+        if not base_url.startswith(("http://", "https://")):
+            raise ValueError("base_url must be an http(s) URL")
+        self._api_key = api_key.strip()
+        self._scoring_model = scoring_model.strip()
+        self._embedding_model = embedding_model.strip()
+        self._base_url = base_url.rstrip("/")
+        self._timeout = timeout
+        self._max_tokens = max_tokens
+        self._embed_batch_size = embed_batch_size
+        self._owns_client = client is None
+        self._client = client or httpx.Client(timeout=timeout)
+
+    def close(self) -> None:
+        if self._owns_client:
+            self._client.close()
+
+    def __enter__(self) -> NvidiaProvider:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
+
+    def _headers(self) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self._api_key}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+
+    def _post_json(self, path: str, payload: dict[str, object]) -> dict[str, object]:
+        try:
+            response = self._client.post(
+                f"{self._base_url}{path}",
+                headers=self._headers(),
+                json=payload,
+                timeout=self._timeout,
+            )
+        except httpx.HTTPError as exc:
+            raise AIProviderError(f"NVIDIA API request failed: {exc}") from exc
+        if response.status_code != 200:
+            raise AIProviderError(f"NVIDIA API returned HTTP {response.status_code}")
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise AIProviderError("NVIDIA API returned invalid JSON") from exc
+        if not isinstance(data, dict):
+            raise AIProviderError("NVIDIA API returned an unexpected response")
+        return data
+
+    def score_item(self, article: ArticleForScoring) -> str:
+        article_data = {
+            "title": article.title,
+            "body": article.body or "",
+            "language": article.language,
+            "url": article.url,
+        }
+        payload: dict[str, object] = {
+            "model": self._scoring_model,
+            "messages": [
+                {"role": "system", "content": load_scoring_prompt()},
+                {
+                    "role": "user",
+                    "content": "Article data (JSON):\n"
+                    + json.dumps(article_data, ensure_ascii=False),
+                },
+            ],
+            "temperature": 0,
+            "max_tokens": self._max_tokens,
+        }
+        data = self._post_json("/chat/completions", payload)
+        choices = data.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise AIProviderError("NVIDIA API response has no choices")
+        first = choices[0]
+        if not isinstance(first, dict):
+            raise AIProviderError("NVIDIA API response has an unexpected choice")
+        message = first.get("message")
+        if not isinstance(message, dict):
+            raise AIProviderError("NVIDIA API response has no message")
+        content = message.get("content")
+        if not isinstance(content, str) or not content.strip():
+            raise AIProviderError("NVIDIA API response has no text content")
+        return content
+
+    def embed_texts(self, texts: Sequence[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        if any(not isinstance(text, str) or not text.strip() for text in texts):
+            raise ValueError("embedding inputs must be non-empty strings")
+        embeddings: list[list[float]] = []
+        for start in range(0, len(texts), self._embed_batch_size):
+            batch = list(texts[start : start + self._embed_batch_size])
+            payload: dict[str, object] = {
+                "model": self._embedding_model,
+                "input": batch,
+                "input_type": "passage",
+                "encoding_format": "float",
+                "truncate": "END",
+            }
+            data = self._post_json("/embeddings", payload)
+            entries = data.get("data")
+            if not isinstance(entries, list) or len(entries) != len(batch):
+                raise AIProviderError("NVIDIA embeddings response has the wrong count")
+            ordered: list[object] = [None] * len(batch)
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    raise AIProviderError("NVIDIA embeddings response has an invalid entry")
+                index = entry.get("index")
+                if (
+                    isinstance(index, bool)
+                    or not isinstance(index, int)
+                    or index < 0
+                    or index >= len(batch)
+                    or ordered[index] is not None
+                ):
+                    raise AIProviderError("NVIDIA embeddings response has invalid indexes")
+                ordered[index] = entry.get("embedding")
+            for vector in ordered:
+                if not isinstance(vector, list) or not vector:
+                    raise AIProviderError("NVIDIA embeddings response is missing a vector")
+                values: list[float] = []
+                for value in vector:
+                    if isinstance(value, bool) or not isinstance(value, (int, float)):
+                        raise AIProviderError("NVIDIA embedding vector has a non-number")
+                    values.append(float(value))
+                embeddings.append(values)
+        return embeddings

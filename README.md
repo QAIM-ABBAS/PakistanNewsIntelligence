@@ -12,8 +12,9 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 | 0 — Source check | **Done and approved by the owner (2026-12-27)** |
 | 1 — Foundation | **Done and approved by the owner (2026-12-27)** |
 | 2 — Collection | **Done** (includes opt-in, disabled Google News adapter added 2026-12-27) |
-| 3 — Text extraction | **Done** (awaiting owner approval before Phase 4) |
-| 4–7 | Planned in [PLAN.md](PLAN.md); each starts only after owner approval of the previous phase |
+| 3 — Text extraction | **Done and approved by the owner (2026-12-27)** |
+| 4 — Dedupe and relevance | **Done** (awaiting owner approval before Phase 5) |
+| 5–7 | Planned in [PLAN.md](PLAN.md); each starts only after owner approval of the previous phase |
 
 ## Owner decisions
 
@@ -39,7 +40,7 @@ What Phase 1 added (the AI provider and publisher are still fakes; collection be
 - **Database** (`app/db/`): SQLAlchemy models for `sources`, `items`, `outputs`, `publications`, repositories as the only DB access, and Alembic migration `0001_initial` (creates the `vector` extension).
 - **Interfaces + fakes**: `SourceAdapter`/`FakeSource`, `AIProvider`/`FakeAIProvider`, `Publisher`/`FakePublisher`.
 - **Pipeline** (`app/pipeline/`): placeholder stages for every automatic transition, retry-aware runner with `FOR UPDATE SKIP LOCKED`, approval/rejection, and two-phase sending that persists `sending` before calling the publisher. Items left in `sending` after a crash or publish error are reported for human review and never auto-resent.
-- **Entrypoints** (`app/entrypoints/`): `fetcher`, `processor`, `bot` process entrypoints that wait for PostgreSQL on startup; `fetcher` collects feeds (Phases 2–3), `processor` now runs the extraction loop (Phase 3), and `bot` is still a skeleton.
+- **Entrypoints** (`app/entrypoints/`): `fetcher`, `processor`, `bot` process entrypoints that wait for PostgreSQL on startup; `fetcher` collects feeds (Phases 2–3), `processor` runs the automatic stages implemented so far (extraction, dedupe, relevance selection), and `bot` is still a skeleton.
 - **`config/sources.yaml`**: the owner-approved MVP source list (all enabled) plus exclusion notes.
 - **Docker Compose** (`compose.yaml`: `db`, one-shot `migrate`, `fetcher`, `processor`, `bot`) and **GitHub Actions CI** (`.github/workflows/ci.yml`). Compose/CI images were not runtime-tested locally because Docker was intentionally not started.
 
@@ -113,6 +114,32 @@ Local verification steps:
 2. `.\.venv\Scripts\ruff.exe check .` and `.\.venv\Scripts\ruff.exe format --check .` — clean.
 3. Against a migrated local database, run the fetcher, then the processor; `items` should move `new → extracted` and short/blocked pages should keep feed text or end with `body_origin = none`.
 
+## Phase 4 — dedupe and relevance
+
+What Phase 4 adds:
+
+- **Dedupe stage** (`app/pipeline/dedupe.py`, `app/pipeline/similarity.py`): `extracted → deduped`, or side state `duplicate` with `duplicate_of` pointing at the earlier original. Checks run in order: **URL match** (canonical URLs are re-normalized defensively for legacy rows; exact canonical URL duplicates are already prevented by the unique constraint at collection), **title similarity** (normalized token Dice over titles, default threshold 0.75; folds Arabic/Persian letter variants, ZWNJ, punctuation and digits), then **multilingual embedding cosine similarity** (default threshold 0.85; title plus body prefix up to `embedding_max_chars`). Only earlier non-duplicate, non-failed items fetched within the last `window_hours` (default 72) are candidates, so duplicates never form chains. The item's embedding is stored in `items.embedding` (pgvector `vector`, already in `0001_initial`; no migration needed), even when there are no candidates, so later items can compare against it. Provider errors retry with backoff; a missing provider when an embedding is required fails permanently.
+- **Relevance stage** (`app/pipeline/select.py`, `app/ai/scoring.py`, `app/ai/prompts/scoring_v1.txt`): `deduped → selected` or side state `irrelevant`. A token-based **keyword pre-filter** over normalized title and body rejects non-matching items without an AI call. Remaining items get **AI scoring** of relevance (1–5), importance (1–5) and category through versioned prompt `scoring-v1`; the response is validated as strict JSON (exactly those keys, strict integer scores, category one of `politics`, `security`, `economy`, `foreign_relations`; a fenced JSON block is accepted). Importance and category are stored on `items` even when the item is filtered out; an item is selected only when relevance **and** importance meet `selection.min_relevance` / `selection.min_importance` (both default 3/5). Invalid JSON or provider errors retry with backoff; a missing provider fails permanently.
+- **Thresholds and keywords in config** (`config/filters.yaml`, `app/core/filters.py`): keyword list, dedupe window/thresholds and selection thresholds are validated at load time and editable without code changes (`FILTERS_CONFIG_PATH`, default `config/filters.yaml`).
+- **AI provider interfaces and NVIDIA provider** (`app/ai/base.py`, `app/ai/fake.py`, `app/ai/nvidia.py`): `ScoringProvider` and `EmbeddingProvider` interfaces added alongside `SummaryProvider`; `FakeAIProvider` is deterministic for tests. `NvidiaProvider` uses NVIDIA's OpenAI-compatible `/chat/completions` and `/embeddings` endpoints with `httpx`, batching and reordering embeddings by index; vendor/model/base URL/timeout/max tokens are settings (`NVIDIA_API_KEY`, `NVIDIA_BASE_URL`, `NVIDIA_SCORING_MODEL`, `NVIDIA_EMBEDDING_MODEL`, `NVIDIA_TIMEOUT_SECONDS`, `NVIDIA_MAX_TOKENS`, blank key in `.env.example`, passed through compose). Live check on 2026-12-27: scoring with `qwen/qwen4-35b-a3b` returned valid schema JSON; the embedding endpoint for `nvidia/nemotron-3.5-embed-1b` returned HTTP 400 `DEGRADED` (other embedding models returned 404/timeout on the owner's account), so live embedding dedupe needs a reachable embedding endpoint or a swapped provider/model. The offline labelled-set evaluation uses a deterministic bilingual concept embedding (`tests/phase4_support.py`) through the same cosine-similarity/threshold code.
+- **Processor process** (`app/entrypoints/processor.py`): runs extraction, dedupe and relevance selection stages in order each poll cycle with `NvidiaProvider`; refuses to start with a clear message when `NVIDIA_API_KEY` is missing. `run_processor_loop` accepts one stage or a sequence and forwards the AI provider.
+- **Labelled evaluation set** (`tests/fixtures/phase4/labelled_set.yaml`, `tests/integration/test_phase4_eval.py`): 20 post items + 20 skip items (10 rejected by the keyword pre-filter without AI, 10 keyword-bearing but below threshold), plus 10 duplicate pairs (1 URL-variant pair, 3 title matches, 3 cross-language Persian/English embedding matches, 3 non-duplicate controls). Measured results: selection TP=20, FP=0, FN=0, TN=20 (precision, recall and accuracy 1.00; the pre-filter blocked the 10 no-keyword items and 30 items were scored); duplicate detection TP=7, FP=0, FN=0, TN=3 (precision, recall and accuracy 1.00); all 3 cross-language duplicates had title similarity below threshold and were caught by embeddings.
+- **Tests**: 147 unit + 72 integration + 15 Phase 0 = 234 passing; `ruff check .` and `ruff format --check .` pass. Coverage includes dedupe URL/title/embedding order, 72h window boundaries, duplicate chains, dimension mismatch, retries/invalid embeddings; selection pre-filter normalization, thresholds, strict JSON validation, retries, permanent provider errors; NVIDIA provider HTTP/JSON/batch-index handling with `httpx.MockTransport` (no live network); settings, filters config, similarity helpers and the labelled-set evaluation.
+
+Run the Phase 4 pipeline locally (needs PostgreSQL migrated to head and a reachable embedding endpoint):
+
+```powershell
+# .env needs NVIDIA_API_KEY (never commit it); config/filters.yaml holds thresholds
+.\.venv\Scripts\python.exe -m app.entrypoints.processor
+```
+
+Local verification steps:
+
+1. `.\.venv\Scripts\python.exe -m pytest` — all 234 tests pass without network access.
+2. `.\.venv\Scripts\ruff.exe check .` and `.\.venv\Scripts\ruff.exe format --check .` — clean.
+3. Edit `config/filters.yaml` to adjust keywords/thresholds; no code changes needed.
+4. Against a migrated database with collected/extracted items, run the processor; check `items`: duplicates get status `duplicate` with `duplicate_of`, items without keywords or below threshold get `irrelevant`, and the rest get `selected` with `importance` and `category` populated.
+
 ## Phase 0 — source check
 
 The probe and its unit tests need only Python 3.13's standard library (no venv or pip installs needed for that script).
@@ -140,19 +167,22 @@ Dockerfile, .dockerignore        app image (python:3.13-slim, non-root user)
 compose.yaml                     db (pgvector/pgvector:1.0.0-pg18), migrate, fetcher, processor, bot
 alembic.ini                      Alembic config (URL comes from DATABASE_URL)
 config/sources.yaml              approved MVP sources (all enabled) plus opt-in disabled google-news-en
+config/filters.yaml              Phase 4 keywords and dedupe/selection thresholds
 .github/workflows/ci.yml         lint + format check + migrate + tests with a pgvector service
-app/core/                        statuses, settings, UTC logging
+app/core/                        statuses, settings, UTC logging, filters config loader, categories
 app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links)
 app/sources/                     source config loader, SourceAdapter, FakeSource, RSS adapter, Google News adapter, URL normalizer
 app/extraction.py                robots-aware page fetcher, per-site delay, trafilatura text extraction
-app/ai/                          AIProvider interface, FakeAIProvider
+app/ai/                          AI provider interfaces, FakeAIProvider, NVIDIA scoring/embedding provider, versioned prompts/
 app/publishing/                  Publisher interface, FakePublisher
-app/pipeline/                    stages (real extraction; placeholders for later phases), runner, collection, approve/reject, two-phase send
-app/entrypoints/                 fetcher (collection loop), processor (extraction loop), bot skeleton
-tests/unit/                      status, settings, sources config, URLs, RSS/Google News adapters, extraction/robots, processor/fetcher loops, fakes, logging tests
-tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, migrations)
+app/pipeline/                    stages (extraction, dedupe, selection, writing, submission), similarity helpers, runner, collection, approve/reject, two-phase send
+app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection loop), bot skeleton
+tests/unit/                      status, settings, filters, scoring, similarity, NVIDIA provider, sources config, URLs, RSS/Google News adapters, extraction/robots, processor/fetcher loops, fakes, logging tests
+tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Phase 4 labelled-set evaluation, migrations)
 tests/fixtures/google_news/      saved Google News RSS, wrapper page and batchexecute fixtures (no live network in tests)
 tests/fixtures/extraction/       saved article HTML fixture for trafilatura extraction tests
+tests/fixtures/phase4/           Phase 4 labelled set (20 post, 20 skip, duplicate pairs)
+tests/phase4_support.py          deterministic bilingual concept embeddings for the offline labelled-set evaluation
 tests/test_phase0_source_check.py unit tests for the Phase 0 probe's parsing/robots/marker logic
 docs/phase-0-source-check.md     report: table, rules/terms, approved source list, MVP settings
 docs/phase-0-source-check.json   raw probe output (checked_at 2026-12-26T17:46:57Z)

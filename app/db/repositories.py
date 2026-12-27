@@ -211,6 +211,41 @@ class ItemRepository:
         self.session.flush()
         return item
 
+    def set_embedding(self, item: Item, embedding: Sequence[float]) -> Item:
+        item.embedding = [float(value) for value in embedding]
+        self.session.flush()
+        return item
+
+    def set_score(self, item: Item, *, importance: int, category: str | None) -> Item:
+        """Store validated AI relevance results (importance and category)."""
+        item.importance = importance
+        item.category = category
+        self.session.flush()
+        return item
+
+    def mark_duplicate(self, item: Item, *, original_id: int) -> Item:
+        """Move `item` to the side state `duplicate`, pointing at the original."""
+        item.duplicate_of = original_id
+        return self.transition(item, ItemStatus.DUPLICATE)
+
+    def list_recent_originals(self, *, window_start: datetime, before_id: int) -> list[Item]:
+        """Earlier non-duplicate items fetched since `window_start` (candidates for dedupe).
+
+        `before_id` keeps matches pointing to an earlier original only, so items
+        claimed in id order can never form duplicate chains or cycles.
+        """
+        stmt = (
+            select(Item)
+            .where(
+                Item.id < before_id,
+                Item.fetched_at >= window_start,
+                Item.duplicate_of.is_(None),
+                Item.status != ItemStatus.FAILED,
+            )
+            .order_by(Item.id)
+        )
+        return list(self.session.scalars(stmt))
+
     def get_by_url(self, canonical_url: str) -> Item | None:
         stmt = select(Item).where(Item.canonical_url == canonical_url)
         return self.session.scalars(stmt).first()

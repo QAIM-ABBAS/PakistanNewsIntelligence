@@ -1,0 +1,56 @@
+# Dedupe and relevance thresholds for Phase 4. Edit here; no code changes needed.
+#
+# keywords: positive pre-filter terms. Matching is case-insensitive, Unicode
+#   normalized (Arabic/Persian letters, ZWNJ and punctuation) and token-based.
+# dedupe:
+#   window_hours                 compare against items fetched within this window
+#   title_similarity_threshold   token Dice similarity for same-language titles
+#   embedding_similarity_threshold  cosine similarity of multilingual embeddings
+#   embedding_max_chars          article body characters embedded with the title
+# selection:
+#   min_relevance / min_importance  AI scores (1-5) required to select an item
+
+keywords:
+  - pakistan
+  - pakistani
+  - islamabad
+  - karachi
+  - lahore
+  - peshawar
+  - quetta
+  - rawalpindi
+  - punjab
+  - sindh
+  - balochistan
+  - khyber pakhtunkhwa
+  - nawaz sharif
+  - shehbaz sharif
+  - imran khan
+  - pak army
+  - pakistan army
+  - پاکستان
+  - پاکستانی
+  - اسلام آباد
+  - کراچی
+  - لاهور
+  - پیشاور
+  - کویته
+  - راولپندی
+  - پنجاب
+  - سند
+  - بلوچستان
+  - خیبر پختونخوا
+  - نواز شریف
+  - شهباز شریف
+  - عمران خان
+  - ارتش پاکستان
+
+dedupe:
+  window_hours: 72
+  title_similarity_threshold: 0.75
+  embedding_similarity_threshold: 0.85
+  embedding_max_chars: 2000
+
+selection:
+  min_relevance: 3
+  min_importance: 3
