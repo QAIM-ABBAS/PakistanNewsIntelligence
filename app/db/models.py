@@ -1,0 +1,163 @@
+"""ORM models for the data model in PLAN.md (schema managed only by Alembic)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from enum import StrEnum
+
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    Text,
+    UniqueConstraint,
+    func,
+    true,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.statuses import BodyOrigin, ItemStatus, OutputKind
+from app.db.base import Base
+
+
+def utcnow() -> datetime:
+    """Timezone-aware current time; all timestamps are stored in UTC."""
+    return datetime.now(UTC)
+
+
+def _pg_enum(enum_cls: type[StrEnum], name: str) -> Enum:
+    """Map a StrEnum to a PostgreSQL enum using its values (not member names)."""
+    return Enum(
+        enum_cls,
+        name=name,
+        native_enum=True,
+        values_callable=lambda cls: [member.value for member in cls],
+        validate_strings=True,
+    )
+
+
+class Source(Base):
+    __tablename__ = "sources"
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)  # config slug, e.g. "mehr-fa"
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    type: Mapped[str] = mapped_column(Text, nullable=False)  # e.g. "rss"
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    language: Mapped[str] = mapped_column(Text, nullable=False)
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
+    # Seconds between fetches.
+    fetch_interval: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=300, server_default="300"
+    )
+    # False for feed-only sources: never fetch article pages for them.
+    fetch_pages: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    items: Mapped[list[Item]] = relationship(back_populates="source")
+
+
+class Item(Base):
+    __tablename__ = "items"
+    __table_args__ = (
+        UniqueConstraint("canonical_url", name="uq_items_canonical_url"),
+        CheckConstraint("importance BETWEEN 1 AND 5", name="importance_range"),
+        Index("ix_items_status_next_retry_at", "status", "next_retry_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    source_id: Mapped[str] = mapped_column(
+        ForeignKey("sources.id", name="fk_items_source_id_sources"), nullable=False
+    )
+    canonical_url: Mapped[str] = mapped_column(Text, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    body: Mapped[str | None] = mapped_column(Text, nullable=True)
+    body_origin: Mapped[BodyOrigin] = mapped_column(
+        _pg_enum(BodyOrigin, "body_origin"),
+        nullable=False,
+        default=BodyOrigin.NONE,
+        server_default=BodyOrigin.NONE.value,
+    )
+    language: Mapped[str] = mapped_column(Text, nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now()
+    )
+    status: Mapped[ItemStatus] = mapped_column(
+        _pg_enum(ItemStatus, "item_status"),
+        nullable=False,
+        default=ItemStatus.NEW,
+        server_default=ItemStatus.NEW.value,
+    )
+    duplicate_of: Mapped[int | None] = mapped_column(
+        ForeignKey("items.id", name="fk_items_duplicate_of_items"), nullable=True
+    )
+    importance: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    category: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Vector dimension is enforced by the embedding model later (Phase 4).
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(), nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    next_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    source: Mapped[Source] = relationship(back_populates="items")
+    outputs: Mapped[list[Output]] = relationship(back_populates="item")
+
+
+class Output(Base):
+    __tablename__ = "outputs"
+    __table_args__ = (
+        UniqueConstraint("item_id", "kind", "language", name="uq_outputs_item_id_kind_language"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("items.id", name="fk_outputs_item_id_items"), nullable=False
+    )
+    kind: Mapped[OutputKind] = mapped_column(
+        _pg_enum(OutputKind, "output_kind"),
+        nullable=False,
+        default=OutputKind.SUMMARY,
+        server_default=OutputKind.SUMMARY.value,
+    )
+    language: Mapped[str] = mapped_column(Text, nullable=False)
+    title_text: Mapped[str] = mapped_column(Text, nullable=False)
+    body_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    model: Mapped[str] = mapped_column(Text, nullable=False)
+    prompt_version: Mapped[str] = mapped_column(Text, nullable=False)
+    tokens_in: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    tokens_out: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+
+    item: Mapped[Item] = relationship(back_populates="outputs")
+    publications: Mapped[list[Publication]] = relationship(back_populates="output")
+
+
+class Publication(Base):
+    __tablename__ = "publications"
+    __table_args__ = (
+        UniqueConstraint("output_id", "channel", name="uq_publications_output_id_channel"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    output_id: Mapped[int] = mapped_column(
+        ForeignKey("outputs.id", name="fk_publications_output_id_outputs"), nullable=False
+    )
+    channel: Mapped[str] = mapped_column(Text, nullable=False)
+    # Set when the publisher confirms delivery.
+    message_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Telegram user ID (or "auto" later) of who approved this publication.
+    approved_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    output: Mapped[Output] = relationship(back_populates="publications")

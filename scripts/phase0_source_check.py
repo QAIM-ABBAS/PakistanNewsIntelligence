@@ -31,7 +31,7 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from html import unescape
 from urllib.parse import quote, urlsplit
@@ -47,8 +47,7 @@ UA = (
     "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 )
 ACCEPT_FEED = (
-    "application/rss+xml, application/atom+xml, application/xml;q=0.9, "
-    "text/xml;q=0.8, */*;q=0.7"
+    "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.7"
 )
 ACCEPT_HTML = "text/html, application/xhtml+xml, application/xml;q=0.9, */*;q=0.8"
 
@@ -56,9 +55,7 @@ GOOGLE_NEWS_FA = (
     "https://news.google.com/rss/search?q=%D9%BE%D8%A7%DA%A9%D8%B3%D8%AA%D8%A7%D9%86"
     "&hl=fa&gl=IR&ceid=IR:fa"
 )
-GOOGLE_NEWS_EN = (
-    "https://news.google.com/rss/search?q=Pakistan&hl=en-US&gl=US&ceid=US:en"
-)
+GOOGLE_NEWS_EN = "https://news.google.com/rss/search?q=Pakistan&hl=en-US&gl=US&ceid=US:en"
 
 # Candidate sources (agreed with the owner on 2026-12-26).
 # `probe_articles` = how many of the newest feed items to fetch as pages.
@@ -114,8 +111,16 @@ SOURCES = [
         "robots_url": "https://feeds.bbci.co.uk/robots.txt",
         "terms": [("terms", "https://www.bbc.com/terms")],
         "feeds": [
-            {"label": "world/asia", "url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml", "probe_articles": 2},
-            {"label": "world", "url": "https://feeds.bbci.co.uk/news/world/rss.xml", "probe_articles": 0},
+            {
+                "label": "world/asia",
+                "url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml",
+                "probe_articles": 2,
+            },
+            {
+                "label": "world",
+                "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+                "probe_articles": 0,
+            },
         ],
     },
     {
@@ -125,7 +130,11 @@ SOURCES = [
         "robots_url": "https://feeds.bbci.co.uk/robots.txt",
         "terms": [("terms", "https://www.bbc.com/terms")],
         "feeds": [
-            {"label": "all", "url": "https://feeds.bbci.co.uk/persian/rss.xml", "probe_articles": 2},
+            {
+                "label": "all",
+                "url": "https://feeds.bbci.co.uk/persian/rss.xml",
+                "probe_articles": 2,
+            },
         ],
     },
     {
@@ -145,7 +154,11 @@ SOURCES = [
         "robots_url": "https://www.aljazeera.com/robots.txt",
         "terms": [("terms", "https://www.aljazeera.com/terms-and-conditions/")],
         "feeds": [
-            {"label": "all", "url": "https://www.aljazeera.com/xml/rss/all.xml", "probe_articles": 2},
+            {
+                "label": "all",
+                "url": "https://www.aljazeera.com/xml/rss/all.xml",
+                "probe_articles": 2,
+            },
         ],
     },
     {
@@ -275,7 +288,11 @@ SOURCES = [
         "robots_url": "https://www.irib-news.ir/robots.txt",
         "terms": [("rss list", "https://www.irib-news.ir/fa/rss")],
         "feeds": [
-            {"label": "all news", "url": "https://www.irib-news.ir/fa/rss/allnews", "probe_articles": 2},
+            {
+                "label": "all news",
+                "url": "https://www.irib-news.ir/fa/rss/allnews",
+                "probe_articles": 2,
+            },
         ],
     },
     {
@@ -294,7 +311,10 @@ SOURCES = [
 BLOCK_PATTERNS = [
     ("cloudflare_challenge", r"just a moment|cf-chl|checking your browser|attention required"),
     ("captcha", r"captcha|are you a robot|verify you are human"),
-    ("js_required", r"enable javascript|javascript is required|turn on javascript|transferring to the website"),
+    (
+        "js_required",
+        r"enable javascript|javascript is required|turn on javascript|transferring to the website",
+    ),
     ("access_denied", r"access denied|403 forbidden|you don.t have permission"),
     (
         "paywall",
@@ -306,8 +326,16 @@ BLOCK_PATTERNS = [
 BLOCKING_KINDS = {"cloudflare_challenge", "captcha", "js_required", "access_denied", "paywall"}
 
 TERMS_KEYWORDS = [
-    "reproduce", "redistribute", "republish", "scrape", "crawl", "automated",
-    "commercial", "non-commercial", "written permission", "copyright",
+    "reproduce",
+    "redistribute",
+    "republish",
+    "scrape",
+    "crawl",
+    "automated",
+    "commercial",
+    "non-commercial",
+    "written permission",
+    "copyright",
 ]
 
 _OPENER = urllib.request.build_opener(
@@ -317,19 +345,27 @@ _OPENER = urllib.request.build_opener(
 
 TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
-SCRIPT_STYLE_RE = re.compile(r"<(script|style|noscript|svg|template)\b[^>]*>.*?</\1\s*>", re.I | re.S)
+SCRIPT_STYLE_RE = re.compile(
+    r"<(script|style|noscript|svg|template)\b[^>]*>.*?</\1\s*>", re.I | re.S
+)
 P_RE = re.compile(r"<p\b[^>]*>(.*?)</p>", re.I | re.S)
 ARTICLE_RE = re.compile(r"<article\b[^>]*>(.*?)</article>", re.I | re.S)
 
 
 # --------------------------------------------------------------------------- http
 
+
 def http_get(url: str, accept: str = ACCEPT_HTML, timeout: int = TIMEOUT_S) -> dict:
     """GET a URL, never raise. Returns a dict; `body` (bytes) is internal."""
     t0 = time.monotonic()
     out = {
-        "url": url, "status": None, "final_url": None, "content_type": "",
-        "bytes": 0, "elapsed_s": 0.0, "error": None,
+        "url": url,
+        "status": None,
+        "final_url": None,
+        "content_type": "",
+        "bytes": 0,
+        "elapsed_s": 0.0,
+        "error": None,
     }
     # Some feeds (IRIB) carry raw Persian characters in item URLs; urllib/http.client
     # needs the request target to be ASCII.
@@ -354,7 +390,9 @@ def http_get(url: str, accept: str = ACCEPT_HTML, timeout: int = TIMEOUT_S) -> d
         out.update(
             status=exc.code,
             final_url=exc.geturl(),
-            content_type=(exc.headers.get("Content-Type") or "").split(";")[0].strip().lower() if exc.headers else "",
+            content_type=(exc.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if exc.headers
+            else "",
             error=f"HTTP {exc.code} {exc.reason}",
         )
     except Exception as exc:  # noqa: BLE001 - probe must never crash on one source
@@ -379,6 +417,7 @@ def decode_body(res: dict) -> str:
 
 # --------------------------------------------------------------------------- text
 
+
 def html_to_text(fragment: str | None) -> str:
     return WS_RE.sub(" ", unescape(TAG_RE.sub(" ", fragment or ""))).strip()
 
@@ -395,11 +434,12 @@ def parse_datetime_utc(value: str) -> str | None:
         except ValueError:
             return None
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 # --------------------------------------------------------------------------- feed
+
 
 def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1].lower()
@@ -418,8 +458,13 @@ def parse_feed(xml_text: str) -> list[dict]:
         if _local(el.tag) not in ("item", "entry"):
             continue
         e = {
-            "title": "", "link": "", "summary": "", "content": "",
-            "published": "", "source": "", "source_url": "",
+            "title": "",
+            "link": "",
+            "summary": "",
+            "content": "",
+            "published": "",
+            "source": "",
+            "source_url": "",
         }
         atom_links: list[str] = []
         for ch in list(el):
@@ -450,7 +495,11 @@ def parse_feed(xml_text: str) -> list[dict]:
             elif name == "source":
                 e["source"] = WS_RE.sub(" ", txt)
                 e["source_url"] = ch.attrib.get("url", "")
-            elif name == "guid" and not e["link"] and ch.attrib.get("ispermalink", "true").lower() == "true":
+            elif (
+                name == "guid"
+                and not e["link"]
+                and ch.attrib.get("ispermalink", "true").lower() == "true"
+            ):
                 e["link"] = txt
         if not e["link"] and atom_links:
             e["link"] = atom_links[0]
@@ -483,14 +532,18 @@ def feed_stats(entries: list[dict]) -> dict:
         "oldest_published": min(dates) if dates else None,
         "publishers_top": dict(publishers.most_common(10)) if publishers else {},
         "samples": [
-            {"title": e["title_text"][:120], "link": e["link"],
-             "text_len": max(e["content_text_len"], e["summary_text_len"])}
+            {
+                "title": e["title_text"][:120],
+                "link": e["link"],
+                "text_len": max(e["content_text_len"], e["summary_text_len"]),
+            }
             for e in entries[:5]
         ],
     }
 
 
 # --------------------------------------------------------------------------- pages
+
 
 def analyse_html(html: str) -> dict:
     m = ARTICLE_RE.search(html)
@@ -515,14 +568,21 @@ def probe_article(url: str) -> dict:
     out = public(res)
     out.update(
         resolver_host=urlsplit(res["final_url"]).netloc if res["final_url"] else None,
-        p_count=0, p_text_len=0, visible_text_len=0, markers=[],
-        full_text_on_page=False, page_kind="not_fetched", text_start="",
+        p_count=0,
+        p_text_len=0,
+        visible_text_len=0,
+        markers=[],
+        full_text_on_page=False,
+        page_kind="not_fetched",
+        text_start="",
     )
     if res["status"] == 200 and "html" in res["content_type"]:
         a = analyse_html(decode_body(res))
         out.update(
-            p_count=a["p_count"], p_text_len=a["p_text_len"],
-            visible_text_len=a["visible_text_len"], markers=a["markers"],
+            p_count=a["p_count"],
+            p_text_len=a["p_text_len"],
+            visible_text_len=a["visible_text_len"],
+            markers=a["markers"],
             text_start=a["text_start"],
         )
         host = (out["resolver_host"] or "").lower()
@@ -562,6 +622,7 @@ def probe_article(url: str) -> dict:
 
 
 # --------------------------------------------------------------------------- robots
+
 
 def parse_robots(text: str) -> list[dict]:
     groups: list[dict] = []
@@ -613,9 +674,16 @@ def robots_allows(rules: list[tuple[bool, str]], path: str) -> bool:
 
 def check_robots(url: str, paths: list[str]) -> dict:
     res = http_get(url, "text/plain, */*;q=0.8")
-    out = {"url": url, "status": res["status"], "error": res["error"], "exists": False,
-           "star_rules": 0, "star_disallow_all": False, "crawl_delay": None,
-           "paths_allowed": {}}
+    out = {
+        "url": url,
+        "status": res["status"],
+        "error": res["error"],
+        "exists": False,
+        "star_rules": 0,
+        "star_disallow_all": False,
+        "crawl_delay": None,
+        "paths_allowed": {},
+    }
     if res["status"] != 200:
         return out
     text = decode_body(res)
@@ -626,7 +694,8 @@ def check_robots(url: str, paths: list[str]) -> dict:
     out.update(
         exists=True,
         star_rules=len(rules),
-        star_disallow_all=any(p == "/" and not a for a, p in rules) and not robots_allows(rules, "/"),
+        star_disallow_all=any(p == "/" and not a for a, p in rules)
+        and not robots_allows(rules, "/"),
         crawl_delay=delays[0] if delays else None,
         paths_allowed={p: robots_allows(rules, p) for p in paths if p},
     )
@@ -635,9 +704,17 @@ def check_robots(url: str, paths: list[str]) -> dict:
 
 # --------------------------------------------------------------------------- terms
 
+
 def check_terms(label: str, url: str) -> dict:
     res = http_get(url, ACCEPT_HTML)
-    out = {"label": label, "url": url, **public(res), "text_len": 0, "keyword_hits": {}, "snippet": ""}
+    out = {
+        "label": label,
+        "url": url,
+        **public(res),
+        "text_len": 0,
+        "keyword_hits": {},
+        "snippet": "",
+    }
     if res["status"] == 200 and "html" in res["content_type"]:
         text = html_to_text(SCRIPT_STYLE_RE.sub(" ", decode_body(res)))
         low = text.lower()
@@ -651,9 +728,10 @@ def check_terms(label: str, url: str) -> dict:
 
 # --------------------------------------------------------------------------- run
 
+
 def run(samples: int = 2, only: set[str] | None = None) -> dict:
     report = {
-        "checked_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "checked_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "tester": {"python": sys.version.split()[0], "user_agent": UA},
         "sources": [],
     }
@@ -666,8 +744,14 @@ def run(samples: int = 2, only: set[str] | None = None) -> dict:
         for feed in src["feeds"]:
             paths.append(urlsplit(feed["url"]).path or "/")
             res = http_get(feed["url"], ACCEPT_FEED)
-            row = {"label": feed["label"], "url": feed["url"], "fetch": public(res),
-                   "ok": False, "error": None, "articles": []}
+            row = {
+                "label": feed["label"],
+                "url": feed["url"],
+                "fetch": public(res),
+                "ok": False,
+                "error": None,
+                "articles": [],
+            }
             if res["status"] == 200:
                 try:
                     entries = parse_feed(decode_body(res))
@@ -699,17 +783,22 @@ def run(samples: int = 2, only: set[str] | None = None) -> dict:
 
         robots = check_robots(src["robots_url"], paths) if src.get("robots_url") else None
         terms = [check_terms(label, url) for label, url in src.get("terms", [])]
-        report["sources"].append({
-            "id": src["id"], "name": src["name"], "language": src["language"],
-            "robots": robots, "terms": terms, "feeds": feed_rows,
-        })
+        report["sources"].append(
+            {
+                "id": src["id"],
+                "name": src["name"],
+                "language": src["language"],
+                "robots": robots,
+                "terms": terms,
+                "feeds": feed_rows,
+            }
+        )
     return report
 
 
 def print_summary(report: dict) -> None:
     for src in report["sources"]:
         for f in src["feeds"]:
-            st = f["fetch"]
             if f["ok"]:
                 print(
                     f"{src['id']:16s} {src['language']:2s} OK  items={f['items_count']:3d} "
@@ -719,14 +808,20 @@ def print_summary(report: dict) -> None:
                 for a in f["articles"]:
                     print(
                         f"    article -> {a['page_kind']:20s} http={a['status']} "
-                        f"p_len={a['p_text_len']:5d} markers={a['markers']} host={a['resolver_host']}"
+                        f"p_len={a['p_text_len']:5d} markers={a['markers']} "
+                        f"host={a['resolver_host']}"
                     )
             else:
-                print(f"{src['id']:16s} {src['language']:2s} FAIL {f['error']} ({f['label']}: {f['url'][:70]})")
+                print(
+                    f"{src['id']:16s} {src['language']:2s} FAIL {f['error']} "
+                    f"({f['label']}: {f['url'][:70]})"
+                )
         if src.get("robots"):
             r = src["robots"]
-            print(f"    robots: status={r['status']} rules(*)={r['star_rules']} "
-                  f"disallow_all={r['star_disallow_all']} paths={r['paths_allowed']}")
+            print(
+                f"    robots: status={r['status']} rules(*)={r['star_rules']} "
+                f"disallow_all={r['star_disallow_all']} paths={r['paths_allowed']}"
+            )
 
 
 def main() -> int:

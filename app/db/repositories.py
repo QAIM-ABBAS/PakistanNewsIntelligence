@@ -1,0 +1,294 @@
+"""Repositories: the only place that reads or writes domain tables."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
+
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from app.core.statuses import (
+    MAX_ATTEMPTS,
+    BodyOrigin,
+    ItemStatus,
+    OutputKind,
+    backoff_delay,
+)
+from app.db.models import Item, Output, Publication, Source, utcnow
+
+MAX_ERROR_LENGTH = 4000
+
+
+def _short_error(error: str) -> str:
+    text = error.strip() or "unknown error"
+    if len(text) > MAX_ERROR_LENGTH:
+        return text[: MAX_ERROR_LENGTH - 3] + "..."
+    return text
+
+
+class SourceRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def create(
+        self,
+        *,
+        id: str,
+        name: str,
+        type: str,
+        url: str,
+        language: str,
+        enabled: bool = True,
+        fetch_interval: int = 300,
+        fetch_pages: bool = True,
+    ) -> Source:
+        source = Source(
+            id=id,
+            name=name,
+            type=type,
+            url=url,
+            language=language,
+            enabled=enabled,
+            fetch_interval=fetch_interval,
+            fetch_pages=fetch_pages,
+        )
+        self.session.add(source)
+        self.session.flush()
+        return source
+
+    def get(self, source_id: str) -> Source | None:
+        return self.session.get(Source, source_id)
+
+    def list_all(self) -> list[Source]:
+        return list(self.session.scalars(select(Source).order_by(Source.id)))
+
+
+class ItemRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def create(
+        self,
+        *,
+        source_id: str,
+        canonical_url: str,
+        title: str,
+        language: str,
+        body: str | None = None,
+        body_origin: BodyOrigin = BodyOrigin.NONE,
+        published_at: datetime | None = None,
+        fetched_at: datetime | None = None,
+        status: ItemStatus = ItemStatus.NEW,
+        importance: int | None = None,
+        category: str | None = None,
+        embedding: Sequence[float] | None = None,
+    ) -> Item:
+        item = Item(
+            source_id=source_id,
+            canonical_url=canonical_url,
+            title=title,
+            body=body,
+            body_origin=body_origin,
+            language=language,
+            published_at=published_at,
+            fetched_at=fetched_at or utcnow(),
+            status=status,
+            importance=importance,
+            category=category,
+            embedding=list(embedding) if embedding is not None else None,
+        )
+        self.session.add(item)
+        self.session.flush()
+        return item
+
+    def get(self, item_id: int) -> Item | None:
+        return self.session.get(Item, item_id)
+
+    def get_by_url(self, canonical_url: str) -> Item | None:
+        stmt = select(Item).where(Item.canonical_url == canonical_url)
+        return self.session.scalars(stmt).first()
+
+    def list_by_status(self, status: ItemStatus) -> list[Item]:
+        stmt = select(Item).where(Item.status == status).order_by(Item.id)
+        return list(self.session.scalars(stmt))
+
+    def stuck_in_sending(self) -> list[Item]:
+        """Items left in `sending` (crash or publish error): need a human, never auto-resend."""
+        return self.list_by_status(ItemStatus.SENDING)
+
+    def claim_next_for_update(
+        self, status: ItemStatus, *, now: datetime | None = None
+    ) -> Item | None:
+        """Lock and return the next due item in `status` using FOR UPDATE SKIP LOCKED.
+
+        The caller must keep the transaction open while working on the item and
+        commit the transition, otherwise another worker could claim it too.
+        """
+        effective_now = now or utcnow()
+        stmt = (
+            select(Item)
+            .where(
+                Item.status == status,
+                or_(Item.next_retry_at.is_(None), Item.next_retry_at <= effective_now),
+            )
+            .order_by(Item.id)
+            .limit(1)
+            .with_for_update(skip_locked=True)
+        )
+        return self.session.scalars(stmt).first()
+
+    def claim_for_update(self, item_id: int) -> Item | None:
+        stmt = select(Item).where(Item.id == item_id).with_for_update()
+        return self.session.scalars(stmt).first()
+
+    def transition(self, item: Item, status: ItemStatus) -> Item:
+        """Move an item to a new status. A successful move resets retry counters."""
+        item.status = status
+        item.attempts = 0
+        item.next_retry_at = None
+        item.last_error = None
+        self.session.flush()
+        return item
+
+    def record_failure(
+        self,
+        item: Item,
+        error: str,
+        *,
+        now: datetime | None = None,
+        permanent: bool = False,
+        max_attempts: int = MAX_ATTEMPTS,
+    ) -> Item:
+        """Apply the retry rule: keep status + backoff, or FAILED after max attempts."""
+        effective_now = now or utcnow()
+        item.attempts += 1
+        item.last_error = _short_error(error)
+        if permanent or item.attempts >= max_attempts:
+            item.status = ItemStatus.FAILED
+            item.next_retry_at = None
+        else:
+            item.next_retry_at = effective_now + backoff_delay(item.attempts)
+        self.session.flush()
+        return item
+
+    def record_sending_error(self, item: Item, error: str) -> Item:
+        """Keep a failed publish in `sending` for a human; never schedule an auto-retry.
+
+        The post may already be live even though the publisher raised, so the
+        item stays flagged in `sending` and is never resent automatically.
+        """
+        item.attempts += 1
+        item.last_error = _short_error(error)
+        item.next_retry_at = None
+        self.session.flush()
+        return item
+
+
+class OutputRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def create(
+        self,
+        *,
+        item_id: int,
+        title_text: str,
+        body_text: str | None,
+        model: str,
+        prompt_version: str,
+        kind: OutputKind = OutputKind.SUMMARY,
+        language: str = "fa",
+        tokens_in: int = 0,
+        tokens_out: int = 0,
+    ) -> Output:
+        output = Output(
+            item_id=item_id,
+            kind=kind,
+            language=language,
+            title_text=title_text,
+            body_text=body_text,
+            model=model,
+            prompt_version=prompt_version,
+            tokens_in=tokens_in,
+            tokens_out=tokens_out,
+        )
+        self.session.add(output)
+        self.session.flush()
+        return output
+
+    def get_summary_for_item(
+        self,
+        item_id: int,
+        *,
+        language: str = "fa",
+        kind: OutputKind = OutputKind.SUMMARY,
+    ) -> Output | None:
+        """Return the item's summary output (MVP output language is Persian)."""
+        stmt = select(Output).where(
+            Output.item_id == item_id,
+            Output.kind == kind,
+            Output.language == language,
+        )
+        return self.session.scalars(stmt).first()
+
+    def get_by_id(self, output_id: int) -> Output | None:
+        return self.session.get(Output, output_id)
+
+
+class PublicationRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def get(self, output_id: int, channel: str) -> Publication | None:
+        stmt = select(Publication).where(
+            Publication.output_id == output_id, Publication.channel == channel
+        )
+        return self.session.scalars(stmt).first()
+
+    def get_by_id(self, publication_id: int) -> Publication | None:
+        return self.session.get(Publication, publication_id)
+
+    def create_placeholder(
+        self, *, output_id: int, channel: str, approved_by: str | None
+    ) -> Publication:
+        """Create the one publication row for (output, channel) at approval time.
+
+        The unique (output_id, channel) constraint guarantees a second approval
+        or retry cannot create another publication for the same channel.
+        """
+        existing = self.get(output_id, channel)
+        if existing is not None:
+            return existing
+        publication = Publication(output_id=output_id, channel=channel, approved_by=approved_by)
+        self.session.add(publication)
+        self.session.flush()
+        return publication
+
+    def mark_sent(
+        self, publication: Publication, *, message_id: str, sent_at: datetime
+    ) -> Publication:
+        publication.message_id = message_id
+        publication.sent_at = sent_at
+        self.session.flush()
+        return publication
+
+
+@dataclass(frozen=True, slots=True)
+class Repositories:
+    """Bundle of repositories sharing one session/transaction."""
+
+    sources: SourceRepository
+    items: ItemRepository
+    outputs: OutputRepository
+    publications: PublicationRepository
+
+    @classmethod
+    def for_session(cls, session: Session) -> Repositories:
+        return cls(
+            sources=SourceRepository(session),
+            items=ItemRepository(session),
+            outputs=OutputRepository(session),
+            publications=PublicationRepository(session),
+        )

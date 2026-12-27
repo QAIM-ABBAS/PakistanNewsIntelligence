@@ -1,0 +1,187 @@
+"""Unit tests for `config/sources.yaml` and the source config loader."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from app.sources.config import SourceConfig, enabled_sources, load_sources_config
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCES_YAML = ROOT / "config" / "sources.yaml"
+
+# Final MVP source list approved by the owner on 2026-12-27.
+EXPECTED_SOURCES = {
+    "mehr-fa": {
+        "url": "https://www.mehrnews.com/rss",
+        "language": "fa",
+        "fetch_pages": True,
+    },
+    "tasnim-fa": {
+        "url": "https://www.tasnimnews.ir/fa/rss/feed/0/0/8/1/TopStories",
+        "language": "fa",
+        "fetch_pages": True,
+    },
+    "irib-news-fa": {
+        "url": "https://www.irib-news.ir/fa/rss/allnews",
+        "language": "fa",
+        "fetch_pages": True,
+    },
+    "khabaronline-fa": {
+        "url": "https://www.khabaronline.ir/feeds/",
+        "language": "fa",
+        "fetch_pages": True,
+    },
+    "dawn-en": {
+        "url": "https://www.dawn.com/feeds/home",
+        "language": "en",
+        "fetch_pages": False,  # feed text only
+    },
+    "irna-fa": {
+        "url": "https://www.irna.ir/rss",
+        "language": "fa",
+        "fetch_pages": False,  # feed-only
+    },
+    "isna-fa": {
+        "url": "https://www.isna.ir/rss",
+        "language": "fa",
+        "fetch_pages": False,  # feed-only
+    },
+}
+EXCLUDED_HOSTS = ("bbc.", "aljazeera", "news.google", "khabarfarsi", "farsnews")
+
+
+def test_repo_sources_yaml_matches_approved_mvp_list() -> None:
+    configs = load_sources_config(SOURCES_YAML)
+    assert [config.id for config in configs] == list(EXPECTED_SOURCES)
+    for config in configs:
+        expected = EXPECTED_SOURCES[config.id]
+        assert config.name
+        assert config.type == "rss"
+        assert config.url == expected["url"]
+        assert config.language == expected["language"]
+        assert config.enabled is True
+        assert config.fetch_pages is expected["fetch_pages"]
+        assert config.fetch_interval_seconds > 0
+        lowered = config.url.lower()
+        assert not any(host in lowered for host in EXCLUDED_HOSTS), config.url
+
+
+def test_repo_sources_yaml_has_all_enabled() -> None:
+    configs = load_sources_config(SOURCES_YAML)
+    assert [config.id for config in enabled_sources(configs)] == list(EXPECTED_SOURCES)
+
+
+def test_enabled_flag_switches_sources_off(tmp_path: Path) -> None:
+    path = tmp_path / "sources.yaml"
+    path.write_text(
+        """
+sources:
+  - id: on-source
+    name: Enabled Source
+    url: https://example.test/feed
+    language: en
+    enabled: true
+  - id: off-source
+    name: Disabled Source
+    url: https://example.test/off
+    language: fa
+    enabled: false
+""",
+        encoding="utf-8",
+    )
+    configs = load_sources_config(path)
+    assert [config.id for config in configs] == ["on-source", "off-source"]
+    assert [config.enabled for config in configs] == [True, False]
+    assert [config.id for config in enabled_sources(configs)] == ["on-source"]
+
+
+def test_minimal_source_uses_defaults(tmp_path: Path) -> None:
+    path = tmp_path / "sources.yaml"
+    path.write_text(
+        """
+sources:
+  - id: minimal
+    name: Minimal
+    url: https://example.test/rss
+    language: fa
+""",
+        encoding="utf-8",
+    )
+    (config,) = load_sources_config(path)
+    assert isinstance(config, SourceConfig)
+    assert config.type == "rss"
+    assert config.enabled is True
+    assert config.fetch_interval_seconds == 300
+    assert config.fetch_pages is True
+
+
+def _write(tmp_path: Path, text: str) -> Path:
+    path = tmp_path / "sources.yaml"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_duplicate_ids_rejected(tmp_path: Path) -> None:
+    path = _write(
+        tmp_path,
+        """
+sources:
+  - id: same
+    name: A
+    url: https://example.test/a
+    language: fa
+  - id: same
+    name: B
+    url: https://example.test/b
+    language: fa
+""",
+    )
+    with pytest.raises(ValueError, match="duplicate source id"):
+        load_sources_config(path)
+
+
+@pytest.mark.parametrize(
+    ("text", "match"),
+    [
+        (
+            "sources:\n  - id: x\n    name: X\n    url: ftp://example.test/a\n    language: fa\n",
+            "absolute http",
+        ),
+        (
+            "sources:\n  - id: x\n    name: X\n    url: https://example.test/a\n    language: ur\n",
+            "language",
+        ),
+        (
+            "sources:\n  - id: Bad_ID\n    name: X\n    url: https://example.test/a\n"
+            "    language: fa\n",
+            "id",
+        ),
+        (
+            "sources:\n  - id: x\n    name: X\n    url: https://example.test/a\n"
+            "    language: fa\n    unknown_field: 1\n",
+            "unknown_field",
+        ),
+        ("sources: []\n", "sources"),
+        ("other: 1\n", "sources"),
+    ],
+)
+def test_invalid_sources_rejected(tmp_path: Path, text: str, match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        load_sources_config(_write(tmp_path, text))
+
+
+def test_invalid_yaml_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="invalid YAML"):
+        load_sources_config(_write(tmp_path, "sources: [unclosed"))
+
+
+def test_empty_file_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="file is empty"):
+        load_sources_config(_write(tmp_path, "\n"))
+
+
+def test_missing_file_raises(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        load_sources_config(tmp_path / "missing.yaml")

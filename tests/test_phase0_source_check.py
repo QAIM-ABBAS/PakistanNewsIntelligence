@@ -18,7 +18,9 @@ class TextHelpersTest(unittest.TestCase):
         self.assertEqual(p0.html_to_text(None), "")
 
     def test_parse_datetime_utc_handles_rfc822_iso_and_garbage(self):
-        self.assertEqual(p0.parse_datetime_utc("Sat, 26 Dec 2026 17:00:00 GMT"), "2026-12-26T17:00:00Z")
+        self.assertEqual(
+            p0.parse_datetime_utc("Sat, 26 Dec 2026 17:00:00 GMT"), "2026-12-26T17:00:00Z"
+        )
         self.assertEqual(p0.parse_datetime_utc("2026-12-26T20:30:00+03:30"), "2026-12-26T17:00:00Z")
         self.assertIsNone(p0.parse_datetime_utc("not a date"))
         self.assertIsNone(p0.parse_datetime_utc(""))
@@ -81,7 +83,8 @@ class FeedParsingTest(unittest.TestCase):
     def test_media_content_does_not_overwrite_encoded_content(self):
         xml = RSS_SAMPLE.replace(
             "</item>",
-            '<media:content xmlns:media="http://search.yahoo.com/mrss/" url="https://img.example/1.jpg" medium="image"/>'
+            '<media:content xmlns:media="http://search.yahoo.com/mrss/" '
+            'url="https://img.example/1.jpg" medium="image"/>'
             "</item>",
             1,
         )
@@ -118,7 +121,8 @@ class FeedParsingTest(unittest.TestCase):
 class RobotsTest(unittest.TestCase):
     def test_parse_robots_groups_multiple_agents_and_rules(self):
         groups = p0.parse_robots(
-            "User-agent: a\nUser-agent: b\nDisallow: /private\n\nUser-agent: *\nDisallow: /admin\nAllow: /admin/public\nCrawl-delay: 5\n"
+            "User-agent: a\nUser-agent: b\nDisallow: /private\n\n"
+            "User-agent: *\nDisallow: /admin\nAllow: /admin/public\nCrawl-delay: 5\n"
         )
         self.assertEqual(len(groups), 2)
         self.assertEqual(groups[0]["agents"], ["a", "b"])
@@ -127,7 +131,13 @@ class RobotsTest(unittest.TestCase):
         self.assertEqual(groups[1]["crawl_delay"], "5")
 
     def test_robots_longest_match_and_wildcards(self):
-        rules = [(False, "/"), (True, "/$"), (True, "/rss/top"), (False, "/*/search"), (False, "/x$")]
+        rules = [
+            (False, "/"),
+            (True, "/$"),
+            (True, "/rss/top"),
+            (False, "/*/search"),
+            (False, "/x$"),
+        ]
         self.assertTrue(p0.robots_allows(rules, "/"))
         self.assertTrue(p0.robots_allows(rules, "/rss/top"))
         self.assertFalse(p0.robots_allows(rules, "/rss/other"))
@@ -143,7 +153,9 @@ class RobotsTest(unittest.TestCase):
 class PageMarkersTest(unittest.TestCase):
     def test_full_article_detected(self):
         para = "<p>" + ("word " * 200) + "</p>"
-        a = p0.analyse_html(f"<html><body><article>{para}<p>Second paragraph.</p></article></body></html>")
+        a = p0.analyse_html(
+            f"<html><body><article>{para}<p>Second paragraph.</p></article></body></html>"
+        )
         self.assertEqual(a["p_count"], 2)
         self.assertGreaterEqual(a["p_text_len"], 800)
         self.assertEqual(a["markers"], [])
@@ -157,11 +169,16 @@ class PageMarkersTest(unittest.TestCase):
         self.assertLess(a["p_text_len"], 800)
 
     def test_paywall_marker_detected(self):
-        a = p0.analyse_html("<html><body><p>Subscribe to continue reading this article.</p></body></html>")
+        a = p0.analyse_html(
+            "<html><body><p>Subscribe to continue reading this article.</p></body></html>"
+        )
         self.assertIn("paywall", a["markers"])
 
     def test_marker_inside_script_is_ignored(self):
-        a = p0.analyse_html("<html><head><script>var x = 'subscribe to continue';</script></head><body><p>Hello.</p></body></html>")
+        a = p0.analyse_html(
+            "<html><head><script>var x = 'subscribe to continue';</script></head>"
+            "<body><p>Hello.</p></body></html>"
+        )
         self.assertEqual(a["markers"], [])
 
 

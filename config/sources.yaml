@@ -1,0 +1,98 @@
+# Sources for the Pakistan News Agent.
+#
+# The MVP list below was approved by the owner on 2026-12-27 (see
+# docs/phase-0-source-check.md). Change `enabled` to switch a source off without
+# deleting it. Adding an RSS source is a YAML edit only.
+#
+# Fields:
+#   id                      lowercase slug; unique; used as sources.id in the database
+#   name                    display name shown in outputs
+#   type                    adapter type; only "rss" exists at the moment
+#   url                     feed URL (as checked in Phase 0)
+#   language                source language: fa or en
+#   enabled                 true = fetch this source, false = keep configured but off
+#   fetch_interval_seconds  seconds between fetches
+#   fetch_pages             false = feed-only (never fetch article pages)
+#
+# Approved MVP list:
+#   Full:      Mehr (fa), Tasnim (fa), IRIB News (fa), Khabar Online (fa),
+#              Dawn (en, feed text only)
+#   Feed-only: IRNA, ISNA (no page scraping; never invent missing text)
+
+sources:
+  - id: mehr-fa
+    name: Mehr News
+    type: rss
+    url: https://www.mehrnews.com/rss
+    language: fa
+    enabled: true
+    fetch_interval_seconds: 300
+    fetch_pages: true
+
+  - id: tasnim-fa
+    name: Tasnim News
+    type: rss
+    # Use the .ir mirror; tasnimnews.com was unreachable in Phase 0.
+    url: https://www.tasnimnews.ir/fa/rss/feed/0/0/8/1/TopStories
+    language: fa
+    enabled: true
+    fetch_interval_seconds: 300
+    fetch_pages: true
+
+  - id: irib-news-fa
+    name: IRIB News
+    type: rss
+    # Item links contain raw Persian characters; percent-encode before page fetch (Phase 3).
+    url: https://www.irib-news.ir/fa/rss/allnews
+    language: fa
+    enabled: true
+    fetch_interval_seconds: 300
+    fetch_pages: true
+
+  - id: khabaronline-fa
+    name: Khabar Online
+    type: rss
+    # Build item URLs from <guid>; <link> is an unreliable /tiny/ redirector (Phase 2).
+    url: https://www.khabaronline.ir/feeds/
+    language: fa
+    enabled: true
+    fetch_interval_seconds: 300
+    fetch_pages: true
+
+  - id: dawn-en
+    name: Dawn
+    type: rss
+    # Feed text only: the feed carries the full article text; dawn.com pages returned 403.
+    url: https://www.dawn.com/feeds/home
+    language: en
+    enabled: true
+    fetch_interval_seconds: 600
+    fetch_pages: false
+
+  - id: irna-fa
+    name: IRNA
+    type: rss
+    # Feed-only: article pages sit behind a JS interstitial; RSS summaries only.
+    url: https://www.irna.ir/rss
+    language: fa
+    enabled: true
+    fetch_interval_seconds: 300
+    fetch_pages: false
+
+  - id: isna-fa
+    name: ISNA
+    type: rss
+    # Feed-only: article pages sit behind a JS interstitial; RSS summaries only.
+    url: https://www.isna.ir/rss
+    language: fa
+    enabled: true
+    fetch_interval_seconds: 300
+    fetch_pages: false
+
+# Excluded for now (final MVP decision, 2026-12-27). Kept here only as a comment;
+# do not enable without the owner's approval:
+#   BBC (en/fa/ur)        - robots.txt/terms ban scraping, AI use and summaries
+#   Al Jazeera English    - terms ban bots/scrapers and automated analysis; no Persian site
+#   Google News (fa/en)   - robots.txt disallows /rss/*; links are JS wrappers
+#   Khabarfarsi (fa)      - aggregator copies, no dates, third-party copyright
+#   Fars News (fa/en)     - no working feed in Phase 0
