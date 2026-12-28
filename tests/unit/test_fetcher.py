@@ -56,9 +56,11 @@ def test_fetcher_loop_collects_sources_on_their_own_intervals(
         adapter_factory: object,
         *,
         now: datetime | None = None,
+        max_age_hours: float | None = None,
         logger: logging.Logger | None = None,
     ) -> list[SourceCollectionOutcome]:
         assert now is not None
+        assert max_age_hours == 12.0
         calls.append((now, [config.id for config in due_configs]))
         return [
             SourceCollectionOutcome(source_id=config.id, fetched=1, inserted=1)
@@ -97,9 +99,11 @@ def test_fetcher_loop_survives_database_errors(
         adapter_factory: object,
         *,
         now: datetime | None = None,
+        max_age_hours: float | None = None,
         logger: logging.Logger | None = None,
     ) -> list[SourceCollectionOutcome]:
         assert now is not None
+        assert max_age_hours is not None
         calls.append(now)
         if len(calls) == 1:
             raise SQLAlchemyError("database unavailable")

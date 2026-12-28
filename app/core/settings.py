@@ -14,6 +14,7 @@ from app.core.publishing import PublishingMode
 
 VALID_LOG_LEVELS = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 DEFAULT_DATABASE_URL = "postgresql+psycopg://news:news@localhost:5432/pakistan_news"
+DEFAULT_COLLECTION_MAX_AGE_HOURS = 12.0
 DEFAULT_TELEGRAM_API_BASE_URL = "https://api.telegram.org"
 DEFAULT_VOYAGE_BASE_URL = "https://api.voyageai.com/v1"
 DEFAULT_VOYAGE_EMBEDDING_MODEL = "voyage-3.5-lite"
@@ -38,6 +39,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # Path to the sources YAML file, relative to the working directory unless absolute.
     sources_config_path: Path = Path("config/sources.yaml")
+    # Skip fetched items whose published_at (or fetched_at when undated) is older than this.
+    collection_max_age_hours: float = Field(default=DEFAULT_COLLECTION_MAX_AGE_HOURS, gt=0)
     # Feed text shorter than this (characters) triggers a page fetch (Phase 3).
     extract_min_chars: int = Field(default=500, gt=0)
     extract_timeout_seconds: float = Field(default=20.0, gt=0)

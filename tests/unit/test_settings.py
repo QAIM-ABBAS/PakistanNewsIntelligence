@@ -20,6 +20,7 @@ def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "DATABASE_URL",
         "LOG_LEVEL",
         "SOURCES_CONFIG_PATH",
+        "COLLECTION_MAX_AGE_HOURS",
         "EXTRACT_MIN_CHARS",
         "EXTRACT_TIMEOUT_SECONDS",
         "EXTRACT_SITE_DELAY_SECONDS",
@@ -57,6 +58,7 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.database_url.startswith("postgresql+psycopg://")
     assert settings.log_level == "INFO"
     assert settings.sources_config_path == Path("config/sources.yaml")
+    assert settings.collection_max_age_hours == 12.0
     assert settings.extract_min_chars == 500
     assert settings.extract_timeout_seconds == 20.0
     assert settings.extract_site_delay_seconds == 2.0
@@ -90,6 +92,7 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@db:5432/other")
     monkeypatch.setenv("LOG_LEVEL", "debug")
     monkeypatch.setenv("SOURCES_CONFIG_PATH", "custom/sources.yaml")
+    monkeypatch.setenv("COLLECTION_MAX_AGE_HOURS", "24")
     monkeypatch.setenv("EXTRACT_MIN_CHARS", "800")
     monkeypatch.setenv("EXTRACT_TIMEOUT_SECONDS", "12.5")
     monkeypatch.setenv("EXTRACT_SITE_DELAY_SECONDS", "0")
@@ -120,6 +123,7 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.database_url == "postgresql+psycopg://u:p@db:5432/other"
     assert settings.log_level == "DEBUG"
     assert settings.sources_config_path == Path("custom/sources.yaml")
+    assert settings.collection_max_age_hours == 24.0
     assert settings.extract_min_chars == 800
     assert settings.extract_timeout_seconds == 12.5
     assert settings.extract_site_delay_seconds == 0.0
@@ -174,6 +178,8 @@ def test_publishing_mode_is_case_insensitive(monkeypatch: pytest.MonkeyPatch) ->
 @pytest.mark.parametrize(
     "name,value",
     [
+        ("COLLECTION_MAX_AGE_HOURS", "0"),
+        ("COLLECTION_MAX_AGE_HOURS", "-1"),
         ("EXTRACT_MIN_CHARS", "0"),
         ("EXTRACT_TIMEOUT_SECONDS", "0"),
         ("EXTRACT_SITE_DELAY_SECONDS", "-1"),
@@ -237,6 +243,7 @@ def test_env_example_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.database_url.startswith("postgresql+psycopg://")
     assert settings.log_level == "INFO"
     assert settings.sources_config_path == Path("config/sources.yaml")
+    assert settings.collection_max_age_hours == 12.0
     assert settings.filters_config_path == Path("config/filters.yaml")
     assert settings.embed_provider is EmbedProvider.VOYAGE
     assert settings.voyage_api_key is None

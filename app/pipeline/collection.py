@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -24,6 +24,7 @@ from app.sources.config import SourceConfig, enabled_sources
 from app.sources.urls import InvalidURL, normalize_url
 
 AdapterFactory = Callable[[SourceConfig], SourceAdapter]
+DEFAULT_MAX_AGE_HOURS = 12.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,9 +126,12 @@ def collect_source(
     adapter: SourceAdapter,
     *,
     now: datetime | None = None,
+    max_age_hours: float = DEFAULT_MAX_AGE_HOURS,
     logger: logging.Logger | None = None,
 ) -> SourceCollectionOutcome:
     """Fetch one source and store its new items; failures are recorded, not raised."""
+    if max_age_hours <= 0:
+        raise ValueError("max_age_hours must be > 0")
     log = logger or get_logger(__name__)
     effective_now = now or utcnow()
     sync_source(session_factory, config)
@@ -142,7 +146,13 @@ def collect_source(
     fetched = len(raw_items)
     prepared: list[_PreparedItem] = []
     skipped = 0
+    fetched_at_utc = _to_utc(effective_now) or utcnow()
+    cutoff = fetched_at_utc - timedelta(hours=max_age_hours)
     for raw in raw_items:
+        reference_time = _to_utc(raw.published_at) or fetched_at_utc
+        if reference_time < cutoff:
+            skipped += 1
+            continue
         item, skip_reason = _prepare_item(raw, config)
         if item is None:
             skipped += 1
@@ -204,6 +214,7 @@ def collect_sources(
     adapter_factory: AdapterFactory,
     *,
     now: datetime | None = None,
+    max_age_hours: float = DEFAULT_MAX_AGE_HOURS,
     logger: logging.Logger | None = None,
 ) -> list[SourceCollectionOutcome]:
     """Collect every enabled source, isolating failures per source."""
@@ -219,6 +230,7 @@ def collect_sources(
                 config,
                 adapter,
                 now=effective_now,
+                max_age_hours=max_age_hours,
                 logger=log,
             )
         except Exception as exc:

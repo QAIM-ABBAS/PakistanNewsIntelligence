@@ -3,6 +3,7 @@ name: pakistan-news-agent
 x-app-environment: &app-environment
   DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-news}:${POSTGRES_PASSWORD:-news}@db:5432/${POSTGRES_DB:-pakistan_news}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  COLLECTION_MAX_AGE_HOURS: ${COLLECTION_MAX_AGE_HOURS:-12}
   FILTERS_CONFIG_PATH: ${FILTERS_CONFIG_PATH:-config/filters.yaml}
   EMBED_PROVIDER: ${EMBED_PROVIDER:-voyage}
   VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}

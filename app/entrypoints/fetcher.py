@@ -16,7 +16,12 @@ from app.core.settings import Settings
 from app.db.cache import GoogleNewsLinkCache
 from app.db.models import utcnow
 from app.db.session import make_engine, make_session_factory, wait_for_database
-from app.pipeline.collection import AdapterFactory, collect_sources, sync_sources
+from app.pipeline.collection import (
+    DEFAULT_MAX_AGE_HOURS,
+    AdapterFactory,
+    collect_sources,
+    sync_sources,
+)
 from app.sources.config import SourceConfig, enabled_sources, load_sources_config
 from app.sources.google_news import GoogleNewsAdapter
 from app.sources.rss import RSSAdapter, make_http_client
@@ -47,6 +52,7 @@ def run_fetcher_loop(
     sleep: Callable[[float], None] = time.sleep,
     logger: logging.Logger | None = None,
     max_cycles: int | None = None,
+    max_age_hours: float = DEFAULT_MAX_AGE_HOURS,
 ) -> None:
     """Collect each due source and wait `fetch_interval_seconds` before its next turn.
 
@@ -67,7 +73,12 @@ def run_fetcher_loop(
         if due:
             try:
                 outcomes = collect_sources(
-                    session_factory, due, adapter_factory, now=now, logger=log
+                    session_factory,
+                    due,
+                    adapter_factory,
+                    now=now,
+                    max_age_hours=max_age_hours,
+                    logger=log,
                 )
             except SQLAlchemyError as exc:
                 log.warning("collection cycle failed (database unavailable?): %s", exc)
@@ -109,7 +120,13 @@ def main() -> None:
         with make_http_client() as client:
             factory = make_adapter_factory(client, session_factory)
             log.info("fetcher started")
-            run_fetcher_loop(session_factory, configs, factory, logger=log)
+            run_fetcher_loop(
+                session_factory,
+                configs,
+                factory,
+                logger=log,
+                max_age_hours=settings.collection_max_age_hours,
+            )
     except KeyboardInterrupt:
         log.info("fetcher stopped")
     finally:

@@ -30,7 +30,7 @@ GOOD_RSS = """<?xml version="1.0" encoding="UTF-8"?>
       <guid>https://good.test/guid/1</guid>
       <description>&lt;p&gt;خلاصه کوتاه&lt;/p&gt;</description>
       <content:encoded><![CDATA[<p>متن کامل خبر اول</p>]]></content:encoded>
-      <pubDate>Sat, 26 Dec 2026 10:00:00 +0330</pubDate>
+      <pubDate>Sun, 27 Dec 2026 08:00:00 +0330</pubDate>
     </item>
     <item>
       <title>Headline only</title>
@@ -121,7 +121,7 @@ def test_collect_sources_saves_items_and_isolates_broken_source(
         assert first.body_origin == BodyOrigin.FEED
         assert first.language == "fa"
         assert first.status == ItemStatus.NEW
-        assert first.published_at == datetime(2026, 12, 26, 6, 30, tzinfo=UTC)
+        assert first.published_at == datetime(2026, 12, 27, 4, 30, tzinfo=UTC)
         assert first.fetched_at == NOW
         assert first.attempts == 0
         assert first.last_error is None
@@ -155,6 +155,63 @@ def test_collect_sources_saves_items_and_isolates_broken_source(
         assert first.fetched_at == NOW
         good_source = Repositories.for_session(session).sources.get("good-fa")
         assert good_source is not None and good_source.last_success_at == later
+
+
+def test_collect_skips_items_older_than_max_age_and_honours_override(
+    session_factory: sessionmaker[Session],
+) -> None:
+    config = SourceConfig(
+        id="age-test",
+        name="Age Test",
+        type="rss",
+        url="https://age.test/rss",
+        language="en",
+        enabled=True,
+    )
+    raw_items = [
+        RawItem(
+            url="https://age.test/old",
+            title="Too old",
+            published_at=NOW - timedelta(hours=12, seconds=1),
+        ),
+        RawItem(
+            url="https://age.test/boundary",
+            title="Exactly twelve hours",
+            published_at=NOW - timedelta(hours=12),
+        ),
+        RawItem(
+            url="https://age.test/fresh",
+            title="Fresh",
+            published_at=NOW - timedelta(hours=1),
+        ),
+        RawItem(url="https://age.test/undated", title="Undated"),
+    ]
+    outcome = collect_source(session_factory, config, FakeSource(config, raw_items), now=NOW)
+    assert outcome.error is None
+    assert (outcome.fetched, outcome.inserted, outcome.skipped) == (4, 3, 1)
+    with session_factory() as session:
+        urls = list(session.scalars(select(Item.canonical_url).order_by(Item.id)))
+        assert urls == [
+            "https://age.test/boundary",
+            "https://age.test/fresh",
+            "https://age.test/undated",
+        ]
+
+    override_config = config.model_copy(update={"id": "age-override"})
+    override_item = RawItem(
+        url="https://age.test/old-but-allowed",
+        title="Allowed with a longer max age",
+        published_at=NOW - timedelta(hours=12, minutes=30),
+    )
+    override = collect_source(
+        session_factory,
+        override_config,
+        FakeSource(override_config, [override_item]),
+        now=NOW,
+        max_age_hours=13,
+    )
+    assert override.error is None
+    assert (override.fetched, override.inserted, override.skipped) == (1, 1, 0)
 
 
 def test_collect_uses_guid_url_for_khabar_online(
@@ -236,7 +293,13 @@ def test_collect_skips_invalid_items_and_existing_duplicates(
             url="https://example.test/news/3",
             title="Headline only",
             text=None,
-            published_at=datetime(2026, 12, 26, 12, 0),
+            published_at=datetime(2026, 12, 27, 8, 0),
+        ),
+        RawItem(
+            url="https://example.test/news/old",
+            title="Old news",
+            text="Old body",
+            published_at=datetime(2026, 12, 26, 20, 59),
         ),
         RawItem(url="https://example.test/news/2/?utm_medium=y", title="Batch duplicate"),
         RawItem(url="ftp://bad.test/news/4", title="Bad URL"),
@@ -245,10 +308,10 @@ def test_collect_skips_invalid_items_and_existing_duplicates(
     source = FakeSource(config_b, raw_items)
     outcome = collect_source(session_factory, config_b, source, now=NOW)
     assert outcome.error is None
-    assert outcome.fetched == 6
+    assert outcome.fetched == 7
     assert outcome.inserted == 2
     assert outcome.duplicates == 2
-    assert outcome.skipped == 2
+    assert outcome.skipped == 3
     assert source.fetch_calls == 1
 
     with session_factory() as session:
@@ -272,7 +335,7 @@ def test_collect_skips_invalid_items_and_existing_duplicates(
         assert headline.canonical_url == "https://example.test/news/3"
         assert headline.body is None
         assert headline.body_origin == BodyOrigin.NONE
-        assert headline.published_at == datetime(2026, 12, 26, 12, 0, tzinfo=UTC)
+        assert headline.published_at == datetime(2026, 12, 27, 8, 0, tzinfo=UTC)
 
         source_b = Repositories.for_session(session).sources.get("source-b")
         assert source_b is not None

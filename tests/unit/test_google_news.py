@@ -100,8 +100,8 @@ def test_adapter_decodes_wrapper_links_with_saved_fixtures() -> None:
     ]
     # RSS description is just linked headline/source markup, never article text.
     assert all(item.text is None for item in items)
-    assert items[0].published_at == datetime(2026, 12, 26, 10, 0, tzinfo=UTC)
-    assert items[1].published_at == datetime(2026, 12, 26, 9, 30, tzinfo=UTC)
+    assert items[0].published_at == datetime(2026, 12, 27, 8, 30, tzinfo=UTC)
+    assert items[1].published_at == datetime(2026, 12, 27, 8, 0, tzinfo=UTC)
 
     # One feed request, then two requests per wrapper (page + batchexecute).
     assert [(r.method, r.url.path) for r in requests] == [
