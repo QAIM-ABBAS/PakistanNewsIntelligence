@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable, Sequence
+from contextlib import ExitStack
 from datetime import datetime
 
 from sqlalchemy import Engine
@@ -12,7 +13,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.ai.base import AIProvider
+from app.ai.composite import CompositeAIProvider
 from app.ai.nvidia import NvidiaProvider
+from app.ai.voyage import VoyageEmbeddingProvider
+from app.core.embedding import EmbedProvider
 from app.core.filters import load_filters_config
 from app.core.logging import configure_logging, get_logger
 from app.core.settings import Settings
@@ -98,26 +102,57 @@ def main() -> None:
     log = get_logger("app.entrypoints.processor")
     filters = load_filters_config(settings.filters_config_path)
     if not settings.nvidia_api_key:
-        raise SystemExit(
-            "NVIDIA_API_KEY is required for scoring, writing and embeddings; set it in .env"
-        )
+        raise SystemExit("NVIDIA_API_KEY is required for scoring and writing; set it in .env")
+    if settings.embed_provider is EmbedProvider.VOYAGE and not settings.voyage_api_key:
+        raise SystemExit("VOYAGE_API_KEY is required when EMBED_PROVIDER=voyage; set it in .env")
     engine = make_engine(settings.database_url)
     try:
         wait_for_database(engine, log)
         _report_stuck_sending(log, settings, engine)
         session_factory = make_session_factory(engine)
-        with (
-            make_page_client(settings.extract_timeout_seconds) as client,
-            NvidiaProvider(
-                api_key=settings.nvidia_api_key,
-                scoring_model=settings.nvidia_scoring_model,
-                writing_model=settings.nvidia_writing_model,
-                embedding_model=settings.nvidia_embedding_model,
-                base_url=settings.nvidia_base_url,
-                timeout=settings.nvidia_timeout_seconds,
-                max_tokens=settings.nvidia_max_tokens,
-            ) as provider,
-        ):
+        with ExitStack() as stack:
+            client = stack.enter_context(make_page_client(settings.extract_timeout_seconds))
+            nvidia_provider = stack.enter_context(
+                NvidiaProvider(
+                    api_key=settings.nvidia_api_key,
+                    scoring_model=settings.nvidia_scoring_model,
+                    writing_model=settings.nvidia_writing_model,
+                    embedding_model=settings.nvidia_embedding_model,
+                    base_url=settings.nvidia_base_url,
+                    timeout=settings.nvidia_timeout_seconds,
+                    max_tokens=settings.nvidia_max_tokens,
+                )
+            )
+            if settings.embed_provider is EmbedProvider.VOYAGE:
+                voyage_key = settings.voyage_api_key
+                if not voyage_key:
+                    raise SystemExit(
+                        "VOYAGE_API_KEY is required when EMBED_PROVIDER=voyage; set it in .env"
+                    )
+                embedder = stack.enter_context(
+                    VoyageEmbeddingProvider(
+                        api_key=voyage_key,
+                        model=settings.voyage_embedding_model,
+                        fallback_model=settings.voyage_embedding_model_fallback,
+                        base_url=settings.voyage_base_url,
+                        timeout=settings.voyage_timeout_seconds,
+                    )
+                )
+                provider: AIProvider = CompositeAIProvider(chat=nvidia_provider, embedder=embedder)
+            else:
+                provider = nvidia_provider
+            dimension = provider.embedding_dimension
+            log.info(
+                "embedding provider: provider=%s model=%s tag=%s vector_dimension=%s",
+                settings.embed_provider.value,
+                (
+                    settings.voyage_embedding_model
+                    if settings.embed_provider is EmbedProvider.VOYAGE
+                    else settings.nvidia_embedding_model
+                ),
+                provider.embedding_tag,
+                dimension if dimension is not None else "unknown",
+            )
             extractor = WebPageExtractor(
                 client,
                 timeout=settings.extract_timeout_seconds,

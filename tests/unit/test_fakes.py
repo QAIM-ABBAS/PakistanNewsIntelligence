@@ -119,6 +119,8 @@ def test_fake_ai_provider_scoring_and_embeddings() -> None:
     assert score.category == Category.POLITICS
     assert len(provider.score_calls) == 2
 
+    assert provider.embedding_tag == "fake:fake-model"
+    assert provider.embedding_dimension == 64
     vectors = provider.embed_texts(["same", "same", "different"])
     assert len(vectors) == 3
     assert len(vectors[0]) == 64

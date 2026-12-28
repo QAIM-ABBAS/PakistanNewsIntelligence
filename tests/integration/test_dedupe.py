@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import pytest
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.ai.fake import FakeAIProvider
@@ -13,6 +14,8 @@ from app.pipeline.dedupe import DedupeStage, embedding_text
 from app.pipeline.runner import run_stage_once
 from tests.integration.helpers import NOW, fetch_item, seed_item, seed_source
 from tests.phase4_support import DIMENSION, concept_embedding, load_labelled_set
+
+FAKE_TAG = "fake:fake-model"
 
 
 def _pair(key: str) -> dict:
@@ -88,6 +91,7 @@ def test_title_threshold_comes_from_settings(session_factory: sessionmaker[Sessi
         status=ItemStatus.DEDUPED,
         fetched_at=NOW,
         embedding=[1.0, 0.0],
+        embedding_tag=FAKE_TAG,
     )
     second = seed_item(
         session_factory,
@@ -96,13 +100,16 @@ def test_title_threshold_comes_from_settings(session_factory: sessionmaker[Sessi
         status=ItemStatus.EXTRACTED,
         fetched_at=NOW,
         embedding=[0.0, 1.0],
+        embedding_tag=FAKE_TAG,
     )
 
     strict = DedupeSettings(title_similarity_threshold=0.99)
-    outcome = run_stage_once(session_factory, DedupeStage(strict), ai=None, now=NOW)
+    ai = FakeAIProvider()
+    outcome = run_stage_once(session_factory, DedupeStage(strict), ai=ai, now=NOW)
     assert outcome is not None
     assert outcome.status == ItemStatus.DEDUPED
     assert fetch_item(session_factory, second.id).duplicate_of is None
+    assert ai.embed_calls == []
 
 
 def test_cross_language_embedding_match_marks_duplicate(
@@ -120,6 +127,7 @@ def test_cross_language_embedding_match_marks_duplicate(
         status=ItemStatus.DEDUPED,
         fetched_at=NOW,
         embedding=concept_embedding(f"{first['title']}\n{first['body']}"),
+        embedding_tag=FAKE_TAG,
     )
     duplicate = seed_item(
         session_factory,
@@ -139,7 +147,89 @@ def test_cross_language_embedding_match_marks_duplicate(
     stored = fetch_item(session_factory, duplicate.id)
     assert stored.duplicate_of == original.id
     assert stored.embedding == concept_embedding(f"{second['title']}\n{second['body']}")
+    assert stored.embedding_tag == FAKE_TAG
     assert ai.embed_calls == [[f"{second['title']}\n{second['body']}"]]
+
+
+@pytest.mark.parametrize("old_tag", [None, "nvidia:nvidia/nemotron-3.5-embed-1b"])
+def test_old_provider_cache_is_reembedded_in_one_batch_with_current_item(
+    session_factory: sessionmaker[Session], old_tag: str | None
+) -> None:
+    seed_source(session_factory)
+    pair = _pair("dup-embed-fa-en-1")
+    first, second = pair["first"], pair["second"]
+    original = seed_item(
+        session_factory,
+        url=first["url"],
+        title=first["title"],
+        body=first["body"],
+        language=first["language"],
+        status=ItemStatus.DEDUPED,
+        fetched_at=NOW,
+        embedding=[0.1, 0.2, 0.3],
+        embedding_tag=old_tag,
+    )
+    duplicate = seed_item(
+        session_factory,
+        url=second["url"],
+        title=second["title"],
+        body=second["body"],
+        language=second["language"],
+        status=ItemStatus.EXTRACTED,
+        fetched_at=NOW,
+    )
+    ai = FakeAIProvider(embed_handler=concept_embedding)
+
+    outcome = run_stage_once(session_factory, DedupeStage(), ai=ai, now=NOW)
+    assert outcome is not None
+    assert outcome.status == ItemStatus.DUPLICATE
+    assert outcome.error is None
+    assert len(ai.embed_calls) == 1
+    assert set(ai.embed_calls[0]) == {
+        f"{first['title']}\n{first['body']}",
+        f"{second['title']}\n{second['body']}",
+    }
+    stored_original = fetch_item(session_factory, original.id)
+    stored_duplicate = fetch_item(session_factory, duplicate.id)
+    assert stored_original.embedding_tag == FAKE_TAG
+    assert stored_original.embedding == concept_embedding(f"{first['title']}\n{first['body']}")
+    assert stored_duplicate.embedding_tag == FAKE_TAG
+    assert stored_duplicate.duplicate_of == original.id
+
+
+def test_old_tag_vector_is_not_compared_when_provider_degrades(
+    session_factory: sessionmaker[Session], caplog
+) -> None:
+    seed_source(session_factory)
+    seed_item(
+        session_factory,
+        url="https://example.test/phase4/old-tag-candidate",
+        title="Old provider story",
+        status=ItemStatus.DEDUPED,
+        fetched_at=NOW,
+        embedding=[1.0, 0.0],
+        embedding_tag="nvidia:nvidia/nemotron-3.5-embed-1b",
+    )
+    item = seed_item(
+        session_factory,
+        url="https://example.test/phase4/old-tag-current",
+        title="Current provider story",
+        status=ItemStatus.EXTRACTED,
+        fetched_at=NOW,
+        embedding=[1.0, 0.0],
+        embedding_tag=FAKE_TAG,
+    )
+    ai = FakeAIProvider(embed_error=RuntimeError("voyage unavailable"))
+
+    with caplog.at_level("WARNING", logger="app.pipeline.dedupe"):
+        outcome = run_stage_once(session_factory, DedupeStage(), ai=ai, now=NOW)
+    assert outcome is not None
+    assert outcome.status == ItemStatus.DEDUPED
+    stored = fetch_item(session_factory, item.id)
+    assert stored.duplicate_of is None
+    assert stored.embedding == [1.0, 0.0]
+    assert stored.embedding_tag == FAKE_TAG
+    assert "dedupe_mode=degraded" in caplog.text
 
 
 def test_unrelated_item_becomes_deduped_and_keeps_embedding(
@@ -157,6 +247,7 @@ def test_unrelated_item_becomes_deduped_and_keeps_embedding(
         status=ItemStatus.DEDUPED,
         fetched_at=NOW,
         embedding=concept_embedding(f"{first['title']}\n{first['body']}"),
+        embedding_tag=FAKE_TAG,
     )
     item = seed_item(
         session_factory,
@@ -197,6 +288,7 @@ def test_embedding_is_stored_even_with_no_candidates(
     stored = fetch_item(session_factory, item.id)
     assert stored.embedding is not None
     assert len(stored.embedding) == 64
+    assert stored.embedding_tag == FAKE_TAG
     assert len(ai.embed_calls) == 1
 
 
@@ -263,6 +355,7 @@ def test_existing_duplicates_are_not_candidates(
         status=ItemStatus.DEDUPED,
         fetched_at=NOW,
         embedding=[1.0, 0.0],
+        embedding_tag=FAKE_TAG,
     )
     duplicate = seed_item(
         session_factory,
@@ -318,45 +411,35 @@ def test_missing_ai_provider_marks_failed_permanently(
     assert fetch_item(session_factory, item.id).status == ItemStatus.FAILED
 
 
-def test_embedding_provider_error_retries_then_succeeds(
-    session_factory: sessionmaker[Session],
+def test_embedding_provider_error_degrades_instead_of_failing(
+    session_factory: sessionmaker[Session], caplog
 ) -> None:
     seed_source(session_factory)
     item = seed_item(
         session_factory,
-        url="https://example.test/phase4/retry",
-        title="Retry story",
+        url="https://example.test/phase4/degraded",
+        title="Provider outage story",
         status=ItemStatus.EXTRACTED,
         fetched_at=NOW,
     )
     ai = FakeAIProvider(embed_error=RuntimeError("embedding endpoint down"))
 
-    first = run_stage_once(session_factory, DedupeStage(), ai=ai, now=NOW)
-    assert first is not None
-    assert first.status == ItemStatus.EXTRACTED
-    assert first.attempts == 1
-    assert first.error is not None and "embedding endpoint down" in first.error
+    with caplog.at_level("WARNING", logger="app.pipeline.dedupe"):
+        outcome = run_stage_once(session_factory, DedupeStage(), ai=ai, now=NOW)
+    assert outcome is not None
+    assert outcome.status == ItemStatus.DEDUPED
+    assert outcome.error is None
+    assert outcome.attempts == 0
     stored = fetch_item(session_factory, item.id)
-    assert stored.next_retry_at == NOW + timedelta(seconds=30)
-
-    assert (
-        run_stage_once(session_factory, DedupeStage(), ai=ai, now=NOW + timedelta(seconds=29))
-        is None
-    )
-
-    ai.embed_error = None
-    second = run_stage_once(session_factory, DedupeStage(), ai=ai, now=NOW + timedelta(seconds=30))
-    assert second is not None
-    assert second.status == ItemStatus.DEDUPED
-    assert second.error is None
-    stored = fetch_item(session_factory, item.id)
-    assert stored.attempts == 0
+    assert stored.status == ItemStatus.DEDUPED
+    assert stored.embedding is None
     assert stored.next_retry_at is None
-    assert stored.embedding is not None
+    assert "dedupe_mode=degraded" in caplog.text
+    assert "embedding endpoint down" in caplog.text
 
 
-def test_invalid_embedding_response_fails_after_three_attempts(
-    session_factory: sessionmaker[Session],
+def test_invalid_embedding_response_degrades_without_failing(
+    session_factory: sessionmaker[Session], caplog
 ) -> None:
     seed_source(session_factory)
     item = seed_item(
@@ -367,18 +450,17 @@ def test_invalid_embedding_response_fails_after_three_attempts(
         fetched_at=NOW,
     )
     ai = FakeAIProvider(embed_handler=lambda text: [])
-    first = run_stage_once(session_factory, DedupeStage(), ai=ai, now=NOW)
-    assert first is not None and first.status == ItemStatus.EXTRACTED
-    second = run_stage_once(session_factory, DedupeStage(), ai=ai, now=NOW + timedelta(seconds=30))
-    assert second is not None and second.attempts == 2
-    third = run_stage_once(session_factory, DedupeStage(), ai=ai, now=NOW + timedelta(seconds=90))
-    assert third is not None
-    assert third.status == ItemStatus.FAILED
-    assert third.attempts == 3
-    assert third.error is not None and "embedding" in third.error
+    with caplog.at_level("WARNING", logger="app.pipeline.dedupe"):
+        outcome = run_stage_once(session_factory, DedupeStage(), ai=ai, now=NOW)
+    assert outcome is not None
+    assert outcome.status == ItemStatus.DEDUPED
+    assert outcome.error is None
+    assert outcome.attempts == 0
     stored = fetch_item(session_factory, item.id)
-    assert stored.status == ItemStatus.FAILED
+    assert stored.status == ItemStatus.DEDUPED
     assert stored.embedding is None
+    assert stored.embedding_tag is None
+    assert "dedupe_mode=degraded" in caplog.text
 
 
 def test_embedding_dimension_mismatch_candidate_is_skipped(
@@ -392,6 +474,7 @@ def test_embedding_dimension_mismatch_candidate_is_skipped(
         status=ItemStatus.DEDUPED,
         fetched_at=NOW,
         embedding=[1.0, 0.0, 0.0],
+        embedding_tag=FAKE_TAG,
     )
     item = seed_item(
         session_factory,
@@ -412,7 +495,7 @@ def test_embedding_dimension_mismatch_candidate_is_skipped(
     assert len(stored.embedding or []) == DIMENSION
 
 
-def test_existing_item_embedding_is_reused_without_ai(
+def test_existing_tagged_embedding_is_reused_without_embedding_call(
     session_factory: sessionmaker[Session],
 ) -> None:
     seed_source(session_factory)
@@ -423,6 +506,7 @@ def test_existing_item_embedding_is_reused_without_ai(
         status=ItemStatus.DEDUPED,
         fetched_at=NOW,
         embedding=[1.0, 0.0, 0.0],
+        embedding_tag=FAKE_TAG,
     )
     item = seed_item(
         session_factory,
@@ -431,8 +515,11 @@ def test_existing_item_embedding_is_reused_without_ai(
         status=ItemStatus.EXTRACTED,
         fetched_at=NOW,
         embedding=[0.99, 0.01, 0.0],
+        embedding_tag=FAKE_TAG,
     )
-    outcome = run_stage_once(session_factory, DedupeStage(), ai=None, now=NOW)
+    ai = FakeAIProvider()
+    outcome = run_stage_once(session_factory, DedupeStage(), ai=ai, now=NOW)
     assert outcome is not None
     assert outcome.status == ItemStatus.DUPLICATE
     assert fetch_item(session_factory, item.id).duplicate_of == original.id
+    assert ai.embed_calls == []

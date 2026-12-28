@@ -106,6 +106,7 @@ def test_initial_migration_upgrade_downgrade_roundtrip(database_url: str) -> Non
             "importance",
             "category",
             "embedding",
+            "embedding_tag",
             "attempts",
             "next_retry_at",
             "last_error",

@@ -48,6 +48,7 @@ def test_provider_defaults_and_constructor_validation() -> None:
         assert DEFAULT_SCORING_MODEL == "qwen/qwen4-35b-a3b"
         assert DEFAULT_WRITING_MODEL == "qwen/qwen4-35b-a3b"
         assert DEFAULT_EMBEDDING_MODEL == "nvidia/nemotron-3.5-embed-1b"
+        assert provider.embedding_tag == "nvidia:nvidia/nemotron-3.5-embed-1b"
         assert SCORING_PROMPT_VERSION == "scoring-v1"
         assert WRITING_PROMPT_VERSION == "writing-v1"
     finally:

@@ -145,6 +145,7 @@ class ItemRepository:
         importance: int | None = None,
         category: str | None = None,
         embedding: Sequence[float] | None = None,
+        embedding_tag: str | None = None,
     ) -> Item:
         item = Item(
             source_id=source_id,
@@ -159,6 +160,7 @@ class ItemRepository:
             importance=importance,
             category=category,
             embedding=list(embedding) if embedding is not None else None,
+            embedding_tag=embedding_tag,
         )
         self.session.add(item)
         self.session.flush()
@@ -219,8 +221,12 @@ class ItemRepository:
         self.session.flush()
         return item
 
-    def set_embedding(self, item: Item, embedding: Sequence[float]) -> Item:
+    def set_embedding(self, item: Item, embedding: Sequence[float], *, embedding_tag: str) -> Item:
+        cleaned_tag = embedding_tag.strip()
+        if not cleaned_tag:
+            raise ValueError("embedding_tag must not be empty")
         item.embedding = [float(value) for value in embedding]
+        item.embedding_tag = cleaned_tag
         self.session.flush()
         return item
 

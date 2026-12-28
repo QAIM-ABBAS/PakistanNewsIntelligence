@@ -121,6 +121,8 @@ class Item(Base):
     category: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Vector dimension is enforced by the embedding model later (Phase 4).
     embedding: Mapped[list[float] | None] = mapped_column(Vector(), nullable=True)
+    # Provider+model namespace (e.g. "voyage:voyage-3.5-lite") for the stored vector.
+    embedding_tag: Mapped[str | None] = mapped_column(Text, nullable=True)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     next_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)

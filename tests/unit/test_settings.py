@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from app.core.embedding import EmbedProvider
 from app.core.publishing import PublishingMode
 from app.core.settings import DEFAULT_DATABASE_URL, Settings
 
@@ -23,6 +24,12 @@ def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "EXTRACT_TIMEOUT_SECONDS",
         "EXTRACT_SITE_DELAY_SECONDS",
         "FILTERS_CONFIG_PATH",
+        "EMBED_PROVIDER",
+        "VOYAGE_API_KEY",
+        "VOYAGE_BASE_URL",
+        "VOYAGE_EMBEDDING_MODEL",
+        "VOYAGE_EMBEDDING_MODEL_FALLBACK",
+        "VOYAGE_TIMEOUT_SECONDS",
         "NVIDIA_API_KEY",
         "NVIDIA_BASE_URL",
         "NVIDIA_SCORING_MODEL",
@@ -54,6 +61,12 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.extract_timeout_seconds == 20.0
     assert settings.extract_site_delay_seconds == 2.0
     assert settings.filters_config_path == Path("config/filters.yaml")
+    assert settings.embed_provider is EmbedProvider.VOYAGE
+    assert settings.voyage_api_key is None
+    assert settings.voyage_base_url == "https://api.voyageai.com/v1"
+    assert settings.voyage_embedding_model == "voyage-3.5-lite"
+    assert settings.voyage_embedding_model_fallback == "voyage-3-lite"
+    assert settings.voyage_timeout_seconds == 60.0
     assert settings.nvidia_api_key is None
     assert settings.nvidia_base_url == "https://integrate.api.nvidia.com/v1"
     assert settings.nvidia_scoring_model == "qwen/qwen4-35b-a3b"
@@ -81,6 +94,12 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("EXTRACT_TIMEOUT_SECONDS", "12.5")
     monkeypatch.setenv("EXTRACT_SITE_DELAY_SECONDS", "0")
     monkeypatch.setenv("FILTERS_CONFIG_PATH", "custom/filters.yaml")
+    monkeypatch.setenv("EMBED_PROVIDER", " NVIDIA ")
+    monkeypatch.setenv("VOYAGE_API_KEY", "  voyage-secret  ")
+    monkeypatch.setenv("VOYAGE_BASE_URL", "http://localhost:8001/v1/")
+    monkeypatch.setenv("VOYAGE_EMBEDDING_MODEL", "voyage-custom")
+    monkeypatch.setenv("VOYAGE_EMBEDDING_MODEL_FALLBACK", "voyage-custom-fallback")
+    monkeypatch.setenv("VOYAGE_TIMEOUT_SECONDS", "25")
     monkeypatch.setenv("NVIDIA_API_KEY", "  secret-key  ")
     monkeypatch.setenv("NVIDIA_BASE_URL", "http://localhost:8000/v1/")
     monkeypatch.setenv("NVIDIA_SCORING_MODEL", "custom/score")
@@ -105,6 +124,12 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.extract_timeout_seconds == 12.5
     assert settings.extract_site_delay_seconds == 0.0
     assert settings.filters_config_path == Path("custom/filters.yaml")
+    assert settings.embed_provider is EmbedProvider.NVIDIA
+    assert settings.voyage_api_key == "voyage-secret"
+    assert settings.voyage_base_url == "http://localhost:8001/v1"
+    assert settings.voyage_embedding_model == "voyage-custom"
+    assert settings.voyage_embedding_model_fallback == "voyage-custom-fallback"
+    assert settings.voyage_timeout_seconds == 25.0
     assert settings.nvidia_api_key == "secret-key"
     assert settings.nvidia_base_url == "http://localhost:8000/v1"
     assert settings.nvidia_scoring_model == "custom/score"
@@ -127,11 +152,13 @@ def test_blank_nvidia_api_key_and_telegram_values_are_none_or_empty(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _clear_env(monkeypatch)
+    monkeypatch.setenv("VOYAGE_API_KEY", "   ")
     monkeypatch.setenv("NVIDIA_API_KEY", "   ")
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "   ")
     monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "  ")
     monkeypatch.setenv("TELEGRAM_APPROVER_IDS", "  ")
     settings = Settings(_env_file=None)
+    assert settings.voyage_api_key is None
     assert settings.nvidia_api_key is None
     assert settings.telegram_bot_token is None
     assert settings.telegram_channel_id is None
@@ -157,6 +184,11 @@ def test_publishing_mode_is_case_insensitive(monkeypatch: pytest.MonkeyPatch) ->
         ("NVIDIA_WRITING_MODEL", ""),
         ("NVIDIA_EMBEDDING_MODEL", ""),
         ("FILTERS_CONFIG_PATH", "  "),
+        ("EMBED_PROVIDER", "openai"),
+        ("VOYAGE_BASE_URL", "ftp://example.test"),
+        ("VOYAGE_EMBEDDING_MODEL", "  "),
+        ("VOYAGE_EMBEDDING_MODEL_FALLBACK", ""),
+        ("VOYAGE_TIMEOUT_SECONDS", "0"),
         ("AI_DAILY_SPEND_LIMIT_USD", "-0.01"),
         ("NVIDIA_INPUT_PRICE_PER_MILLION_USD", "-1"),
         ("NVIDIA_OUTPUT_PRICE_PER_MILLION_USD", "not-a-number"),
@@ -206,6 +238,12 @@ def test_env_example_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.log_level == "INFO"
     assert settings.sources_config_path == Path("config/sources.yaml")
     assert settings.filters_config_path == Path("config/filters.yaml")
+    assert settings.embed_provider is EmbedProvider.VOYAGE
+    assert settings.voyage_api_key is None
+    assert settings.voyage_base_url == "https://api.voyageai.com/v1"
+    assert settings.voyage_embedding_model == "voyage-3.5-lite"
+    assert settings.voyage_embedding_model_fallback == "voyage-3-lite"
+    assert settings.voyage_timeout_seconds == 60.0
     assert settings.nvidia_api_key is None
     assert settings.nvidia_writing_model == "qwen/qwen4-35b-a3b"
     assert settings.ai_daily_spend_limit_usd == Decimal("1.00")

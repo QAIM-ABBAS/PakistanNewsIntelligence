@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 
 from app.core.filters import DedupeSettings, default_filters_config
@@ -14,6 +15,9 @@ from app.pipeline.similarity import (
 )
 from app.pipeline.stage import PermanentError, Stage, StageContext
 from app.sources.urls import InvalidURL, normalize_url
+
+logger = logging.getLogger(__name__)
+MAX_TAG_SETTLE_ITERATIONS = 3
 
 
 def _canonical_url(url: str) -> str:
@@ -40,20 +44,59 @@ class DedupeStage(Stage):
     def __init__(self, settings: DedupeSettings | None = None) -> None:
         self._settings = settings or default_filters_config().dedupe
 
-    def _ensure_embedding(self, item: Item, ctx: StageContext) -> list[float]:
-        if item.embedding is not None:
-            return validate_embeddings([list(item.embedding)], 1)[0]
-        if ctx.ai is None:
-            raise PermanentError("dedupe stage needs an AI provider for embeddings")
-        text = embedding_text(
+    def _text_for(self, item: Item) -> str:
+        return embedding_text(
             item.title,
             item.body,
             max_chars=self._settings.embedding_max_chars,
         )
-        vectors = validate_embeddings(ctx.ai.embed_texts([text]), 1)
-        embedding = vectors[0]
-        ctx.repos.items.set_embedding(item, embedding)
-        return embedding
+
+    def _ensure_embeddings(self, item: Item, candidates: list[Item], ctx: StageContext) -> bool:
+        """Ensure current item and cached candidates use the active provider/model tag.
+
+        One batch request covers the current item plus any cached vectors from an old
+        provider/model; returns False when the embedding step degraded to URL/title only.
+        """
+        if ctx.ai is None:
+            raise PermanentError("dedupe stage needs an AI provider for embeddings")
+        for _ in range(MAX_TAG_SETTLE_ITERATIONS):
+            tag = ctx.ai.embedding_tag
+            pending: list[Item] = []
+            texts: list[str] = []
+            if item.embedding is None or item.embedding_tag != tag:
+                pending.append(item)
+                texts.append(self._text_for(item))
+            for candidate in candidates:
+                # Only re-embed candidates that already have a cached vector; never
+                # spend embedding calls on unprocessed rows with no vector yet.
+                if candidate.embedding is None or candidate.embedding_tag == tag:
+                    continue
+                pending.append(candidate)
+                texts.append(self._text_for(candidate))
+            if not pending:
+                return True
+            try:
+                vectors = validate_embeddings(ctx.ai.embed_texts(texts), len(texts))
+            except Exception as exc:
+                error = f"{type(exc).__name__}: {exc}"
+                logger.warning(
+                    "dedupe item %d: dedupe_mode=degraded (embedding provider failed: %s)",
+                    item.id,
+                    error,
+                )
+                return False
+            resolved_tag = ctx.ai.embedding_tag
+            for target, vector in zip(pending, vectors, strict=True):
+                ctx.repos.items.set_embedding(target, vector, embedding_tag=resolved_tag)
+            if resolved_tag == tag:
+                return True
+            # The provider resolved to a fallback model/tag during the call. Loop to
+            # re-embed anything still carrying the previous tag under the resolved one.
+        logger.warning(
+            "dedupe item %d: dedupe_mode=degraded (embedding provider tag did not settle)",
+            item.id,
+        )
+        return False
 
     def process(self, item: Item, ctx: StageContext) -> None:
         settings = self._settings
@@ -87,11 +130,20 @@ class DedupeStage(Stage):
             return
 
         # 3. Multilingual embedding cosine similarity over the recent window.
-        embedding = self._ensure_embedding(item, ctx)
+        if not self._ensure_embeddings(item, candidates, ctx):
+            ctx.repos.items.transition(item, ItemStatus.DEDUPED)
+            return
+        if ctx.ai is None:
+            raise PermanentError("dedupe stage needs an AI provider for embeddings")
+        active_tag = ctx.ai.embedding_tag
+        if item.embedding is None or item.embedding_tag != active_tag:
+            ctx.repos.items.transition(item, ItemStatus.DEDUPED)
+            return
+        embedding = validate_embeddings([list(item.embedding)], 1)[0]
         best_embedding_id: int | None = None
         best_embedding_score = 0.0
         for candidate in candidates:
-            if candidate.embedding is None:
+            if candidate.embedding is None or candidate.embedding_tag != active_tag:
                 continue
             candidate_embedding = [float(value) for value in candidate.embedding]
             if len(candidate_embedding) != len(embedding):

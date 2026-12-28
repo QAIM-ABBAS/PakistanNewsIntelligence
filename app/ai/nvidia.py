@@ -106,6 +106,10 @@ class NvidiaProvider(AIProvider):
         self._owns_client = client is None
         self._client = client or httpx.Client(timeout=timeout)
 
+    @property
+    def embedding_tag(self) -> str:
+        return f"nvidia:{self._embedding_model}"
+
     def close(self) -> None:
         if self._owns_client:
             self._client.close()

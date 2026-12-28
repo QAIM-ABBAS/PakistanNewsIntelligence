@@ -68,6 +68,16 @@ class ScoringProvider(ABC):
 class EmbeddingProvider(ABC):
     """Produces multilingual text embeddings for dedupe."""
 
+    @property
+    @abstractmethod
+    def embedding_tag(self) -> str:
+        """Provider+model namespace stored alongside vectors (e.g. ``voyage:voyage-3.5-lite``)."""
+
+    @property
+    def embedding_dimension(self) -> int | None:
+        """Known vector dimension after resolution (None until known)."""
+        return None
+
     @abstractmethod
     def embed_texts(self, texts: Sequence[str]) -> list[list[float]]:
         """Return one embedding vector per input text, in input order."""

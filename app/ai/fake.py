@@ -37,6 +37,7 @@ class FakeAIProvider(AIProvider):
         score_handler: Callable[[ArticleForScoring], str] | None = None,
         embed_handler: Callable[[str], Sequence[float]] | None = None,
         embedding_dimension: int = DEFAULT_EMBEDDING_DIMENSION,
+        embedding_tag: str = "fake:fake-model",
         score_fail_times: int = 0,
         score_error: Exception | None = None,
         embed_error: Exception | None = None,
@@ -51,7 +52,8 @@ class FakeAIProvider(AIProvider):
         self.score_response = score_response
         self.score_handler = score_handler
         self.embed_handler = embed_handler
-        self.embedding_dimension = embedding_dimension
+        self._embedding_dimension = embedding_dimension
+        self._embedding_tag = embedding_tag
         self.score_fail_times = score_fail_times
         self.score_error = score_error or RuntimeError("fake scoring failure")
         self.embed_error = embed_error
@@ -86,13 +88,21 @@ class FakeAIProvider(AIProvider):
             return self.score_handler(article)
         return self.score_response
 
+    @property
+    def embedding_tag(self) -> str:
+        return self._embedding_tag
+
+    @property
+    def embedding_dimension(self) -> int | None:
+        return self._embedding_dimension
+
     def embed_texts(self, texts: Sequence[str]) -> list[list[float]]:
         self.embed_calls.append(list(texts))
         if self.embed_error is not None:
             raise self.embed_error
         if self.embed_handler is not None:
             return [list(self.embed_handler(text)) for text in texts]
-        return [_hash_embedding(text, self.embedding_dimension) for text in texts]
+        return [_hash_embedding(text, self._embedding_dimension) for text in texts]
 
     def parsed_score(self, article: ArticleForScoring) -> ScoreDraft:
         """Convenience for unit tests: score and validate JSON through the pipeline parser."""

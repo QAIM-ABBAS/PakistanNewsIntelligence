@@ -1,1 +1,1 @@
-"""AI provider interfaces, fakes, NVIDIA scoring/embedding provider and versioned prompts."""
+"""AI provider interfaces, fakes, NVIDIA chat/Voyage embedding providers and versioned prompts."""
