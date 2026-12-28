@@ -29,6 +29,7 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 | Target server | Owner's PC for now; VPS in Phase 7 |
 | MVP source list (final, 2026-12-27) | **Full:** Mehr (fa), Tasnim (fa), IRIB News (fa), Khabar Online (fa), Dawn (en, feed text only). **Feed-only:** IRNA, ISNA (no page scraping; never invent missing text). **Excluded for now:** BBC, Al Jazeera, Google News, Khabarfarsi, Fars. No paid news APIs or workarounds. |
 | Google News follow-up (2026-12-27) | Prototypes reviewed; one opt-in adapter added as `google-news-en` with `enabled: false`. Disabled unless the owner enables it; decode results (including failures) are cached permanently. |
+| IRNA collection change (2026-12-29) | IRNA switched from RSS to a generic Playwright listing adapter rendering the fixed Pakistan search URL in headless Chromium, then opening each linked article for full text and published time. `robots.txt` is respected by default; IRNA has an explicit owner-approved `ignore_robots: true` override because `robots.txt` disallows `/search`. |
 | MVP publishing | Private test channel only; approval mode on |
 | Candidate sources tested | Khabarfarsi, Google News, Dawn, BBC, Al Jazeera, Iranian agencies (results in the Phase 0 report) |
 
@@ -51,6 +52,8 @@ Run locally (Windows PowerShell, from the repo root):
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+# Playwright Chromium for the IRNA listing source (one-time download)
+.\.venv\Scripts\python.exe -m playwright install chromium
 
 # lint and format check
 .\.venv\Scripts\ruff.exe check .
@@ -93,6 +96,14 @@ Run collection locally (needs PostgreSQL with migrations applied):
 .\.venv\Scripts\alembic.exe -c alembic.ini upgrade head
 .\.venv\Scripts\python.exe -m app.entrypoints.fetcher
 ```
+
+## Playwright listing source (2026-12-29)
+
+- **Generic Playwright adapter** (`app/sources/playwright.py`, pinned `playwright==1.66.1`): enabled by `type: playwright` in `config/sources.yaml`. It renders the configured listing page in headless Chromium, collects unique article links matching `listing_link_selector` up to `max_items` (default 20), then opens each article page with `site_delay_seconds` pacing (default 2 s). Article text comes from `article_text_selector` (with trafilatura as a rendered-HTML fallback), the title falls back to `article_title_selector`, and the publication time is read from article metadata/JSON-LD (UTC). Failed article page loads are logged and skipped; the rest of the listing still proceeds.
+- **IRNA** (`irna-fa` in `config/sources.yaml`): replaced the RSS entry with the fixed search URL `https://www.irna.ir/search?q=%D9%BE%D8%A7%DA%A9%D8%B3%D8%AA%D8%A7%D9%86`, selectors `li.news .desc h3 a` (listing), `.item-text` (article body), and `h1.title` (title fallback). `fetch_pages: false` because the Playwright adapter already opened the article; collected bodies are stored with `body_origin=page`, and the extract stage never HTTP-refetches Playwright sources. Dawn RSS is unchanged.
+- **Robots and pacing**: robots.txt is checked and cached per origin by default; disallowed listing URLs raise a source error and disallowed article URLs are skipped. Per-source `ignore_robots: true` overrides this only when explicitly configured (IRNA uses it with owner approval because IRNA's robots.txt disallows `/search`).
+- **Dependency**: `playwright==1.66.1` is pinned in `pyproject.toml`; run `python -m playwright install chromium` once for local headless Chromium. README/compose are still local-first; Docker Compose does not include Chromium unless separately configured.
+- **Tests**: offline unit tests cover listing caps/dedupe, article title/date/text mapping, failed-article skipping, robots allow/disallow/404/override, pacing, and date parsing; collection/extraction integration tests verify `body_origin=page` and that Playwright sources are not HTTP-fetched by the extract stage. Live check on 2026-12-29: the IRNA search listing rendered and article pages returned Persian titles, full text and UTC `article:published_time` values.
 
 ## Phase 3 — text extraction
 
@@ -241,13 +252,13 @@ config/filters.yaml              Phase 4 keywords and dedupe/selection threshold
 .github/workflows/ci.yml         lint + format check + migrate + tests with a pgvector service
 app/core/                        statuses, settings, UTC logging, filters config loader, categories
 app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links, 0003_outputs_created_at, 0004_approval_notifications, 0005_item_embedding_tag)
-app/sources/                     source config loader, SourceAdapter, FakeSource, RSS adapter, Google News adapter, URL normalizer
+app/sources/                     source config loader, SourceAdapter, FakeSource, RSS/Google News/Playwright adapters, URL normalizer
 app/extraction.py                robots-aware page fetcher, per-site delay, trafilatura text extraction
 app/ai/                          AI provider interfaces, FakeAIProvider, NVIDIA scoring/writing/embedding provider, Voyage embeddings provider, composite chat+embedding router, versioned prompts/ (scoring_v1, writing_v1), writing validation
 app/publishing/                  Publisher/DraftNotifier interfaces and fakes, Telegram publisher/notifier, message templates and callback data helpers
 app/pipeline/                    stages (extraction, dedupe, selection, Persian writing with spend cap, submission in approval/auto mode), draft notifications, similarity helpers, runner, collection, approve/reject/decision callback, two-phase send
 app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection/writing loop), bot (aiogram approval callbacks + submit/notify/publish cycle)
-tests/unit/                      status, settings, filters, scoring, writing, similarity, NVIDIA/Voyage/composite providers, sources config, URLs, RSS/Google News adapters, extraction/robots, processor/fetcher/bot loops, Telegram publisher/notifier and templates, fakes, logging, Phase 5 sample-shape tests
+tests/unit/                      status, settings, filters, scoring, writing, similarity, NVIDIA/Voyage/composite providers, sources config, URLs, RSS/Google News/Playwright adapters, extraction/robots, processor/fetcher/bot loops, Telegram publisher/notifier and templates, fakes, logging, Phase 5 sample-shape tests
 tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Persian writing/spend cap, Phase 4 labelled-set evaluation, Phase 6 approval/publishing no-double-post, migrations)
 tests/fixtures/google_news/      saved Google News RSS, wrapper page and batchexecute fixtures (no live network in tests)
 tests/fixtures/extraction/       saved article HTML fixture for trafilatura extraction tests

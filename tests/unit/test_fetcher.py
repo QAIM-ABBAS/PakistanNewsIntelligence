@@ -12,6 +12,7 @@ from app.entrypoints import fetcher
 from app.pipeline.collection import SourceCollectionOutcome
 from app.sources.config import SourceConfig
 from app.sources.google_news import GoogleNewsAdapter
+from app.sources.playwright import PlaywrightAdapter
 from app.sources.rss import RSSAdapter
 
 
@@ -128,7 +129,7 @@ def test_fetcher_loop_survives_database_errors(
     ]
 
 
-def test_adapter_factory_dispatches_rss_and_google_news() -> None:
+def test_adapter_factory_dispatches_rss_google_news_and_playwright() -> None:
     import httpx
 
     rss_config = _config("aa", 300)
@@ -140,7 +141,17 @@ def test_adapter_factory_dispatches_rss_and_google_news() -> None:
         language="en",
         enabled=False,
     )
+    playwright_config = SourceConfig(
+        id="irna-fa",
+        name="IRNA",
+        type="playwright",
+        url="https://www.irna.ir/search?q=%D9%BE%D8%A7%DA%A9%D8%B3%D8%AA%D8%A7%D9%86",
+        language="fa",
+        enabled=False,
+        listing_link_selector="li.news .desc h3 a",
+    )
     with httpx.Client() as client:
         factory = fetcher.make_adapter_factory(client, object())  # type: ignore[arg-type]
         assert isinstance(factory(rss_config), RSSAdapter)
         assert isinstance(factory(google_config), GoogleNewsAdapter)
+        assert isinstance(factory(playwright_config), PlaywrightAdapter)

@@ -107,7 +107,12 @@ def _prepare_item(
         return None, "item has no title"
     text = raw.text.strip() if isinstance(raw.text, str) else ""
     body = text or None
-    origin = BodyOrigin.FEED if body else BodyOrigin.NONE
+    if not body:
+        origin = BodyOrigin.NONE
+    elif config.type == "playwright":
+        origin = BodyOrigin.PAGE
+    else:
+        origin = BodyOrigin.FEED
     return (
         _PreparedItem(
             canonical_url=canonical_url,

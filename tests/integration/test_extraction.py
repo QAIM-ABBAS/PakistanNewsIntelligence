@@ -136,6 +136,38 @@ def test_feed_only_source_never_fetches_pages(session_factory: sessionmaker[Sess
     assert stored_headline.status == ItemStatus.EXTRACTED
 
 
+def test_playwright_source_never_fetches_pages_in_extract_stage(
+    session_factory: sessionmaker[Session],
+) -> None:
+    playwright_source = SourceConfig(
+        id="playwright-fa",
+        name="Playwright Source",
+        type="playwright",
+        url="https://playwright.test/search?q=test",
+        language="fa",
+        enabled=True,
+        fetch_pages=True,
+        listing_link_selector="li a",
+    )
+    seed_source(session_factory, playwright_source)
+    item = seed_item(
+        session_factory,
+        source_id=playwright_source.id,
+        url="https://playwright.test/news/1",
+        body="short",
+        body_origin=BodyOrigin.PAGE,
+    )
+    extractor = FakePageExtractor({item.canonical_url: "page text must not be used"})
+    stage = ExtractStage(extractor, min_chars=500)
+
+    outcome = run_stage_once(session_factory, stage, now=NOW)
+    assert outcome is not None and outcome.status == ItemStatus.EXTRACTED
+    assert extractor.calls == []
+    stored = fetch_item(session_factory, item.id)
+    assert stored.body == "short"
+    assert stored.body_origin == BodyOrigin.PAGE
+
+
 def test_page_failure_keeps_feed_text_or_becomes_headline_only(
     session_factory: sessionmaker[Session],
 ) -> None:

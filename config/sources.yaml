@@ -7,18 +7,30 @@
 # Fields:
 #   id                      lowercase slug; unique; used as sources.id in the database
 #   name                    display name shown in outputs
-#   type                    adapter type: "rss" or "google_news" (opt-in, disabled)
-#   url                     feed URL (as checked in Phase 0)
+#   type                    adapter type: "rss", "google_news" (opt-in, disabled)
+#                           or "playwright" (rendered listing + article pages)
+#   url                     feed URL or listing URL (as checked in Phase 0)
 #   language                source language: fa or en
 #   enabled                 true = fetch this source, false = keep configured but off
 #   fetch_interval_seconds  seconds between fetches
 #   fetch_pages             false = feed-only (never fetch article pages)
 #   url_from                link (default) or guid (use <guid> when it is an absolute URL)
 #
+# Playwright-only fields:
+#   listing_link_selector   CSS selector for article links on the listing page
+#   article_text_selector   CSS selector for the article body (fallback: trafilatura)
+#   article_title_selector  optional CSS selector for the article headline
+#   published_at_selector   optional CSS selector for the publication time
+#   max_items               cap on articles opened per fetch (default 20)
+#   site_delay_seconds      minimum delay between page loads (default 2)
+#   page_timeout_seconds    per-page navigation/selector timeout (default 30)
+#   ignore_robots           explicit per-source robots.txt override (default false)
+#
 # Approved MVP list:
 #   Full:      Mehr (fa), Tasnim (fa), IRIB News (fa), Khabar Online (fa),
 #              Dawn (en, feed text only)
-#   Feed-only: IRNA, ISNA (no page scraping; never invent missing text)
+#   Feed-only: ISNA (no page scraping; never invent missing text)
+#   IRNA:      Playwright search listing + article pages (owner-approved 2026-12-29)
 
 sources:
   - id: mehr-fa
@@ -73,13 +85,22 @@ sources:
 
   - id: irna-fa
     name: IRNA
-    type: rss
-    # Feed-only: article pages sit behind a JS interstitial; RSS summaries only.
-    url: https://www.irna.ir/rss/tp/1001730
+    type: playwright
+    # Renders the Pakistan search listing in headless Chromium, then opens each
+    # article page for its full text and published time. Article pages are
+    # fetched by the Playwright adapter, so the extract stage does not refetch.
+    url: https://www.irna.ir/search?q=%D9%BE%D8%A7%DA%A9%D8%B3%D8%AA%D8%A7%D9%86
     language: fa
     enabled: true
     fetch_interval_seconds: 300
     fetch_pages: false
+    listing_link_selector: "li.news .desc h3 a"
+    article_text_selector: ".item-text"
+    article_title_selector: "h1.title"
+    max_items: 20
+    site_delay_seconds: 2
+    # Owner-approved override: https://www.irna.ir/robots.txt disallows /search.
+    ignore_robots: true
 
   - id: isna-fa
     name: ISNA

@@ -427,3 +427,47 @@ def test_sync_sources_updates_existing_source_metadata(
         assert source.enabled is False
         assert source.fetch_interval == 900
         assert session.scalar(select(func.count()).select_from(Source)) == 1
+
+
+def test_collect_playwright_source_stores_article_body_as_page(
+    session_factory: sessionmaker[Session],
+) -> None:
+    config = SourceConfig(
+        id="playwright-fa",
+        name="Playwright News",
+        type="playwright",
+        url="https://pw.test/search?q=test",
+        language="fa",
+        enabled=True,
+        fetch_pages=False,
+        listing_link_selector="li a",
+    )
+    raw_items = [
+        RawItem(
+            url="https://pw.test/news/1",
+            title="خبر پلی‌رایت",
+            text="متن کامل مقاله از صفحه خبر",
+            published_at=datetime(2026, 12, 27, 8, 0, tzinfo=UTC),
+        )
+    ]
+    outcome = collect_source(
+        session_factory,
+        config,
+        FakeSource(config, raw_items),
+        now=NOW,
+    )
+    assert outcome.error is None
+    assert (outcome.fetched, outcome.inserted, outcome.skipped) == (1, 1, 0)
+    with session_factory() as session:
+        item = session.scalars(select(Item)).one()
+        assert item.canonical_url == "https://pw.test/news/1"
+        assert item.title == "خبر پلی‌رایت"
+        assert item.body == "متن کامل مقاله از صفحه خبر"
+        assert item.body_origin == BodyOrigin.PAGE
+        assert item.published_at == datetime(2026, 12, 27, 8, 0, tzinfo=UTC)
+        assert item.status == ItemStatus.NEW
+        source = Repositories.for_session(session).sources.get(config.id)
+        assert source is not None
+        assert source.type == "playwright"
+        assert source.fetch_pages is False
+        assert source.last_success_at == NOW

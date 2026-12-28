@@ -24,6 +24,7 @@ from app.pipeline.collection import (
 )
 from app.sources.config import SourceConfig, enabled_sources, load_sources_config
 from app.sources.google_news import GoogleNewsAdapter
+from app.sources.playwright import PlaywrightAdapter
 from app.sources.rss import RSSAdapter, make_http_client
 
 POLL_SECONDS = 5.0
@@ -95,12 +96,14 @@ def run_fetcher_loop(
 def make_adapter_factory(
     client: httpx.Client, session_factory: sessionmaker[Session]
 ) -> AdapterFactory:
-    """Build the source-type dispatch (RSS by default, opt-in Google News)."""
+    """Build the source-type dispatch (RSS, opt-in Google News, Playwright)."""
     google_cache = GoogleNewsLinkCache(session_factory)
 
-    def build(config: SourceConfig) -> RSSAdapter | GoogleNewsAdapter:
+    def build(config: SourceConfig) -> RSSAdapter | GoogleNewsAdapter | PlaywrightAdapter:
         if config.type == "google_news":
             return GoogleNewsAdapter(config, client=client, cache=google_cache)
+        if config.type == "playwright":
+            return PlaywrightAdapter(config, client=client)
         return RSSAdapter(config, client=client)
 
     return build

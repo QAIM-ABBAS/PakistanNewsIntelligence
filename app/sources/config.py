@@ -18,7 +18,7 @@ class SourceConfig(BaseModel):
 
     id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", min_length=2, max_length=64)
     name: str = Field(min_length=1)
-    type: Literal["rss", "google_news"] = "rss"
+    type: Literal["rss", "google_news", "playwright"] = "rss"
     url: str
     language: Literal["fa", "en"]
     enabled: bool = True
@@ -28,6 +28,16 @@ class SourceConfig(BaseModel):
     # "guid" reads the item URL from <guid>/<id> when it is an absolute URL
     # (Khabar Online: its <link> is an unreliable redirector); "link" uses <link>.
     url_from: Literal["link", "guid"] = "link"
+    # Playwright sources: render the listing page and open each linked article.
+    listing_link_selector: str | None = None
+    article_text_selector: str | None = None
+    article_title_selector: str | None = None
+    published_at_selector: str | None = None
+    max_items: int = Field(default=20, gt=0)
+    site_delay_seconds: float = Field(default=2.0, ge=0)
+    page_timeout_seconds: float = Field(default=30.0, gt=0)
+    # Explicit per-source override; robots.txt stays respected by default.
+    ignore_robots: bool = False
 
     @field_validator("url")
     @classmethod
@@ -36,6 +46,25 @@ class SourceConfig(BaseModel):
         if parsed.scheme not in {"http", "https"} or not parsed.netloc:
             raise ValueError("url must be an absolute http(s) URL")
         return value
+
+    @field_validator(
+        "listing_link_selector",
+        "article_text_selector",
+        "article_title_selector",
+        "published_at_selector",
+    )
+    @classmethod
+    def _clean_optional_selector(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @model_validator(mode="after")
+    def _check_playwright_selector(self) -> SourceConfig:
+        if self.type == "playwright" and not self.listing_link_selector:
+            raise ValueError("playwright sources require listing_link_selector")
+        return self
 
 
 class SourcesFile(BaseModel):

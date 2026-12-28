@@ -37,6 +37,7 @@ class ExtractStage(Stage):
                 self._extractor is not None
                 and source is not None
                 and source.fetch_pages
+                and source.type != "playwright"
                 and not is_google_news_wrapper(item.canonical_url)
             )
             if can_fetch_page and self._extractor is not None:

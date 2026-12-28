@@ -40,9 +40,15 @@ EXPECTED_SOURCES = {
         "fetch_pages": False,  # feed text only
     },
     "irna-fa": {
-        "url": "https://www.irna.ir/rss/tp/1001730",
+        "type": "playwright",
+        "url": "https://www.irna.ir/search?q=%D9%BE%D8%A7%DA%A9%D8%B3%D8%AA%D8%A7%D9%86",
         "language": "fa",
-        "fetch_pages": False,  # feed-only
+        "fetch_pages": False,  # Playwright adapter fetches article pages itself
+        "listing_link_selector": "li.news .desc h3 a",
+        "article_text_selector": ".item-text",
+        "article_title_selector": "h1.title",
+        "max_items": 20,
+        "ignore_robots": True,  # owner-approved override for /search
     },
     "isna-fa": {
         "url": "https://www.isna.ir/rss",
@@ -67,7 +73,7 @@ def test_repo_sources_yaml_matches_approved_mvp_list() -> None:
     for config in configs[: len(EXPECTED_SOURCES)]:
         expected = EXPECTED_SOURCES[config.id]
         assert config.name
-        assert config.type == "rss"
+        assert config.type == expected.get("type", "rss")
         assert config.url == expected["url"]
         assert config.language == expected["language"]
         assert config.enabled is (config.id in ENABLED_SOURCE_IDS)
@@ -76,6 +82,12 @@ def test_repo_sources_yaml_matches_approved_mvp_list() -> None:
         assert config.fetch_interval_seconds > 0
         lowered = config.url.lower()
         assert not any(host in lowered for host in EXCLUDED_HOSTS), config.url
+        if config.type == "playwright":
+            assert config.listing_link_selector == expected["listing_link_selector"]
+            assert config.article_text_selector == expected["article_text_selector"]
+            assert config.article_title_selector == expected["article_title_selector"]
+            assert config.max_items == expected["max_items"]
+            assert config.ignore_robots is expected["ignore_robots"]
 
     google = configs[-1]
     assert google.type == GOOGLE_NEWS_CONFIG["type"]
@@ -134,6 +146,63 @@ sources:
     assert config.fetch_interval_seconds == 300
     assert config.fetch_pages is True
     assert config.url_from == "link"
+    assert config.listing_link_selector is None
+    assert config.max_items == 20
+    assert config.site_delay_seconds == 2.0
+    assert config.page_timeout_seconds == 30.0
+    assert config.ignore_robots is False
+
+
+def test_playwright_source_uses_defaults_and_requires_link_selector(tmp_path: Path) -> None:
+    path = _write(
+        tmp_path,
+        """
+sources:
+  - id: pw-source
+    name: Playwright Source
+    type: playwright
+    url: https://example.test/search?q=test
+    language: fa
+    listing_link_selector: "li.result a"
+""",
+    )
+    (config,) = load_sources_config(path)
+    assert config.type == "playwright"
+    assert config.listing_link_selector == "li.result a"
+    assert config.article_text_selector is None
+    assert config.max_items == 20
+    assert config.site_delay_seconds == 2.0
+    assert config.ignore_robots is False
+
+    missing = _write(
+        tmp_path,
+        """
+sources:
+  - id: pw-source
+    name: Playwright Source
+    type: playwright
+    url: https://example.test/search?q=test
+    language: fa
+""",
+    )
+    with pytest.raises(ValueError, match="listing_link_selector"):
+        load_sources_config(missing)
+
+    invalid = _write(
+        tmp_path,
+        """
+sources:
+  - id: pw-source
+    name: Playwright Source
+    type: playwright
+    url: https://example.test/search?q=test
+    language: fa
+    listing_link_selector: "li a"
+    max_items: 0
+""",
+    )
+    with pytest.raises(ValueError, match="max_items"):
+        load_sources_config(invalid)
 
 
 def _write(tmp_path: Path, text: str) -> Path:
