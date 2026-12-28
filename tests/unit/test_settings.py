@@ -66,7 +66,7 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.embed_provider is EmbedProvider.VOYAGE
     assert settings.voyage_api_key is None
     assert settings.voyage_base_url == "https://api.voyageai.com/v1"
-    assert settings.voyage_embedding_model == "voyage-3.5-lite"
+    assert settings.voyage_embedding_model == "voyage-4-lite"
     assert settings.voyage_embedding_model_fallback == "voyage-3-lite"
     assert settings.voyage_timeout_seconds == 60.0
     assert settings.nvidia_api_key is None
@@ -248,7 +248,7 @@ def test_env_example_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.embed_provider is EmbedProvider.VOYAGE
     assert settings.voyage_api_key is None
     assert settings.voyage_base_url == "https://api.voyageai.com/v1"
-    assert settings.voyage_embedding_model == "voyage-3.5-lite"
+    assert settings.voyage_embedding_model == "voyage-4-lite"
     assert settings.voyage_embedding_model_fallback == "voyage-3-lite"
     assert settings.voyage_timeout_seconds == 60.0
     assert settings.nvidia_api_key is None

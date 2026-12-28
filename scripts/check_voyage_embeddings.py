@@ -63,7 +63,7 @@ def main() -> int:
         return 1
     base_url = (env.get("VOYAGE_BASE_URL") or "https://api.voyageai.com/v1").rstrip("/")
     models = [
-        env.get("VOYAGE_EMBEDDING_MODEL") or "voyage-3.5-lite",
+        env.get("VOYAGE_EMBEDDING_MODEL") or "voyage-4-lite",
         env.get("VOYAGE_EMBEDDING_MODEL_FALLBACK") or "voyage-3-lite",
     ]
     headers = {

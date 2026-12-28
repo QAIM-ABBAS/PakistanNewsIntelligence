@@ -71,7 +71,7 @@ class EmbeddingProvider(ABC):
     @property
     @abstractmethod
     def embedding_tag(self) -> str:
-        """Provider+model namespace stored alongside vectors (e.g. ``voyage:voyage-3.5-lite``)."""
+        """Provider+model namespace stored alongside vectors (e.g. ``voyage:voyage-4-lite``)."""
 
     @property
     def embedding_dimension(self) -> int | None:

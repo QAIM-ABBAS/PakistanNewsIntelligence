@@ -12,17 +12,18 @@ import httpx
 from app.ai.base import AIProviderError, EmbeddingProvider
 
 DEFAULT_BASE_URL = "https://api.voyageai.com/v1"
-DEFAULT_MODEL = "voyage-3.5-lite"
+DEFAULT_MODEL = "voyage-4-lite"
 DEFAULT_FALLBACK_MODEL = "voyage-3-lite"
 DEFAULT_TIMEOUT_SECONDS = 60.0
 DEFAULT_MAX_INPUTS_PER_REQUEST = 1000
-# Conservative for both models: voyage-3.5-lite allows 1M tokens/request and
+# Conservative for both models: voyage-4-lite allows 1M tokens/request and
 # voyage-3-lite allows 120K; 100K stays below both limits when falling back.
 DEFAULT_MAX_TOKENS_PER_REQUEST = 100_000
 DEFAULT_MAX_RETRIES = 3
 DEFAULT_RETRY_BACKOFF_SECONDS = 1.0
 MAX_ERROR_BODY_CHARS = 300
 KNOWN_MODEL_DIMENSIONS: dict[str, int] = {
+    "voyage-4-lite": 1024,
     "voyage-3.5-lite": 1024,
     "voyage-3-lite": 512,
     "voyage-3.5": 1024,

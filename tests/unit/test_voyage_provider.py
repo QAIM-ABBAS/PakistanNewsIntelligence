@@ -35,9 +35,9 @@ def test_provider_defaults_and_constructor_validation() -> None:
     provider = VoyageEmbeddingProvider(api_key="k")
     try:
         assert DEFAULT_BASE_URL == "https://api.voyageai.com/v1"
-        assert DEFAULT_MODEL == "voyage-3.5-lite"
+        assert DEFAULT_MODEL == "voyage-4-lite"
         assert DEFAULT_FALLBACK_MODEL == "voyage-3-lite"
-        assert provider.embedding_tag == "voyage:voyage-3.5-lite"
+        assert provider.embedding_tag == "voyage:voyage-4-lite"
         assert provider.embedding_dimension == 1024
         assert provider.resolved_model is None
     finally:
@@ -78,15 +78,15 @@ def test_embed_texts_sends_document_batch_reorders_and_logs_dimension(caplog) ->
         assert vectors == [[1.0, 0.0], [2.0, 1.0], [3.0, 2.0]]
         assert requests == [
             {
-                "model": "voyage-3.5-lite",
+                "model": "voyage-4-lite",
                 "input": ["a", "bb", "ccc"],
                 "input_type": "document",
             }
         ]
-        assert provider.embedding_tag == "voyage:voyage-3.5-lite"
-        assert provider.resolved_model == "voyage-3.5-lite"
+        assert provider.embedding_tag == "voyage:voyage-4-lite"
+        assert provider.resolved_model == "voyage-4-lite"
         assert provider.embedding_dimension == 2
-        assert "resolved model=voyage-3.5-lite" in caplog.text
+        assert "resolved model=voyage-4-lite" in caplog.text
         assert "dimension=2" in caplog.text
         assert provider.embed_texts([]) == []
         assert len(requests) == 1
@@ -98,7 +98,7 @@ def test_embed_texts_sends_document_batch_reorders_and_logs_dimension(caplog) ->
     "failure",
     [
         httpx.Response(404, json={"detail": "model not found"}),
-        httpx.Response(400, json={"detail": "unknown model voyage-3.5-lite"}),
+        httpx.Response(400, json={"detail": "unknown model voyage-4-lite"}),
     ],
 )
 def test_primary_model_failure_falls_back_and_sticks_to_fallback(failure, caplog) -> None:
@@ -107,7 +107,7 @@ def test_primary_model_failure_falls_back_and_sticks_to_fallback(failure, caplog
     def handler(request: httpx.Request) -> httpx.Response:
         payload = json.loads(request.content)
         models.append(payload["model"])
-        if payload["model"] == "voyage-3.5-lite":
+        if payload["model"] == "voyage-4-lite":
             return failure
         return _embeddings_response(payload["input"])
 
@@ -116,7 +116,7 @@ def test_primary_model_failure_falls_back_and_sticks_to_fallback(failure, caplog
         with caplog.at_level("INFO", logger="app.ai.voyage"):
             first = provider.embed_texts(["a"])
         assert first == [[1.0, 0.0]]
-        assert models == ["voyage-3.5-lite", "voyage-3-lite"]
+        assert models == ["voyage-4-lite", "voyage-3-lite"]
         assert provider.embedding_tag == "voyage:voyage-3-lite"
         assert provider.resolved_model == "voyage-3-lite"
         assert provider.embedding_dimension == 2
@@ -124,7 +124,7 @@ def test_primary_model_failure_falls_back_and_sticks_to_fallback(failure, caplog
         assert "Voyage embeddings resolved model=voyage-3-lite" in caplog.text
 
         provider.embed_texts(["bb"])
-        assert models == ["voyage-3.5-lite", "voyage-3-lite", "voyage-3-lite"]
+        assert models == ["voyage-4-lite", "voyage-3-lite", "voyage-3-lite"]
     finally:
         provider.close()
 
