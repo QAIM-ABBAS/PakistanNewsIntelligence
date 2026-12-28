@@ -35,12 +35,12 @@ EXPECTED_SOURCES = {
         "url_from": "guid",
     },
     "dawn-en": {
-        "url": "https://www.dawn.com/feeds/home",
+        "url": "https://www.dawn.com/feeds/pakistan/",
         "language": "en",
         "fetch_pages": False,  # feed text only
     },
     "irna-fa": {
-        "url": "https://www.irna.ir/rss",
+        "url": "https://www.irna.ir/rss/tp/1001730",
         "language": "fa",
         "fetch_pages": False,  # feed-only
     },
@@ -50,6 +50,7 @@ EXPECTED_SOURCES = {
         "fetch_pages": False,  # feed-only
     },
 }
+ENABLED_SOURCE_IDS = {"dawn-en", "irna-fa"}
 EXCLUDED_HOSTS = ("bbc.", "aljazeera", "khabarfarsi", "farsnews")
 GOOGLE_NEWS_CONFIG = {
     "id": "google-news-en",
@@ -69,7 +70,7 @@ def test_repo_sources_yaml_matches_approved_mvp_list() -> None:
         assert config.type == "rss"
         assert config.url == expected["url"]
         assert config.language == expected["language"]
-        assert config.enabled is True
+        assert config.enabled is (config.id in ENABLED_SOURCE_IDS)
         assert config.fetch_pages is expected["fetch_pages"]
         assert config.url_from == expected.get("url_from", "link")
         assert config.fetch_interval_seconds > 0
@@ -85,9 +86,9 @@ def test_repo_sources_yaml_matches_approved_mvp_list() -> None:
     assert google.fetch_interval_seconds > 0
 
 
-def test_repo_sources_yaml_has_all_enabled() -> None:
+def test_repo_sources_yaml_has_only_irna_and_dawn_enabled() -> None:
     configs = load_sources_config(SOURCES_YAML)
-    assert [config.id for config in enabled_sources(configs)] == list(EXPECTED_SOURCES)
+    assert [config.id for config in enabled_sources(configs)] == ["dawn-en", "irna-fa"]
 
 
 def test_enabled_flag_switches_sources_off(tmp_path: Path) -> None:

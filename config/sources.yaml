@@ -26,7 +26,7 @@ sources:
     type: rss
     url: https://www.mehrnews.com/rss
     language: fa
-    enabled: true
+    enabled: false
     fetch_interval_seconds: 300
     fetch_pages: true
 
@@ -36,7 +36,7 @@ sources:
     # Use the .ir mirror; tasnimnews.com was unreachable in Phase 0.
     url: https://www.tasnimnews.ir/fa/rss/feed/0/0/8/1/TopStories
     language: fa
-    enabled: true
+    enabled: false
     fetch_interval_seconds: 300
     fetch_pages: true
 
@@ -46,7 +46,7 @@ sources:
     # Item paths may contain raw Persian characters; collection percent-encodes them.
     url: https://www.irib-news.ir/fa/rss/allnews
     language: fa
-    enabled: true
+    enabled: false
     fetch_interval_seconds: 300
     fetch_pages: true
 
@@ -56,7 +56,7 @@ sources:
     # <link> is an unreliable /tiny/ redirector; canonical item URLs come from <guid>.
     url: https://www.khabaronline.ir/feeds/
     language: fa
-    enabled: true
+    enabled: false
     fetch_interval_seconds: 300
     fetch_pages: true
     url_from: guid
@@ -65,17 +65,17 @@ sources:
     name: Dawn
     type: rss
     # Feed text only: the feed carries the full article text; dawn.com pages returned 403.
-    url: https://www.dawn.com/feeds/home
+    url: https://www.dawn.com/feeds/pakistan/
     language: en
     enabled: true
-    fetch_interval_seconds: 600
+    fetch_interval_seconds: 300
     fetch_pages: false
 
   - id: irna-fa
     name: IRNA
     type: rss
     # Feed-only: article pages sit behind a JS interstitial; RSS summaries only.
-    url: https://www.irna.ir/rss
+    url: https://www.irna.ir/rss/tp/1001730
     language: fa
     enabled: true
     fetch_interval_seconds: 300
@@ -87,7 +87,7 @@ sources:
     # Feed-only: article pages sit behind a JS interstitial; RSS summaries only.
     url: https://www.isna.ir/rss
     language: fa
-    enabled: true
+    enabled: false
     fetch_interval_seconds: 300
     fetch_pages: false
 
@@ -101,7 +101,7 @@ sources:
     url: https://news.google.com/rss/search?q=Pakistan&hl=en-US&gl=US&ceid=US:en
     language: en
     enabled: false
-    fetch_interval_seconds: 600
+    fetch_interval_seconds: 300
     fetch_pages: true
 
 # Excluded for now (final MVP decision, 2026-12-27). Kept here only as a comment;
