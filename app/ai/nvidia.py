@@ -24,7 +24,7 @@ from app.ai.writing import (
 from app.core.statuses import BodyOrigin
 
 DEFAULT_BASE_URL = "https://integrate.api.nvidia.com/v1"
-DEFAULT_SCORING_MODEL = "qwen/qwen4-35b-a3b"
+DEFAULT_SCORING_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 DEFAULT_WRITING_MODEL = DEFAULT_SCORING_MODEL
 DEFAULT_EMBEDDING_MODEL = "nvidia/nemotron-3.5-embed-1b"
 DEFAULT_TIMEOUT_SECONDS = 60.0

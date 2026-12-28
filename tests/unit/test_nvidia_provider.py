@@ -45,8 +45,8 @@ def test_provider_defaults_and_constructor_validation() -> None:
     provider = NvidiaProvider(api_key="k")
     try:
         assert DEFAULT_BASE_URL == "https://integrate.api.nvidia.com/v1"
-        assert DEFAULT_SCORING_MODEL == "qwen/qwen4-35b-a3b"
-        assert DEFAULT_WRITING_MODEL == "qwen/qwen4-35b-a3b"
+        assert DEFAULT_SCORING_MODEL == "nvidia/nemotron-3.5-super-vl-120b-a12b"
+        assert DEFAULT_WRITING_MODEL == "nvidia/nemotron-3.5-super-vl-120b-a12b"
         assert DEFAULT_EMBEDDING_MODEL == "nvidia/nemotron-3.5-embed-1b"
         assert provider.embedding_tag == "nvidia:nvidia/nemotron-3.5-embed-1b"
         assert SCORING_PROMPT_VERSION == "scoring-v1"

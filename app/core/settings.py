@@ -52,8 +52,8 @@ class Settings(BaseSettings):
     # NVIDIA hosted API (OpenAI-compatible chat + optional embeddings); provider is swappable.
     nvidia_api_key: str | None = None
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
-    nvidia_scoring_model: str = "qwen/qwen4-35b-a3b"
-    nvidia_writing_model: str = "qwen/qwen4-35b-a3b"
+    nvidia_scoring_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    nvidia_writing_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
     nvidia_embedding_model: str = "nvidia/nemotron-3.5-embed-1b"
     nvidia_timeout_seconds: float = Field(default=60.0, gt=0)
     nvidia_max_tokens: int = Field(default=1024, gt=0)

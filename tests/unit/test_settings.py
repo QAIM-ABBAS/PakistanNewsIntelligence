@@ -71,8 +71,8 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.voyage_timeout_seconds == 60.0
     assert settings.nvidia_api_key is None
     assert settings.nvidia_base_url == "https://integrate.api.nvidia.com/v1"
-    assert settings.nvidia_scoring_model == "qwen/qwen4-35b-a3b"
-    assert settings.nvidia_writing_model == "qwen/qwen4-35b-a3b"
+    assert settings.nvidia_scoring_model == "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    assert settings.nvidia_writing_model == "nvidia/nemotron-3.5-super-vl-120b-a12b"
     assert settings.nvidia_embedding_model == "nvidia/nemotron-3.5-embed-1b"
     assert settings.nvidia_timeout_seconds == 60.0
     assert settings.nvidia_max_tokens == 1024
@@ -252,7 +252,7 @@ def test_env_example_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.voyage_embedding_model_fallback == "voyage-3-lite"
     assert settings.voyage_timeout_seconds == 60.0
     assert settings.nvidia_api_key is None
-    assert settings.nvidia_writing_model == "qwen/qwen4-35b-a3b"
+    assert settings.nvidia_writing_model == "nvidia/nemotron-3.5-super-vl-120b-a12b"
     assert settings.ai_daily_spend_limit_usd == Decimal("1.00")
     assert settings.nvidia_input_price_per_million_usd == Decimal("0.20")
     assert settings.nvidia_output_price_per_million_usd == Decimal("0.60")
