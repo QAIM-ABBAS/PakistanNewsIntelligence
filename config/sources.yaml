@@ -25,6 +25,16 @@
 #   site_delay_seconds      minimum delay between page loads (default 2)
 #   page_timeout_seconds    per-page navigation/selector timeout (default 30)
 #   ignore_robots           explicit per-source robots.txt override (default false)
+#   browser_channel         Chrome channel ("chrome" uses installed Google Chrome;
+#                           omit for bundled Chromium)
+#   browser_locale          browser UI locale (default: fa-IR for fa, en-US for en)
+#   browser_timezone        browser timezone; omitted uses the system timezone
+#   accept_language         comma-separated language tags for Accept-Language and
+#                           navigator.languages (Chrome adds q-values)
+#   user_agent              optional explicit UA; default matches the real browser
+#                           version (never HeadlessChrome)
+#   browser_profile_dir     persistent Chrome profile directory for this source;
+#                           default is .playwright-profiles/<source id>
 #
 # Approved MVP list:
 #   Full:      Mehr (fa), Tasnim (fa), IRIB News (fa), Khabar Online (fa),
@@ -89,7 +99,7 @@ sources:
     # Renders the Pakistan search listing in headless Chromium, then opens each
     # article page for its full text and published time. Article pages are
     # fetched by the Playwright adapter, so the extract stage does not refetch.
-    url: https://www.irna.ir/search?q=%D9%BE%D8%A7%DA%A9%D8%B3%D8%AA%D8%A7%D9%86
+    url: https://www.irna.ir/search?a=1&q=%D9%BE%D8%A7%DA%A9%D8%B3%D8%AA%D8%A7%D9%86&sort=date&tp=1001730
     language: fa
     enabled: true
     fetch_interval_seconds: 300
@@ -101,6 +111,11 @@ sources:
     site_delay_seconds: 2
     # Owner-approved override: https://www.irna.ir/robots.txt disallows /search.
     ignore_robots: true
+    browser_channel: chrome
+    browser_locale: fa-IR
+    browser_timezone: Asia/Tehran
+    accept_language: fa-IR,fa,en-US,en
+    browser_profile_dir: .playwright-profiles/irna-fa
 
   - id: isna-fa
     name: ISNA

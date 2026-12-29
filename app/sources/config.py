@@ -38,6 +38,14 @@ class SourceConfig(BaseModel):
     page_timeout_seconds: float = Field(default=30.0, gt=0)
     # Explicit per-source override; robots.txt stays respected by default.
     ignore_robots: bool = False
+    # Browser persona/profile (Playwright sources). Relative profile paths are
+    # resolved from the working directory; default is per source id.
+    browser_channel: str | None = None
+    browser_locale: str | None = None
+    browser_timezone: str | None = None
+    accept_language: str | None = None
+    user_agent: str | None = None
+    browser_profile_dir: str | None = None
 
     @field_validator("url")
     @classmethod
@@ -52,9 +60,15 @@ class SourceConfig(BaseModel):
         "article_text_selector",
         "article_title_selector",
         "published_at_selector",
+        "browser_channel",
+        "browser_locale",
+        "browser_timezone",
+        "accept_language",
+        "user_agent",
+        "browser_profile_dir",
     )
     @classmethod
-    def _clean_optional_selector(cls, value: str | None) -> str | None:
+    def _clean_optional_text(cls, value: str | None) -> str | None:
         if value is None:
             return None
         cleaned = value.strip()

@@ -41,7 +41,7 @@ EXPECTED_SOURCES = {
     },
     "irna-fa": {
         "type": "playwright",
-        "url": "https://www.irna.ir/search?q=%D9%BE%D8%A7%DA%A9%D8%B3%D8%AA%D8%A7%D9%86",
+        "url": "https://www.irna.ir/search?a=1&q=%D9%BE%D8%A7%DA%A9%D8%B3%D8%AA%D8%A7%D9%86&sort=date&tp=1001730",
         "language": "fa",
         "fetch_pages": False,  # Playwright adapter fetches article pages itself
         "listing_link_selector": "li.news .desc h3 a",
@@ -49,6 +49,11 @@ EXPECTED_SOURCES = {
         "article_title_selector": "h1.title",
         "max_items": 20,
         "ignore_robots": True,  # owner-approved override for /search
+        "browser_channel": "chrome",
+        "browser_locale": "fa-IR",
+        "browser_timezone": "Asia/Tehran",
+        "accept_language": "fa-IR,fa,en-US,en",
+        "browser_profile_dir": ".playwright-profiles/irna-fa",
     },
     "isna-fa": {
         "url": "https://www.isna.ir/rss",
@@ -88,6 +93,11 @@ def test_repo_sources_yaml_matches_approved_mvp_list() -> None:
             assert config.article_title_selector == expected["article_title_selector"]
             assert config.max_items == expected["max_items"]
             assert config.ignore_robots is expected["ignore_robots"]
+            assert config.browser_channel == expected["browser_channel"]
+            assert config.browser_locale == expected["browser_locale"]
+            assert config.browser_timezone == expected["browser_timezone"]
+            assert config.accept_language == expected["accept_language"]
+            assert config.browser_profile_dir == expected["browser_profile_dir"]
 
     google = configs[-1]
     assert google.type == GOOGLE_NEWS_CONFIG["type"]
@@ -151,6 +161,12 @@ sources:
     assert config.site_delay_seconds == 2.0
     assert config.page_timeout_seconds == 30.0
     assert config.ignore_robots is False
+    assert config.browser_channel is None
+    assert config.browser_locale is None
+    assert config.browser_timezone is None
+    assert config.accept_language is None
+    assert config.user_agent is None
+    assert config.browser_profile_dir is None
 
 
 def test_playwright_source_uses_defaults_and_requires_link_selector(tmp_path: Path) -> None:
@@ -173,6 +189,12 @@ sources:
     assert config.max_items == 20
     assert config.site_delay_seconds == 2.0
     assert config.ignore_robots is False
+    assert config.browser_channel is None
+    assert config.browser_locale is None
+    assert config.browser_timezone is None
+    assert config.accept_language is None
+    assert config.user_agent is None
+    assert config.browser_profile_dir is None
 
     missing = _write(
         tmp_path,

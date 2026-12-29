@@ -150,6 +150,7 @@ def collect_source(
 
     fetched = len(raw_items)
     prepared: list[_PreparedItem] = []
+    # if news is older than 12hrs we skip it.
     skipped = 0
     fetched_at_utc = _to_utc(effective_now) or utcnow()
     cutoff = fetched_at_utc - timedelta(hours=max_age_hours)

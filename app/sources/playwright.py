@@ -9,11 +9,15 @@ Requests are paced by `site_delay_seconds`.
 from __future__ import annotations
 
 import logging
+import platform
+import re
+import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
@@ -28,8 +32,137 @@ from app.sources.urls import InvalidURL, normalize_url
 ROBOTS_AGENT = "PakistanNewsAgent"
 ROBOTS_TIMEOUT_SECONDS = 20.0
 ROBOTS_HEADERS = {"User-Agent": "PakistanNewsAgent/0.1 (+Playwright listing scraper)"}
+DEFAULT_BROWSER_PROFILES_DIR = Path(".playwright-profiles")
+DEFAULT_LOCALES = {"fa": "fa-IR", "en": "en-US"}
+_UA_CHROME_VERSION = re.compile(r"Chrome/(\d+)")
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class PlatformProfile:
+    name: str
+    js_platform: str
+    ua_platform: str
+    platform_version: str
+    architecture: str
+    bitness: str
+    wow64: bool = False
+
+
+def detect_platform_profile() -> PlatformProfile:
+    system = platform.system()
+    machine = platform.machine().lower()
+    is_arm = machine in {"arm64", "aarch64"}
+    bitness = "64" if sys.maxsize > 2**32 else "32"
+    if system == "Windows":
+        return PlatformProfile(
+            name="Windows",
+            js_platform="Win32",
+            ua_platform="Windows NT 10.0; Win64; x64",
+            platform_version="10.0.0",
+            architecture="arm" if is_arm else "x86",
+            bitness=bitness,
+        )
+    if system == "Darwin":
+        return PlatformProfile(
+            name="macOS",
+            js_platform="MacIntel",
+            ua_platform="Macintosh; Intel Mac OS X 10_15_7",
+            platform_version="14.0.0",
+            architecture="arm" if is_arm else "x86",
+            bitness="64",
+        )
+    return PlatformProfile(
+        name="Linux",
+        js_platform="Linux x86_64",
+        ua_platform="X11; Linux x86_64",
+        platform_version="",
+        architecture="arm" if is_arm else "x86",
+        bitness=bitness,
+    )
+
+
+def default_locale(language: str) -> str:
+    return DEFAULT_LOCALES.get(language, "en-US")
+
+
+def _default_accept_language(locale: str) -> str:
+    tags: list[str] = []
+    if locale:
+        tags.append(locale)
+    base = locale.split("-", 1)[0] if locale else ""
+    if base and base not in tags:
+        tags.append(base)
+    for fallback in ("en-US", "en"):
+        if fallback not in tags and fallback.split("-", 1)[0] not in tags:
+            tags.append(fallback)
+    return ",".join(tags)
+
+
+def normalize_accept_language(value: str | None, *, locale: str) -> str:
+    """Return Chrome-style language tags without q-values (Chrome adds those)."""
+    source = value.strip() if value else ""
+    if not source:
+        return _default_accept_language(locale)
+    tags: list[str] = []
+    seen: set[str] = set()
+    for part in source.split(","):
+        tag = part.split(";", 1)[0].strip()
+        if tag and tag.lower() not in seen:
+            seen.add(tag.lower())
+            tags.append(tag)
+    return ",".join(tags) if tags else _default_accept_language(locale)
+
+
+def resolve_profile_dir(config: SourceConfig) -> Path:
+    if config.browser_profile_dir:
+        return Path(config.browser_profile_dir).expanduser()
+    return DEFAULT_BROWSER_PROFILES_DIR / config.id
+
+
+def build_user_agent(browser_version: str, profile: PlatformProfile) -> str:
+    major = browser_version.strip().split(".", 1)[0] or "0"
+    return (
+        f"Mozilla/5.0 ({profile.ua_platform}) AppleWebKit/537.36 "
+        f"(KHTML, like Gecko) Chrome/{major}.0.0.0 Safari/537.36"
+    )
+
+
+def build_user_agent_metadata(
+    browser_version: str,
+    profile: PlatformProfile,
+    *,
+    google_chrome: bool,
+    user_agent: str,
+) -> dict[str, object]:
+    major_match = _UA_CHROME_VERSION.search(user_agent)
+    major = major_match.group(1) if major_match else browser_version.strip().split(".", 1)[0]
+    full_version = browser_version.strip() or f"{major}.0.0.0"
+    if full_version.split(".", 1)[0] != major:
+        full_version = f"{major}.0.0.0"
+    brands: list[dict[str, str]] = [
+        {"brand": "Chromium", "version": major},
+        {"brand": "Not.A/Brand", "version": "24"},
+    ]
+    full_version_list: list[dict[str, str]] = [
+        {"brand": "Chromium", "version": full_version},
+    ]
+    if google_chrome:
+        brands.append({"brand": "Google Chrome", "version": major})
+        full_version_list.append({"brand": "Google Chrome", "version": full_version})
+    return {
+        "brands": brands,
+        "fullVersionList": full_version_list,
+        "fullVersion": full_version,
+        "platform": profile.name,
+        "platformVersion": profile.platform_version,
+        "architecture": profile.architecture,
+        "model": "",
+        "mobile": False,
+        "bitness": profile.bitness,
+        "wow64": profile.wow64,
+    }
 
 
 class PlaywrightError(Exception):
@@ -68,14 +201,32 @@ class BrowserSession(Protocol):
 
 
 class PlaywrightBrowserSession:
-    """One headless Chromium session reused for a listing and its articles."""
+    """One persistent headless browser profile reused for a source's fetches."""
 
-    def __init__(self, *, timeout_ms: int) -> None:
+    def __init__(
+        self,
+        *,
+        profile_dir: Path,
+        timeout_ms: int,
+        channel: str | None = None,
+        locale: str = "fa-IR",
+        timezone_id: str | None = None,
+        accept_language: str | None = None,
+        user_agent: str | None = None,
+        platform_profile: PlatformProfile | None = None,
+    ) -> None:
+        self._profile_dir = Path(profile_dir)
         self._timeout_ms = timeout_ms
+        self._channel = channel or None
+        self._locale = locale
+        self._timezone_id = timezone_id
+        self._accept_language = accept_language
+        self._user_agent = user_agent
+        self._platform_profile = platform_profile
         self._playwright: object | None = None
-        self._browser: object | None = None
         self._context: object | None = None
         self._page: object | None = None
+        self._cdp: object | None = None
 
     def __enter__(self) -> PlaywrightBrowserSession:
         try:
@@ -86,40 +237,77 @@ class PlaywrightBrowserSession:
                 "`playwright install chromium`"
             ) from exc
         try:
+            self._profile_dir.mkdir(parents=True, exist_ok=True)
             self._playwright = sync_playwright().start()
-            self._browser = self._playwright.chromium.launch(headless=True)
-            self._context = self._browser.new_context(
-                locale="fa-IR",
-                timezone_id="Asia/Tehran",
-            )
-            self._context.route(
-                "**/*",
-                lambda route: (
-                    route.abort()
-                    if route.request.resource_type in {"image", "media", "font"}
-                    else route.continue_()
-                ),
-            )
-            self._page = self._context.new_page()
+            launch_kwargs: dict[str, object] = {
+                "user_data_dir": str(self._profile_dir),
+                "headless": True,
+                "locale": self._locale,
+            }
+            if self._channel:
+                launch_kwargs["channel"] = self._channel
+            if self._timezone_id:
+                launch_kwargs["timezone_id"] = self._timezone_id
+            context = self._playwright.chromium.launch_persistent_context(**launch_kwargs)
+            self._context = context
+            self._page = context.pages[0] if context.pages else context.new_page()
+            self._apply_browser_identity()
         except Exception as exc:
             self.close()
             raise PlaywrightError(
-                "could not launch Chromium; run `playwright install chromium`"
+                f"could not launch Chromium with profile {self._profile_dir}: {exc}"
             ) from exc
         return self
+
+    def _apply_browser_identity(self) -> None:
+        page = self._page
+        context = self._context
+        if page is None or context is None:
+            raise PlaywrightError("browser session is not started")
+        cdp = context.new_cdp_session(page)
+        self._cdp = cdp
+        version_info = cdp.send("Browser.getVersion")
+        product = str(version_info.get("product", ""))
+        if "/" in product:
+            browser_version = product.split("/", 1)[1]
+        else:
+            browser_version = str(version_info.get("revision", "0"))
+        profile = self._platform_profile or detect_platform_profile()
+        user_agent = self._user_agent or build_user_agent(browser_version, profile)
+        google_chrome = self._channel == "chrome" or product.startswith("Chrome/")
+        cdp.send(
+            "Emulation.setUserAgentOverride",
+            {
+                "userAgent": user_agent,
+                "acceptLanguage": normalize_accept_language(
+                    self._accept_language, locale=self._locale
+                ),
+                "platform": profile.js_platform,
+                "userAgentMetadata": build_user_agent_metadata(
+                    browser_version,
+                    profile,
+                    google_chrome=google_chrome,
+                    user_agent=user_agent,
+                ),
+            },
+        )
 
     def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
         self.close()
 
     def close(self) -> None:
-        for name in ("_context", "_browser"):
-            resource = getattr(self, name)
-            if resource is not None:
-                try:
-                    resource.close()
-                except Exception:
-                    pass
-                setattr(self, name, None)
+        if self._cdp is not None:
+            try:
+                self._cdp.detach()
+            except Exception:
+                pass
+            self._cdp = None
+        if self._context is not None:
+            try:
+                self._context.close()
+            except Exception:
+                pass
+            self._context = None
         if self._playwright is not None:
             try:
                 self._playwright.stop()
@@ -402,6 +590,18 @@ def parse_published_at(candidates: tuple[str, ...]) -> datetime | None:
     return None
 
 
+def make_browser_session(config: SourceConfig) -> PlaywrightBrowserSession:
+    return PlaywrightBrowserSession(
+        profile_dir=resolve_profile_dir(config),
+        timeout_ms=int(config.page_timeout_seconds * 1000),
+        channel=config.browser_channel,
+        locale=config.browser_locale or default_locale(config.language),
+        timezone_id=config.browser_timezone,
+        accept_language=config.accept_language,
+        user_agent=config.user_agent,
+    )
+
+
 class PlaywrightAdapter(SourceAdapter):
     """Render a listing page and open each linked article page."""
 
@@ -421,9 +621,7 @@ class PlaywrightAdapter(SourceAdapter):
         if not config.listing_link_selector:
             raise ValueError("playwright sources require listing_link_selector")
         self._client = client
-        self._session_factory = session_factory or (
-            lambda: PlaywrightBrowserSession(timeout_ms=int(config.page_timeout_seconds * 1000))
-        )
+        self._session_factory = session_factory or (lambda: make_browser_session(config))
         self._sleep = sleep
         self._monotonic = monotonic
         self._log = log or logger

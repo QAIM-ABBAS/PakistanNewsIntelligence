@@ -4,17 +4,35 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 import pytest
 
+from app.sources import playwright as playwright_module
 from app.sources.config import SourceConfig
 from app.sources.playwright import (
     ArticleSnapshot,
     ListingLink,
+    PlatformProfile,
     PlaywrightAdapter,
     PlaywrightError,
+    build_user_agent,
+    build_user_agent_metadata,
+    default_locale,
+    make_browser_session,
+    normalize_accept_language,
     parse_published_at,
+    resolve_profile_dir,
+)
+
+WINDOWS = PlatformProfile(
+    name="Windows",
+    js_platform="Win32",
+    ua_platform="Windows NT 10.0; Win64; x64",
+    platform_version="10.0.0",
+    architecture="x86",
+    bitness="64",
 )
 
 
@@ -351,3 +369,104 @@ def test_parse_published_at_uses_first_valid_candidate_or_none() -> None:
     assert parse_published_at(("not a date", "2026-12-28T16:31:33Z")) == expected
     assert parse_published_at(()) is None
     assert parse_published_at(("not a date", "۱۴۰۵/۱۰/۰۷")) is None
+
+
+def test_accept_language_normalizes_q_values_and_defaults() -> None:
+    assert (
+        normalize_accept_language("fa-IR,fa;q=0.9,en-US;q=0.8,en;q=0.7", locale="fa-IR")
+        == "fa-IR,fa,en-US,en"
+    )
+    assert normalize_accept_language("fa-IR,fa;q=0.9,fa;q=0.8", locale="fa-IR") == "fa-IR,fa"
+    assert normalize_accept_language(None, locale="fa-IR") == "fa-IR,fa,en-US,en"
+    assert normalize_accept_language(None, locale="en-US") == "en-US,en"
+    assert normalize_accept_language(" ;q=0.5 ", locale="en-US") == "en-US,en"
+    assert default_locale("fa") == "fa-IR"
+    assert default_locale("en") == "en-US"
+
+
+def test_user_agent_and_client_hints_match_real_chrome_without_headless() -> None:
+    user_agent = build_user_agent("158.0.8127.37", WINDOWS)
+    assert user_agent == (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+    )
+    assert "Headless" not in user_agent
+
+    metadata = build_user_agent_metadata(
+        "158.0.8127.37",
+        WINDOWS,
+        google_chrome=True,
+        user_agent=user_agent,
+    )
+    assert metadata["brands"] == [
+        {"brand": "Chromium", "version": "158"},
+        {"brand": "Not.A/Brand", "version": "24"},
+        {"brand": "Google Chrome", "version": "158"},
+    ]
+    assert metadata["fullVersionList"] == [
+        {"brand": "Chromium", "version": "158.0.8127.37"},
+        {"brand": "Google Chrome", "version": "158.0.8127.37"},
+    ]
+    assert metadata["fullVersion"] == "158.0.8127.37"
+    assert metadata["platform"] == "Windows"
+    assert metadata["platformVersion"] == "10.0.0"
+    assert metadata["architecture"] == "x86"
+    assert metadata["bitness"] == "64"
+    assert metadata["mobile"] is False
+
+    chromium_metadata = build_user_agent_metadata(
+        "161.0.8219.4",
+        WINDOWS,
+        google_chrome=False,
+        user_agent=build_user_agent("161.0.8219.4", WINDOWS),
+    )
+    assert chromium_metadata["brands"] == [
+        {"brand": "Chromium", "version": "161"},
+        {"brand": "Not.A/Brand", "version": "24"},
+    ]
+
+
+def test_profile_dir_defaults_per_source_and_accepts_override() -> None:
+    assert resolve_profile_dir(_config()) == Path(".playwright-profiles") / "pw-fa"
+    assert resolve_profile_dir(_config(browser_profile_dir="custom/profile")) == Path(
+        "custom/profile"
+    )
+
+
+def test_make_browser_session_passes_persona_profile_and_timeout(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    captured: dict[str, object] = {}
+
+    class FakeSession:
+        def __init__(self, **kwargs: object) -> None:
+            captured.update(kwargs)
+
+    monkeypatch.setattr(playwright_module, "PlaywrightBrowserSession", FakeSession)
+    profile_dir = tmp_path / "profile"
+    config = _config(
+        browser_channel="chrome",
+        browser_locale="en-PK",
+        browser_timezone="Asia/Karachi",
+        accept_language="en-PK,en,ur",
+        user_agent="Custom UA",
+        browser_profile_dir=str(profile_dir),
+        page_timeout_seconds=12.5,
+    )
+    make_browser_session(config)
+    assert captured == {
+        "profile_dir": profile_dir,
+        "timeout_ms": 12500,
+        "channel": "chrome",
+        "locale": "en-PK",
+        "timezone_id": "Asia/Karachi",
+        "accept_language": "en-PK,en,ur",
+        "user_agent": "Custom UA",
+    }
+
+    captured.clear()
+    make_browser_session(_config())
+    assert captured["profile_dir"] == Path(".playwright-profiles") / "pw-fa"
+    assert captured["locale"] == "fa-IR"
+    assert captured["channel"] is None
+    assert captured["timezone_id"] is None
