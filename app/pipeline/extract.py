@@ -30,8 +30,13 @@ class ExtractStage(Stage):
         self._min_chars = min_chars
 
     def process(self, item: Item, ctx: StageContext) -> None:
+        min_chars = (
+            ctx.runtime_config.settings.extract_min_chars
+            if ctx.runtime_config is not None
+            else self._min_chars
+        )
         body = item.body.strip() if isinstance(item.body, str) else ""
-        if len(body) < self._min_chars:
+        if len(body) < min_chars:
             source = ctx.repos.sources.get(item.source_id)
             can_fetch_page = (
                 self._extractor is not None

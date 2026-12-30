@@ -9,6 +9,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.runtime_config import RuntimeConfig, resolve_item_template
 from app.core.statuses import ItemStatus
 from app.db.models import utcnow
 from app.db.repositories import Repositories
@@ -48,6 +49,7 @@ def notify_pending_approvals(
     approver_ids: Sequence[int | str],
     now: datetime | None = None,
     logger: logging.Logger | None = None,
+    runtime_config: RuntimeConfig | None = None,
 ) -> list[NotificationOutcome]:
     """Send drafts for `pending_approval` items to approvers without a notification row.
 
@@ -89,6 +91,7 @@ def notify_pending_approvals(
                 source_name=item.source.name,
                 url=item.canonical_url,
                 event_at=item.published_at or item.fetched_at,
+                template=resolve_item_template(repos, item, active_config=runtime_config),
             )
             pending.append(_PendingDraft(item_id=item.id, text=text, missing_approver_ids=missing))
 

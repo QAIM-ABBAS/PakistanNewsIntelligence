@@ -18,6 +18,8 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 | 5 — Persian writing | **Done and approved by the owner (2026-12-28)** |
 | 6 — Approval and publishing | **Done and approved by the owner (2026-12-30)**, including live Telegram verification |
 | 7 — Production | **Implemented (2026-12-30)**; VPS deployment and the 3-day unattended approval-mode run are pending the owner's server run and approval |
+| M0 — Manager bot audit | **Done and approved by the owner (2026-12-30)** |
+| M1 — Config foundation | **Implemented (2026-12-30)**; awaiting owner review and approval |
 
 ## Owner decisions
 
@@ -264,6 +266,41 @@ Local verification steps:
 4. Trigger/observe admin alerts in Telegram and run `python -m app.reporting --days 3` after the 3-day approval-mode run; check the SQL queries in the guide for no lost or double-posted items.
 5. Phase 7 is complete only after the 3-day unattended approval-mode run passes on the VPS and the owner approves it.
 
+## Phase M1 — config foundation
+
+What Phase M1 adds (manager bot plan, first implementation phase; no manager bot UI or editing handlers yet):
+
+- **Database-backed config tables** (`app/db/models.py`, migration `0007_config_foundation`): `settings`, immutable `config_versions` snapshots (one active via partial unique index), `prompt_versions` (one active per prompt key), `admins`, append-only `audit_log`, `process_heartbeats`, plus nullable `items.config_version_id` foreign key (`ON DELETE SET NULL`). Downgrade removes them cleanly.
+- **One-time idempotent seed** (`app/core/config_service.py`, `python -m app.seed`): seeds editable settings from `.env`, both prompt files into `prompt_versions`, owner/approver roles into `admins` (owner IDs from `TELEGRAM_OWNER_IDS`, falling back to `TELEGRAM_APPROVER_IDS`; existing rows are never overwritten), and one initial config snapshot from `config/sources.yaml`, `config/filters.yaml`, default post template and prompt references. Re-running the seed after DB edits changes nothing. Secrets stay in `.env` and are never written to config tables.
+- **Validated, versioned, audited and reversible changes** (`app/core/config_service.py`): `set_setting`, `set_sources`, `set_filters`, `set_template`, `set_prompt`, `activate_prompt_version` and `revert_config_version` validate input before writing, record who/what/old/new/when in `audit_log`, create a new active snapshot (history stays immutable), and roll back by activating a new snapshot with `reverted_from_id`. Invalid or non-editable settings (including secrets) raise `ValueError` and leave the DB unchanged.
+- **Runtime config with safe fallback** (`app/core/runtime_config.py`): `load_runtime_config` reads the active snapshot from the DB; on an unseeded/test DB it falls back to DB rows plus env/files so prior behavior and old tests are unchanged. Only editable settings are snapshotted; infrastructure paths/URLs and secrets are re-applied from `.env` validation.
+- **Per-cycle reload without restart**: `fetcher`, `processor` and `bot` load the active runtime config at the start of every cycle. Fetcher reloads sources, max age and newly fetched item config pinning; processor rebuilds stages/providers when settings change; bot reloads publishing mode, channel, approvers, admin alert recipients/policy, timeouts, log level and template. Approval callbacks resolve live approvers/channel/template at callback time. All three record `process_heartbeats` (start + each cycle, including errors).
+- **One item, one config version**: fetched items store `config_version_id` from the active snapshot. Stages, writing/selection prompts/models, spend limit, publishing mode/channel and post/draft template use the item's pinned snapshot; rows without a pin (legacy/test rows) fall back to the active config or existing constructor defaults.
+- **Prompts and provider overrides** (`app/ai/base.py`, `app/ai/nvidia.py`, `app/publishing/templates.py`): per-item prompt text/version/model overrides; `NvidiaProvider` keeps the Lightning `enable_thinking: false` behavior for the effective writing model; post and draft formatting accept template labels (`source_label`, `date_label`, `link_label`) while keeping the existing Persian defaults.
+- **Compose/seed wiring** (`compose.yaml`, `.env.example`): `migrate` now runs `alembic -c alembic.ini upgrade head && python -m app.seed`; `TELEGRAM_OWNER_IDS` is documented and passed through.
+- **Tests**: 413 total passing (unit + integration). New `tests/integration/test_phase_m1.py` covers seed idempotency/no-overwrite, settings/sources/filters/template/prompt versioning and audit, validation failures leaving the DB unchanged, prompt activate/rollback, snapshot revert, unseeded fallback, per-item pinning through select/write/template after active changes, fetcher/processor/bot per-cycle reload without restart, and heartbeats; migration tests cover the new columns, indexes, check constraint, FK and downgrade round-trip.
+
+Run and verify Phase M1 locally:
+
+```powershell
+# apply migration 0007 and seed the DB once (safe to re-run; never overwrites DB edits)
+.\.venv\Scripts\alembic.exe -c alembic.ini upgrade head
+.\.venv\Scripts\python.exe -m app.seed
+
+# lint, format check and full offline test suite
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\ruff.exe format --check .
+.\.venv\Scripts\python.exe -m pytest
+```
+
+Local verification steps:
+
+1. `.\.venv\Scripts\python.exe -m pytest` — all 413 tests pass without network access.
+2. `.\.venv\Scripts\ruff.exe check .` and `.\.venv\Scripts\ruff.exe format --check .` — clean.
+3. Confirm `config_versions` has one active row, `settings` has all editable keys (no secrets), `prompt_versions` has active `scoring-v1` and `writing-v1`, and `admins` contains the configured owner ID(s); run `python -m app.seed` again and confirm nothing changes.
+4. With the processes running, change a setting through `app.core.config_service` (for example `COLLECTION_MAX_AGE_HOURS` or `NVIDIA_WRITING_MODEL`, actor `owner:<id>`): within the next cycle the fetcher/processor/bot logs and behavior reflect it without a restart, a new `config_versions` row is active, `audit_log` has the old/new values, and `revert_config_version` restores the prior snapshot.
+5. Verify old items without a pin keep working, and newly fetched items store `items.config_version_id`; changing the active config afterwards does not alter the prompt/model/template used for an already pinned item.
+
 ## Phase 0 — source check
 
 The probe and its unit tests need only Python 3.13's standard library (no venv or pip installs needed for that script).
@@ -293,8 +330,8 @@ alembic.ini                      Alembic config (URL comes from DATABASE_URL)
 config/sources.yaml              approved MVP sources (all enabled) plus opt-in disabled google-news-en
 config/filters.yaml              Phase 4 keywords and dedupe/selection thresholds
 .github/workflows/ci.yml         lint + format check + migrate + tests with a pgvector service
-app/core/                        statuses, settings, UTC logging, filters config loader, categories, shared spend helpers
-app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links, 0003_outputs_created_at, 0004_approval_notifications, 0005_item_embedding_tag, 0006_alert_states)
+app/core/                        statuses, settings, UTC logging, filters config loader, categories, shared spend helpers, runtime config loader, config change/audit service
+app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links, 0003_outputs_created_at, 0004_approval_notifications, 0005_item_embedding_tag, 0006_alert_states, 0007_config_foundation)
 app/sources/                     source config loader, SourceAdapter, FakeSource, RSS/Google News/Playwright adapters, URL normalizer
 app/extraction.py                robots-aware page fetcher, per-site delay, trafilatura text extraction
 app/ai/                          AI provider interfaces, FakeAIProvider, NVIDIA scoring/writing/embedding provider, Jina embeddings provider, composite chat+embedding router, versioned prompts/ (scoring_v1, writing_v1), writing validation
@@ -302,12 +339,13 @@ app/publishing/                  Publisher/DraftNotifier/AdminNotifier interface
 app/pipeline/                    stages (extraction, dedupe, selection, Persian writing with spend cap, submission in approval/auto mode), draft notifications, similarity helpers, runner, collection, approve/reject/decision callback, two-phase send
 app/monitoring.py                Phase 7 admin alert detection and cooldown-deduplicated sending
 app/reporting.py                 Phase 7 fetched_at -> sent_at delay report and CLI
-app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection/writing loop), bot (aiogram approval callbacks + submit/notify/publish + admin alert cycle)
+app/seed.py                      idempotent one-time config seed CLI (`python -m app.seed`)
+app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection/writing loop), bot (aiogram approval callbacks + submit/notify/publish + admin alert cycle); all reload DB runtime config per cycle
 docs/vps-deployment.md           Phase 7 VPS deployment, backups/restore test, alerts, delay report and 3-day soak checklist
 scripts/backup_db.sh             daily PostgreSQL backup loop for the Compose backup service
 scripts/verify_backup.sh         tested restore into a throwaway database (tables, pgvector, row counts)
 tests/unit/                      status, settings, filters, scoring, writing, similarity, NVIDIA/Jina/composite providers, sources config, URLs, RSS/Google News/Playwright adapters, extraction/robots, processor/fetcher/bot loops, Telegram publisher/notifier/admin notifier and templates, fakes, logging, reporting, Phase 5 sample-shape tests
-tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Persian writing/spend cap, Phase 4 labelled-set evaluation, Phase 6 approval/publishing no-double-post, Phase 7 alerts/report/backup-restore, migrations)
+tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Persian writing/spend cap, Phase 4 labelled-set evaluation, Phase 6 approval/publishing no-double-post, Phase 7 alerts/report/backup-restore, Phase M1 config seed/versioning/reload/pinning/heartbeats, migrations)
 tests/fixtures/google_news/      saved Google News RSS, wrapper page and batchexecute fixtures (no live network in tests)
 tests/fixtures/extraction/       saved article HTML fixture for trafilatura extraction tests
 tests/fixtures/phase4/           Phase 4 labelled set (20 post, 20 skip, duplicate pairs)

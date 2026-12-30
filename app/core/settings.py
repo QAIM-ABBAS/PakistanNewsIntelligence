@@ -29,6 +29,35 @@ DEFAULT_ALERT_QUEUE_MAX_ITEMS = 50
 DEFAULT_ALERT_QUEUE_MAX_AGE_SECONDS = 86400.0
 
 
+def _parse_telegram_user_ids(value: object, env_name: str) -> list[int]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return []
+        parts = [part.strip() for part in raw.split(",")]
+    elif isinstance(value, (list, tuple, set, frozenset)):
+        parts = list(value)
+    else:
+        raise ValueError(f"{env_name} must be a comma-separated list of user IDs")
+    user_ids: list[int] = []
+    for part in parts:
+        if isinstance(part, bool):
+            raise ValueError(f"{env_name} must contain positive integer user IDs")
+        if isinstance(part, int):
+            number = part
+        elif isinstance(part, str) and part.isdigit():
+            number = int(part)
+        else:
+            raise ValueError(f"{env_name} must contain positive integer user IDs")
+        if number <= 0:
+            raise ValueError(f"{env_name} must contain positive integer user IDs")
+        if number not in user_ids:
+            user_ids.append(number)
+    return user_ids
+
+
 class Settings(BaseSettings):
     """Environment-driven settings. See `.env.example` for all variables."""
 
@@ -80,6 +109,8 @@ class Settings(BaseSettings):
     telegram_bot_token: str | None = None
     telegram_channel_id: str | None = None
     telegram_approver_ids: Annotated[list[int], NoDecode] = Field(default_factory=list)
+    # Bootstrap owner IDs from `.env`; falls back to approver IDs on first seed.
+    telegram_owner_ids: Annotated[list[int], NoDecode] = Field(default_factory=list)
     telegram_api_base_url: str = DEFAULT_TELEGRAM_API_BASE_URL
     telegram_timeout_seconds: float = Field(default=30.0, gt=0)
     # Phase 7 admin alerts (Telegram). Empty admin IDs fall back to approver IDs in the bot.
@@ -212,32 +243,12 @@ class Settings(BaseSettings):
     @field_validator("telegram_approver_ids", mode="before")
     @classmethod
     def _check_telegram_approver_ids(cls, value: object) -> list[int]:
-        if value is None:
-            return []
-        if isinstance(value, str):
-            raw = value.strip()
-            if not raw:
-                return []
-            parts = [part.strip() for part in raw.split(",")]
-        elif isinstance(value, (list, tuple, set, frozenset)):
-            parts = list(value)
-        else:
-            raise ValueError("TELEGRAM_APPROVER_IDS must be a comma-separated list of user IDs")
-        approver_ids: list[int] = []
-        for part in parts:
-            if isinstance(part, bool):
-                raise ValueError("TELEGRAM_APPROVER_IDS must contain positive integer user IDs")
-            if isinstance(part, int):
-                number = part
-            elif isinstance(part, str) and part.isdigit():
-                number = int(part)
-            else:
-                raise ValueError("TELEGRAM_APPROVER_IDS must contain positive integer user IDs")
-            if number <= 0:
-                raise ValueError("TELEGRAM_APPROVER_IDS must contain positive integer user IDs")
-            if number not in approver_ids:
-                approver_ids.append(number)
-        return approver_ids
+        return _parse_telegram_user_ids(value, "TELEGRAM_APPROVER_IDS")
+
+    @field_validator("telegram_owner_ids", mode="before")
+    @classmethod
+    def _check_telegram_owner_ids(cls, value: object) -> list[int]:
+        return _parse_telegram_user_ids(value, "TELEGRAM_OWNER_IDS")
 
     @field_validator("telegram_api_base_url")
     @classmethod

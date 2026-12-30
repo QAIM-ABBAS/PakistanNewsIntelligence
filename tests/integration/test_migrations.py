@@ -20,6 +20,12 @@ APP_TABLES = {
     "google_news_links",
     "approval_notifications",
     "alert_states",
+    "settings",
+    "config_versions",
+    "prompt_versions",
+    "admins",
+    "audit_log",
+    "process_heartbeats",
 }
 
 
@@ -103,6 +109,7 @@ def test_initial_migration_upgrade_downgrade_roundtrip(database_url: str) -> Non
             "published_at",
             "fetched_at",
             "status",
+            "config_version_id",
             "duplicate_of",
             "importance",
             "category",
@@ -151,6 +158,56 @@ def test_initial_migration_upgrade_downgrade_roundtrip(database_url: str) -> Non
             "chat_id",
             "last_sent_at",
         }
+        assert {column["name"] for column in inspector.get_columns("settings")} == {
+            "key",
+            "value",
+            "updated_at",
+            "updated_by",
+        }
+        assert {column["name"] for column in inspector.get_columns("config_versions")} == {
+            "id",
+            "config",
+            "is_active",
+            "created_at",
+            "created_by",
+            "note",
+            "reverted_from_id",
+        }
+        assert {column["name"] for column in inspector.get_columns("prompt_versions")} == {
+            "id",
+            "prompt_key",
+            "version",
+            "content",
+            "is_active",
+            "created_at",
+            "created_by",
+            "note",
+        }
+        assert {column["name"] for column in inspector.get_columns("admins")} == {
+            "telegram_user_id",
+            "role",
+            "created_at",
+            "created_by",
+        }
+        assert {column["name"] for column in inspector.get_columns("audit_log")} == {
+            "id",
+            "created_at",
+            "actor",
+            "action",
+            "entity_type",
+            "entity_id",
+            "old_value",
+            "new_value",
+            "details",
+        }
+        assert {column["name"] for column in inspector.get_columns("process_heartbeats")} == {
+            "process",
+            "started_at",
+            "last_seen_at",
+            "last_cycle_at",
+            "status",
+            "last_error",
+        }
 
         # Key constraints exist with their expected names.
         assert "uq_items_canonical_url" in {
@@ -171,6 +228,18 @@ def test_initial_migration_upgrade_downgrade_roundtrip(database_url: str) -> Non
         }
         assert "ix_outputs_created_at" in {
             index["name"] for index in inspector.get_indexes("outputs")
+        }
+        assert "uq_config_versions_active" in {
+            index["name"] for index in inspector.get_indexes("config_versions")
+        }
+        assert "uq_prompt_versions_one_active_per_key" in {
+            index["name"] for index in inspector.get_indexes("prompt_versions")
+        }
+        assert "fk_items_config_version_id_config_versions" in {
+            fk["name"] for fk in inspector.get_foreign_keys("items")
+        }
+        assert "ck_admins_role_valid" in {
+            check["name"] for check in inspector.get_check_constraints("admins")
         }
 
         # Downgrade removes every app table and enum type.

@@ -14,7 +14,7 @@ from app.ai.base import (
     ArticleForWriting,
     SummaryDraft,
 )
-from app.ai.scoring import load_scoring_prompt
+from app.ai.scoring import SCORING_PROMPT_VERSION, load_scoring_prompt
 from app.ai.writing import (
     WRITING_PROMPT_VERSION,
     SummaryValidationError,
@@ -82,6 +82,10 @@ class NvidiaProvider(AIProvider):
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
         max_tokens: int = DEFAULT_MAX_TOKENS,
         embed_batch_size: int = DEFAULT_EMBED_BATCH_SIZE,
+        scoring_prompt: str | None = None,
+        writing_prompt: str | None = None,
+        scoring_prompt_version: str | None = None,
+        writing_prompt_version: str | None = None,
         client: httpx.Client | None = None,
     ) -> None:
         if not api_key or not api_key.strip():
@@ -96,6 +100,16 @@ class NvidiaProvider(AIProvider):
             raise ValueError("model names must not be empty")
         if not base_url.startswith(("http://", "https://")):
             raise ValueError("base_url must be an http(s) URL")
+        scoring_prompt_text = (
+            scoring_prompt if scoring_prompt is not None else load_scoring_prompt()
+        )
+        writing_prompt_text = (
+            writing_prompt if writing_prompt is not None else load_writing_prompt()
+        )
+        if not scoring_prompt_text.strip():
+            raise ValueError("scoring prompt must not be empty")
+        if not writing_prompt_text.strip():
+            raise ValueError("writing prompt must not be empty")
         self._api_key = api_key.strip()
         self._scoring_model = scoring_model.strip()
         self._writing_model = writing_model.strip()
@@ -104,6 +118,10 @@ class NvidiaProvider(AIProvider):
         self._timeout = timeout
         self._max_tokens = max_tokens
         self._embed_batch_size = embed_batch_size
+        self._scoring_prompt = scoring_prompt_text
+        self._writing_prompt = writing_prompt_text
+        self._scoring_prompt_version = scoring_prompt_version or SCORING_PROMPT_VERSION
+        self._writing_prompt_version = writing_prompt_version or WRITING_PROMPT_VERSION
         self._owns_client = client is None
         self._client = client or httpx.Client(timeout=timeout)
 
@@ -156,9 +174,9 @@ class NvidiaProvider(AIProvider):
             "url": article.url,
         }
         payload: dict[str, object] = {
-            "model": self._scoring_model,
+            "model": article.model or self._scoring_model,
             "messages": [
-                {"role": "system", "content": load_scoring_prompt()},
+                {"role": "system", "content": article.prompt or self._scoring_prompt},
                 {
                     "role": "user",
                     "content": "Article data (JSON):\n"
@@ -183,10 +201,11 @@ class NvidiaProvider(AIProvider):
             "language": article.language,
             "url": article.url,
         }
+        writing_model = article.model or self._writing_model
         payload: dict[str, object] = {
-            "model": self._writing_model,
+            "model": writing_model,
             "messages": [
-                {"role": "system", "content": load_writing_prompt()},
+                {"role": "system", "content": article.prompt or self._writing_prompt},
                 {
                     "role": "user",
                     "content": "Article data (JSON):\n"
@@ -196,7 +215,7 @@ class NvidiaProvider(AIProvider):
             "temperature": 0,
             "max_tokens": self._max_tokens,
         }
-        if self._writing_model.lower().startswith(_NEMOTRON_LIGHTNING_PREFIX):
+        if writing_model.lower().startswith(_NEMOTRON_LIGHTNING_PREFIX):
             # Lightning is a reasoning model; structured writing must not spend the
             # budget on hidden reasoning tokens (which can also time out the request).
             payload["chat_template_kwargs"] = {"enable_thinking": False}
@@ -216,8 +235,8 @@ class NvidiaProvider(AIProvider):
         return SummaryDraft(
             title=written.title,
             summary=summary,
-            model=self._writing_model,
-            prompt_version=WRITING_PROMPT_VERSION,
+            model=writing_model,
+            prompt_version=article.prompt_version or self._writing_prompt_version,
             tokens_in=tokens_in,
             tokens_out=tokens_out,
         )

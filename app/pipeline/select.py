@@ -33,7 +33,21 @@ class SelectStage(Stage):
         self._keywords = tuple(prepare_keyword(keyword) for keyword in raw_keywords)
 
     def process(self, item: Item, ctx: StageContext) -> None:
-        if not matches_any_keyword(item.title, item.body, self._keywords):
+        runtime = ctx.runtime_config
+        if runtime is not None:
+            keywords = tuple(prepare_keyword(keyword) for keyword in runtime.filters.keywords)
+            selection = runtime.filters.selection
+            scoring_prompt = runtime.prompt("scoring")
+            prompt_text = scoring_prompt.content if scoring_prompt is not None else None
+            prompt_version = scoring_prompt.version if scoring_prompt is not None else None
+            model = runtime.settings.nvidia_scoring_model
+        else:
+            keywords = self._keywords
+            selection = self._selection
+            prompt_text = None
+            prompt_version = None
+            model = None
+        if not matches_any_keyword(item.title, item.body, keywords):
             ctx.repos.items.transition(item, ItemStatus.IRRELEVANT)
             return
 
@@ -45,6 +59,9 @@ class SelectStage(Stage):
                 body=item.body,
                 language=item.language,
                 url=item.canonical_url,
+                prompt=prompt_text,
+                prompt_version=prompt_version,
+                model=model,
             )
         )
         score = parse_score_response(raw)
@@ -54,8 +71,8 @@ class SelectStage(Stage):
             category=score.category.value,
         )
         if (
-            score.relevance >= self._selection.min_relevance
-            and score.importance >= self._selection.min_importance
+            score.relevance >= selection.min_relevance
+            and score.importance >= selection.min_importance
         ):
             ctx.repos.items.transition(item, ItemStatus.SELECTED)
         else:

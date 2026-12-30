@@ -44,14 +44,21 @@ class DedupeStage(Stage):
     def __init__(self, settings: DedupeSettings | None = None) -> None:
         self._settings = settings or default_filters_config().dedupe
 
-    def _text_for(self, item: Item) -> str:
+    def _text_for(self, item: Item, settings: DedupeSettings | None = None) -> str:
+        active = settings or self._settings
         return embedding_text(
             item.title,
             item.body,
-            max_chars=self._settings.embedding_max_chars,
+            max_chars=active.embedding_max_chars,
         )
 
-    def _ensure_embeddings(self, item: Item, candidates: list[Item], ctx: StageContext) -> bool:
+    def _ensure_embeddings(
+        self,
+        item: Item,
+        candidates: list[Item],
+        ctx: StageContext,
+        settings: DedupeSettings | None = None,
+    ) -> bool:
         """Ensure current item and cached candidates use the active provider/model tag.
 
         One batch request covers the current item plus any cached vectors from an old
@@ -65,14 +72,14 @@ class DedupeStage(Stage):
             texts: list[str] = []
             if item.embedding is None or item.embedding_tag != tag:
                 pending.append(item)
-                texts.append(self._text_for(item))
+                texts.append(self._text_for(item, settings))
             for candidate in candidates:
                 # Only re-embed candidates that already have a cached vector; never
                 # spend embedding calls on unprocessed rows with no vector yet.
                 if candidate.embedding is None or candidate.embedding_tag == tag:
                     continue
                 pending.append(candidate)
-                texts.append(self._text_for(candidate))
+                texts.append(self._text_for(candidate, settings))
             if not pending:
                 return True
             try:
@@ -99,7 +106,9 @@ class DedupeStage(Stage):
         return False
 
     def process(self, item: Item, ctx: StageContext) -> None:
-        settings = self._settings
+        settings = (
+            ctx.runtime_config.filters.dedupe if ctx.runtime_config is not None else self._settings
+        )
         window_start = ctx.now - timedelta(hours=settings.window_hours)
         candidates = ctx.repos.items.list_recent_originals(
             window_start=window_start,
@@ -130,7 +139,7 @@ class DedupeStage(Stage):
             return
 
         # 3. Multilingual embedding cosine similarity over the recent window.
-        if not self._ensure_embeddings(item, candidates, ctx):
+        if not self._ensure_embeddings(item, candidates, ctx, settings):
             ctx.repos.items.transition(item, ItemStatus.DEDUPED)
             return
         if ctx.ai is None:

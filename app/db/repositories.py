@@ -18,12 +18,18 @@ from app.core.statuses import (
     backoff_delay,
 )
 from app.db.models import (
+    Admin,
     AlertState,
     ApprovalNotification,
+    AuditLog,
+    ConfigVersion,
     GoogleNewsLink,
     Item,
     Output,
+    ProcessHeartbeat,
+    PromptVersion,
     Publication,
+    Setting,
     Source,
     utcnow,
 )
@@ -161,6 +167,7 @@ class ItemRepository:
         category: str | None = None,
         embedding: Sequence[float] | None = None,
         embedding_tag: str | None = None,
+        config_version_id: int | None = None,
     ) -> Item:
         item = Item(
             source_id=source_id,
@@ -176,6 +183,7 @@ class ItemRepository:
             category=category,
             embedding=list(embedding) if embedding is not None else None,
             embedding_tag=embedding_tag,
+            config_version_id=config_version_id,
         )
         self.session.add(item)
         self.session.flush()
@@ -195,6 +203,7 @@ class ItemRepository:
         body_origin: BodyOrigin = BodyOrigin.NONE,
         published_at: datetime | None = None,
         fetched_at: datetime | None = None,
+        config_version_id: int | None = None,
     ) -> tuple[Item, bool]:
         """Insert a NEW item unless its canonical_url already exists.
 
@@ -214,6 +223,7 @@ class ItemRepository:
                 fetched_at=fetched_at or utcnow(),
                 status=ItemStatus.NEW,
                 attempts=0,
+                config_version_id=config_version_id,
             )
             .on_conflict_do_nothing(constraint="uq_items_canonical_url")
             .returning(Item.id)
@@ -619,6 +629,300 @@ class AlertStateRepository:
         return state
 
 
+class SettingRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def get(self, key: str) -> Setting | None:
+        return self.session.get(Setting, key)
+
+    def get_value(self, key: str) -> object | None:
+        row = self.get(key)
+        return row.value if row is not None else None
+
+    def list_all(self) -> list[Setting]:
+        return list(self.session.scalars(select(Setting).order_by(Setting.key)))
+
+    def values(self) -> dict[str, object]:
+        return {row.key: row.value for row in self.list_all()}
+
+    def upsert(
+        self,
+        key: str,
+        value: object,
+        *,
+        updated_by: str,
+        updated_at: datetime | None = None,
+    ) -> Setting:
+        timestamp = updated_at or utcnow()
+        stmt = (
+            pg_insert(Setting)
+            .values(key=key, value=value, updated_at=timestamp, updated_by=updated_by)
+            .on_conflict_do_update(
+                index_elements=[Setting.key],
+                set_={"value": value, "updated_at": timestamp, "updated_by": updated_by},
+            )
+        )
+        self.session.execute(stmt)
+        self.session.flush()
+        row = self.get(key)
+        if row is None:
+            raise RuntimeError(f"setting {key!r} was not stored")
+        return row
+
+
+class ConfigVersionRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def get(self, version_id: int) -> ConfigVersion | None:
+        return self.session.get(ConfigVersion, version_id)
+
+    def get_active(self) -> ConfigVersion | None:
+        stmt = select(ConfigVersion).where(ConfigVersion.is_active.is_(True))
+        return self.session.scalars(stmt).first()
+
+    def list_all(self) -> list[ConfigVersion]:
+        return list(self.session.scalars(select(ConfigVersion).order_by(ConfigVersion.id)))
+
+    def count(self) -> int:
+        return int(self.session.scalar(select(func.count(ConfigVersion.id))) or 0)
+
+    def create_active(
+        self,
+        *,
+        config: dict[str, object],
+        created_by: str,
+        created_at: datetime | None = None,
+        note: str | None = None,
+        reverted_from_id: int | None = None,
+    ) -> ConfigVersion:
+        current = self.get_active()
+        if current is not None:
+            current.is_active = False
+            self.session.flush()
+        version = ConfigVersion(
+            config=config,
+            is_active=True,
+            created_at=created_at or utcnow(),
+            created_by=created_by,
+            note=note,
+            reverted_from_id=reverted_from_id,
+        )
+        self.session.add(version)
+        self.session.flush()
+        return version
+
+
+class PromptVersionRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def get(self, prompt_key: str, version: str) -> PromptVersion | None:
+        stmt = select(PromptVersion).where(
+            PromptVersion.prompt_key == prompt_key, PromptVersion.version == version
+        )
+        return self.session.scalars(stmt).first()
+
+    def get_active(self, prompt_key: str) -> PromptVersion | None:
+        stmt = select(PromptVersion).where(
+            PromptVersion.prompt_key == prompt_key, PromptVersion.is_active.is_(True)
+        )
+        return self.session.scalars(stmt).first()
+
+    def list_for_key(self, prompt_key: str) -> list[PromptVersion]:
+        stmt = (
+            select(PromptVersion)
+            .where(PromptVersion.prompt_key == prompt_key)
+            .order_by(PromptVersion.id)
+        )
+        return list(self.session.scalars(stmt))
+
+    def create(
+        self,
+        *,
+        prompt_key: str,
+        version: str,
+        content: str,
+        is_active: bool,
+        created_by: str,
+        created_at: datetime | None = None,
+        note: str | None = None,
+    ) -> PromptVersion:
+        if is_active:
+            for existing in self.list_for_key(prompt_key):
+                if existing.is_active:
+                    existing.is_active = False
+            self.session.flush()
+        row = PromptVersion(
+            prompt_key=prompt_key,
+            version=version,
+            content=content,
+            is_active=is_active,
+            created_at=created_at or utcnow(),
+            created_by=created_by,
+            note=note,
+        )
+        self.session.add(row)
+        self.session.flush()
+        return row
+
+    def set_active(self, prompt_key: str, version: str) -> PromptVersion:
+        rows = self.list_for_key(prompt_key)
+        target = next((row for row in rows if row.version == version), None)
+        if target is None:
+            raise LookupError(f"prompt {prompt_key!r} version {version!r} not found")
+        # Clear the previous active row first so the one-active-per-key partial
+        # unique index is never violated while switching versions.
+        for row in rows:
+            if row is not target and row.is_active:
+                row.is_active = False
+        self.session.flush()
+        target.is_active = True
+        self.session.flush()
+        return target
+
+
+class AdminRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def get(self, telegram_user_id: int) -> Admin | None:
+        return self.session.get(Admin, telegram_user_id)
+
+    def list_all(self) -> list[Admin]:
+        return list(self.session.scalars(select(Admin).order_by(Admin.telegram_user_id)))
+
+    def ensure_role(
+        self,
+        telegram_user_id: int,
+        role: str,
+        *,
+        created_by: str,
+        created_at: datetime | None = None,
+    ) -> tuple[Admin, bool]:
+        if role not in {"owner", "approver"}:
+            raise ValueError(f"unknown admin role: {role!r}")
+        admin = self.get(telegram_user_id)
+        if admin is None:
+            admin = Admin(
+                telegram_user_id=telegram_user_id,
+                role=role,
+                created_at=created_at or utcnow(),
+                created_by=created_by,
+            )
+            self.session.add(admin)
+            self.session.flush()
+            return admin, True
+        if admin.role != role:
+            admin.role = role
+            self.session.flush()
+            return admin, True
+        return admin, False
+
+
+class AuditLogRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def add(
+        self,
+        *,
+        actor: str,
+        action: str,
+        entity_type: str,
+        entity_id: str | None = None,
+        old_value: object | None = None,
+        new_value: object | None = None,
+        details: object | None = None,
+        created_at: datetime | None = None,
+    ) -> AuditLog:
+        row = AuditLog(
+            created_at=created_at or utcnow(),
+            actor=actor,
+            action=action,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            old_value=old_value,
+            new_value=new_value,
+            details=details,
+        )
+        self.session.add(row)
+        self.session.flush()
+        return row
+
+    def list_recent(self, limit: int = 100) -> list[AuditLog]:
+        stmt = select(AuditLog).order_by(AuditLog.id.desc()).limit(limit)
+        return list(self.session.scalars(stmt))
+
+
+class ProcessHeartbeatRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def get(self, process: str) -> ProcessHeartbeat | None:
+        return self.session.get(ProcessHeartbeat, process)
+
+    def list_all(self) -> list[ProcessHeartbeat]:
+        stmt = select(ProcessHeartbeat).order_by(ProcessHeartbeat.process)
+        return list(self.session.scalars(stmt))
+
+    def start(self, process: str, *, at: datetime | None = None) -> ProcessHeartbeat:
+        timestamp = at or utcnow()
+        row = self.get(process)
+        if row is None:
+            row = ProcessHeartbeat(
+                process=process,
+                started_at=timestamp,
+                last_seen_at=timestamp,
+                last_cycle_at=None,
+                status="running",
+                last_error=None,
+            )
+            self.session.add(row)
+        else:
+            row.started_at = timestamp
+            row.last_seen_at = timestamp
+            row.last_cycle_at = None
+            row.status = "running"
+            row.last_error = None
+        self.session.flush()
+        return row
+
+    def record(
+        self,
+        process: str,
+        *,
+        at: datetime | None = None,
+        cycle: bool = False,
+        status: str = "running",
+        error: str | None = None,
+    ) -> ProcessHeartbeat:
+        timestamp = at or utcnow()
+        row = self.get(process)
+        if row is None:
+            row = ProcessHeartbeat(
+                process=process,
+                started_at=timestamp,
+                last_seen_at=timestamp,
+                last_cycle_at=timestamp if cycle else None,
+                status=status,
+                last_error=error,
+            )
+            self.session.add(row)
+        else:
+            row.last_seen_at = timestamp
+            if cycle:
+                row.last_cycle_at = timestamp
+            row.status = status
+            if error is not None:
+                row.last_error = error[:MAX_ERROR_LENGTH]
+            elif cycle:
+                row.last_error = None
+        self.session.flush()
+        return row
+
+
 @dataclass(frozen=True, slots=True)
 class Repositories:
     """Bundle of repositories sharing one session/transaction."""
@@ -630,6 +934,12 @@ class Repositories:
     publications: PublicationRepository
     approval_notifications: ApprovalNotificationRepository
     alert_states: AlertStateRepository
+    settings: SettingRepository
+    config_versions: ConfigVersionRepository
+    prompt_versions: PromptVersionRepository
+    admins: AdminRepository
+    audit_log: AuditLogRepository
+    process_heartbeats: ProcessHeartbeatRepository
 
     @classmethod
     def for_session(cls, session: Session) -> Repositories:
@@ -641,4 +951,10 @@ class Repositories:
             publications=PublicationRepository(session),
             approval_notifications=ApprovalNotificationRepository(session),
             alert_states=AlertStateRepository(session),
+            settings=SettingRepository(session),
+            config_versions=ConfigVersionRepository(session),
+            prompt_versions=PromptVersionRepository(session),
+            admins=AdminRepository(session),
+            audit_log=AuditLogRepository(session),
+            process_heartbeats=ProcessHeartbeatRepository(session),
         )

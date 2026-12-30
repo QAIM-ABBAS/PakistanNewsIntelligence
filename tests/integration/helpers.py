@@ -76,6 +76,7 @@ def seed_item(
     embedding: Sequence[float] | None = None,
     embedding_tag: str | None = None,
     next_retry_at: datetime | None = None,
+    config_version_id: int | None = None,
 ) -> Item:
     origin = body_origin
     if origin is None:
@@ -95,6 +96,7 @@ def seed_item(
             category=category,
             embedding=embedding,
             embedding_tag=embedding_tag,
+            config_version_id=config_version_id,
         )
         if next_retry_at is not None:
             item.next_retry_at = next_retry_at

@@ -18,9 +18,12 @@ from sqlalchemy import (
     Integer,
     Text,
     UniqueConstraint,
+    false,
     func,
+    text,
     true,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.statuses import BodyOrigin, ItemStatus, OutputKind
@@ -93,6 +96,15 @@ class Item(Base):
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     source_id: Mapped[str] = mapped_column(
         ForeignKey("sources.id", name="fk_items_source_id_sources"), nullable=False
+    )
+    # Config snapshot pinned when the item was fetched (NULL for legacy/test rows).
+    config_version_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "config_versions.id",
+            name="fk_items_config_version_id_config_versions",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
     )
     canonical_url: Mapped[str] = mapped_column(Text, nullable=False)
     title: Mapped[str] = mapped_column(Text, nullable=False)
@@ -191,6 +203,117 @@ class AlertState(Base):
     alert_key: Mapped[str] = mapped_column(Text, primary_key=True)
     chat_id: Mapped[str] = mapped_column(Text, primary_key=True)
     last_sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class Setting(Base):
+    """Current editable runtime setting value (env key -> JSON value, no secrets)."""
+
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(Text, primary_key=True)
+    value: Mapped[object] = mapped_column(JSONB, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_by: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class ConfigVersion(Base):
+    """Immutable snapshot of runtime configuration; exactly one row is active."""
+
+    __tablename__ = "config_versions"
+    __table_args__ = (
+        Index(
+            "uq_config_versions_active",
+            "is_active",
+            unique=True,
+            postgresql_where=text("is_active"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    config: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reverted_from_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "config_versions.id",
+            name="fk_config_versions_reverted_from_id_config_versions",
+        ),
+        nullable=True,
+    )
+
+
+class PromptVersion(Base):
+    """Versioned prompt content; one active version per prompt key."""
+
+    __tablename__ = "prompt_versions"
+    __table_args__ = (
+        UniqueConstraint("prompt_key", "version", name="uq_prompt_versions_prompt_key_version"),
+        Index(
+            "uq_prompt_versions_one_active_per_key",
+            "prompt_key",
+            unique=True,
+            postgresql_where=text("is_active"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    prompt_key: Mapped[str] = mapped_column(Text, nullable=False)
+    version: Mapped[str] = mapped_column(Text, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class Admin(Base):
+    """Telegram admins/roles. Owner rows are seeded from `.env` and cannot be added from chat."""
+
+    __tablename__ = "admins"
+    __table_args__ = (CheckConstraint("role IN ('owner', 'approver')", name="role_valid"),)
+
+    telegram_user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class AuditLog(Base):
+    """Append-only record of configuration/admin changes (who, what, old, new, when)."""
+
+    __tablename__ = "audit_log"
+    __table_args__ = (Index("ix_audit_log_created_at", "created_at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    actor: Mapped[str] = mapped_column(Text, nullable=False)
+    action: Mapped[str] = mapped_column(Text, nullable=False)
+    entity_type: Mapped[str] = mapped_column(Text, nullable=False)
+    entity_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    old_value: Mapped[object | None] = mapped_column(JSONB, nullable=True)
+    new_value: Mapped[object | None] = mapped_column(JSONB, nullable=True)
+    details: Mapped[object | None] = mapped_column(JSONB, nullable=True)
+
+
+class ProcessHeartbeat(Base):
+    """Last seen/cycle info written by each long-running process (manager health view)."""
+
+    __tablename__ = "process_heartbeats"
+
+    process: Mapped[str] = mapped_column(Text, primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_cycle_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(
+        Text, nullable=False, default="running", server_default="running"
+    )
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class ApprovalNotification(Base):

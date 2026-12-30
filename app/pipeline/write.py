@@ -53,24 +53,42 @@ class WriteStage(Stage):
             "output_price_per_million_usd", output_price_per_million_usd
         )
 
-    def _cost(self, tokens_in: int, tokens_out: int) -> Decimal:
+    def _cost(
+        self,
+        tokens_in: int,
+        tokens_out: int,
+        input_price: Decimal | None = None,
+        output_price: Decimal | None = None,
+    ) -> Decimal:
         return estimate_cost_usd(
             tokens_in,
             tokens_out,
-            input_price_per_million_usd=self._input_price,
-            output_price_per_million_usd=self._output_price,
+            input_price_per_million_usd=(
+                input_price if input_price is not None else self._input_price
+            ),
+            output_price_per_million_usd=(
+                output_price if output_price is not None else self._output_price
+            ),
         )
 
-    def _enforce_daily_limit(self, ctx: StageContext) -> None:
+    def _enforce_daily_limit(
+        self,
+        ctx: StageContext,
+        *,
+        daily_limit: Decimal | None = None,
+        input_price: Decimal | None = None,
+        output_price: Decimal | None = None,
+    ) -> None:
+        limit = daily_limit if daily_limit is not None else self._daily_limit
         day_start, next_day = utc_day_bounds(ctx.now)
         tokens_in, tokens_out = ctx.repos.outputs.token_totals_between(
             start=day_start, end=next_day
         )
-        spent = self._cost(tokens_in, tokens_out)
-        if spent >= self._daily_limit:
+        spent = self._cost(tokens_in, tokens_out, input_price, output_price)
+        if spent >= limit:
             raise DeferredError(
                 "daily AI spend limit reached: "
-                f"estimated ${spent:.6f} >= ${self._daily_limit:.6f}; "
+                f"estimated ${spent:.6f} >= ${limit:.6f}; "
                 f"retry after {next_day.isoformat()}",
                 retry_at=next_day,
             )
@@ -80,7 +98,28 @@ class WriteStage(Stage):
             raise PermanentError("write stage needs an AI provider")
         if item.source is None:
             raise PermanentError(f"item {item.id} has no source")
-        self._enforce_daily_limit(ctx)
+        runtime = ctx.runtime_config
+        if runtime is not None:
+            daily_limit = runtime.settings.ai_daily_spend_limit_usd
+            input_price = runtime.settings.nvidia_input_price_per_million_usd
+            output_price = runtime.settings.nvidia_output_price_per_million_usd
+            writing_prompt = runtime.prompt("writing")
+            prompt_text = writing_prompt.content if writing_prompt is not None else None
+            prompt_version = writing_prompt.version if writing_prompt is not None else None
+            model = runtime.settings.nvidia_writing_model
+        else:
+            daily_limit = self._daily_limit
+            input_price = self._input_price
+            output_price = self._output_price
+            prompt_text = None
+            prompt_version = None
+            model = None
+        self._enforce_daily_limit(
+            ctx,
+            daily_limit=daily_limit,
+            input_price=input_price,
+            output_price=output_price,
+        )
         headline_only = item.body_origin == BodyOrigin.NONE or not (item.body and item.body.strip())
         draft = ctx.ai.write_summary(
             ArticleForWriting(
@@ -90,6 +129,9 @@ class WriteStage(Stage):
                 source_name=item.source.name,
                 language=item.language,
                 url=item.canonical_url,
+                prompt=prompt_text,
+                prompt_version=prompt_version,
+                model=model,
             )
         )
         try:
@@ -109,7 +151,7 @@ class WriteStage(Stage):
             created_at=ctx.now,
         )
         ctx.repos.items.transition(item, ItemStatus.READY)
-        cost = self._cost(draft.tokens_in, draft.tokens_out)
+        cost = self._cost(draft.tokens_in, draft.tokens_out, input_price, output_price)
         logger.info(
             "writing item %d: output %d model=%s prompt_version=%s "
             "tokens_in=%d tokens_out=%d estimated_cost_usd=%.6f",

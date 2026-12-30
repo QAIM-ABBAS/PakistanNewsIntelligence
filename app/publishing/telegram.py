@@ -50,6 +50,11 @@ class _TelegramApi:
         self._owns_client = client is None
         self._client = client or httpx.Client(timeout=timeout)
 
+    def set_timeout(self, timeout: float) -> None:
+        if timeout <= 0:
+            raise ValueError("Telegram timeout must be > 0")
+        self._timeout = timeout
+
     def close(self) -> None:
         if self._owns_client:
             self._client.close()
@@ -108,6 +113,9 @@ class TelegramPublisher(Publisher):
     ) -> None:
         self._api = _TelegramApi(token=token, base_url=base_url, timeout=timeout, client=client)
 
+    def set_timeout(self, timeout: float) -> None:
+        self._api.set_timeout(timeout)
+
     def close(self) -> None:
         self._api.close()
 
@@ -136,6 +144,9 @@ class TelegramDraftNotifier(DraftNotifier):
         client: httpx.Client | None = None,
     ) -> None:
         self._api = _TelegramApi(token=token, base_url=base_url, timeout=timeout, client=client)
+
+    def set_timeout(self, timeout: float) -> None:
+        self._api.set_timeout(timeout)
 
     def close(self) -> None:
         self._api.close()
@@ -197,6 +208,9 @@ class TelegramAdminNotifier(AdminNotifier):
         client: httpx.Client | None = None,
     ) -> None:
         self._api = _TelegramApi(token=token, base_url=base_url, timeout=timeout, client=client)
+
+    def set_timeout(self, timeout: float) -> None:
+        self._api.set_timeout(timeout)
 
     def close(self) -> None:
         self._api.close()

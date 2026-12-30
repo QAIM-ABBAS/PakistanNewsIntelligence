@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import ClassVar
 
 from app.ai.base import AIProvider
+from app.core.runtime_config import RuntimeConfig
 from app.core.statuses import ItemStatus
 from app.db.models import Item, utcnow
 from app.db.repositories import Repositories
@@ -45,6 +46,9 @@ class StageContext:
     ai: AIProvider | None = None
     publisher: Publisher | None = None
     now: datetime = field(default_factory=utcnow)
+    # Effective runtime snapshot for this item (its pinned version, or the
+    # active cycle version when the row predates config pinning).
+    runtime_config: RuntimeConfig | None = None
 
 
 class Stage(ABC):

@@ -22,6 +22,10 @@ class ArticleForScoring:
     body: str | None
     language: str
     url: str
+    # Optional per-item overrides from the item's pinned config version.
+    prompt: str | None = None
+    prompt_version: str | None = None
+    model: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +47,10 @@ class ArticleForWriting:
     source_name: str
     language: str
     url: str
+    # Optional per-item overrides from the item's pinned config version.
+    prompt: str | None = None
+    prompt_version: str | None = None
+    model: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

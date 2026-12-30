@@ -24,6 +24,7 @@ x-app-environment: &app-environment
   TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
   TELEGRAM_CHANNEL_ID: ${TELEGRAM_CHANNEL_ID:-}
   TELEGRAM_APPROVER_IDS: ${TELEGRAM_APPROVER_IDS:-}
+  TELEGRAM_OWNER_IDS: ${TELEGRAM_OWNER_IDS:-}
   TELEGRAM_API_BASE_URL: ${TELEGRAM_API_BASE_URL:-https://api.telegram.org}
   TELEGRAM_TIMEOUT_SECONDS: ${TELEGRAM_TIMEOUT_SECONDS:-30}
   TELEGRAM_ADMIN_CHAT_IDS: ${TELEGRAM_ADMIN_CHAT_IDS:-}
@@ -61,7 +62,10 @@ services:
 
   migrate:
     <<: *app
-    command: ["alembic", "-c", "alembic.ini", "upgrade", "head"]
+    command:
+      - "sh"
+      - "-c"
+      - "alembic -c alembic.ini upgrade head && python -m app.seed"
     restart: "no"
     depends_on:
       db:

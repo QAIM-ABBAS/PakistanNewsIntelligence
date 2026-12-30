@@ -113,7 +113,7 @@ def test_pg_dump_restores_into_scratch_database(
             revision = connection.execute(
                 sa.text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            assert revision == "0006_alert_states"
+            assert revision == "0007_config_foundation"
             source_count = connection.execute(
                 sa.text("SELECT count(*) FROM sources WHERE id = 'fake-fa'")
             ).scalar_one()

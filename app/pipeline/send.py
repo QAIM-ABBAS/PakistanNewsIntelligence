@@ -7,11 +7,13 @@ and is never resent automatically (the post may already be live).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.runtime_config import RuntimeConfig, resolve_item_template
 from app.core.statuses import ItemStatus
 from app.db.models import Item, Output, utcnow
 from app.db.repositories import Repositories
@@ -28,13 +30,19 @@ class SendOutcome:
     error: str | None = None
 
 
-def _message_text(output: Output, item: Item, source_name: str) -> str:
+def _message_text(
+    output: Output,
+    item: Item,
+    source_name: str,
+    template: Mapping[str, str] | None = None,
+) -> str:
     return format_post_message(
         title=output.title_text,
         summary=output.body_text,
         source_name=source_name,
         url=item.canonical_url,
         event_at=item.published_at or item.fetched_at,
+        template=template,
     )
 
 
@@ -44,6 +52,7 @@ def send_one_approved(
     *,
     channel: str,
     now: datetime | None = None,
+    runtime_config: RuntimeConfig | None = None,
 ) -> SendOutcome | None:
     """Send the next `approved` item to `channel`. Returns None when none is due."""
     claim_now = now or utcnow()
@@ -67,7 +76,11 @@ def send_one_approved(
             repos.items.record_failure(item, error, now=claim_now, permanent=True)
             return SendOutcome(item_id=item_id, status=item.status, error=error)
         source_name = item.source.name
-        message = OutgoingMessage(channel=channel, text=_message_text(output, item, source_name))
+        template = resolve_item_template(repos, item, active_config=runtime_config)
+        message = OutgoingMessage(
+            channel=channel,
+            text=_message_text(output, item, source_name, template),
+        )
         repos.items.transition(item, ItemStatus.SENDING)
         publication_id = publication.id
 
@@ -108,11 +121,18 @@ def send_approved(
     *,
     channel: str,
     now: datetime | None = None,
+    runtime_config: RuntimeConfig | None = None,
 ) -> list[SendOutcome]:
     """Drain all `approved` items for `channel`. Items in `sending` are never touched."""
     outcomes: list[SendOutcome] = []
     while True:
-        outcome = send_one_approved(session_factory, publisher, channel=channel, now=now)
+        outcome = send_one_approved(
+            session_factory,
+            publisher,
+            channel=channel,
+            now=now,
+            runtime_config=runtime_config,
+        )
         if outcome is None:
             break
         outcomes.append(outcome)

@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
 
 APPROVE_ACTION = "approve"
 REJECT_ACTION = "reject"
 APPROVE_PREFIX = f"{APPROVE_ACTION}:"
 REJECT_PREFIX = f"{REJECT_ACTION}:"
+DEFAULT_POST_TEMPLATE: dict[str, str] = {
+    "source_label": "منبع:",
+    "date_label": "تاریخ:",
+    "link_label": "لینک:",
+}
 
 
 def format_display_date(value: datetime) -> str:
@@ -24,16 +30,21 @@ def format_post_message(
     source_name: str,
     url: str,
     event_at: datetime,
+    template: Mapping[str, str] | None = None,
 ) -> str:
     """Channel post text: Persian title/summary, source, date and link."""
+    labels = DEFAULT_POST_TEMPLATE if template is None else template
+    source_label = labels.get("source_label", DEFAULT_POST_TEMPLATE["source_label"])
+    date_label = labels.get("date_label", DEFAULT_POST_TEMPLATE["date_label"])
+    link_label = labels.get("link_label", DEFAULT_POST_TEMPLATE["link_label"])
     sections = [title.strip()]
     if summary and summary.strip():
         sections.append(summary.strip())
     metadata = "\n".join(
         (
-            f"منبع: {source_name.strip()}",
-            f"تاریخ: {format_display_date(event_at)}",
-            f"لینک: {url}",
+            f"{source_label} {source_name.strip()}",
+            f"{date_label} {format_display_date(event_at)}",
+            f"{link_label} {url}",
         )
     )
     sections.append(metadata)

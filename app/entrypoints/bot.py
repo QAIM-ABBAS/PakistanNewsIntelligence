@@ -14,8 +14,13 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.types import CallbackQuery
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.config_service import (
+    record_process_heartbeat,
+    start_process_heartbeat,
+)
 from app.core.logging import configure_logging, get_logger
 from app.core.publishing import PublishingMode
+from app.core.runtime_config import RuntimeConfig, load_runtime_config
 from app.core.settings import Settings
 from app.db.models import utcnow
 from app.db.repositories import Repositories
@@ -25,6 +30,7 @@ from app.pipeline.approve import DecisionOutcome, handle_approval_callback
 from app.pipeline.notify import NotificationOutcome, notify_pending_approvals
 from app.pipeline.runner import StageOutcome, run_stage_once
 from app.pipeline.send import SendOutcome, send_approved
+from app.pipeline.stage import describe_error
 from app.pipeline.submit import SubmitStage
 from app.publishing.base import AdminNotifier, DraftNotifier, Publisher
 from app.publishing.telegram import (
@@ -69,6 +75,7 @@ def run_bot_cycle(
     alert_policy: AlertPolicy | None = None,
     now: datetime | None = None,
     logger: logging.Logger | None = None,
+    runtime_config: RuntimeConfig | None = None,
 ) -> BotCycleResult:
     """Submit ready items, notify approvers (approval mode), then publish approved items."""
     log = logger or logging.getLogger(__name__)
@@ -81,7 +88,12 @@ def run_bot_cycle(
     stage = SubmitStage(mode=mode, channel=channel)
     submitted: list[StageOutcome] = []
     while True:
-        outcome = run_stage_once(session_factory, stage, now=timestamp)
+        outcome = run_stage_once(
+            session_factory,
+            stage,
+            now=timestamp,
+            runtime_config=runtime_config,
+        )
         if outcome is None:
             break
         submitted.append(outcome)
@@ -110,6 +122,7 @@ def run_bot_cycle(
             approver_ids=approver_ids,
             now=timestamp,
             logger=log,
+            runtime_config=runtime_config,
         )
         for notification in notifications:
             if notification.error is None:
@@ -120,7 +133,13 @@ def run_bot_cycle(
                     notification.message_id,
                 )
 
-    sends = send_approved(session_factory, publisher, channel=channel, now=timestamp)
+    sends = send_approved(
+        session_factory,
+        publisher,
+        channel=channel,
+        now=timestamp,
+        runtime_config=runtime_config,
+    )
     for send in sends:
         if send.error:
             log.warning(
@@ -185,8 +204,13 @@ def make_decision_handler(
     allowed_user_ids: Sequence[int],
     channel: str,
     logger: logging.Logger | None = None,
+    config_loader: Callable[[], RuntimeConfig] | None = None,
 ) -> Callable[[CallbackQuery], Awaitable[None]]:
-    """Build the aiogram callback handler for Approve/Reject button taps."""
+    """Build the aiogram callback handler for Approve/Reject button taps.
+
+    When `config_loader` is provided, allowed approvers and the target channel
+    are resolved from the active DB config at callback time (no restart needed).
+    """
     allowed = frozenset(int(value) for value in allowed_user_ids)
     log = logger or logging.getLogger(__name__)
 
@@ -195,17 +219,27 @@ def make_decision_handler(
         chat_id = message.chat.id if message is not None else callback.from_user.id
         message_id = message.message_id if message is not None else 0
         try:
+            runtime: RuntimeConfig | None = None
+            resolved_allowed = allowed
+            resolved_channel = channel
+            if config_loader is not None:
+                runtime = await asyncio.to_thread(config_loader)
+                resolved_allowed = frozenset(
+                    int(value) for value in runtime.settings.telegram_approver_ids
+                )
+                resolved_channel = runtime.settings.telegram_channel_id or channel
             outcome: DecisionOutcome = await asyncio.to_thread(
                 handle_approval_callback,
                 session_factory,
                 notifier,
                 callback_data=callback.data,
                 user_id=callback.from_user.id,
-                allowed_user_ids=allowed,
-                channel=channel,
+                allowed_user_ids=resolved_allowed,
+                channel=resolved_channel,
                 chat_id=chat_id,
                 message_id=message_id,
                 logger=log,
+                runtime_config=runtime,
             )
         except Exception as exc:
             log.warning("approval callback failed: %s", exc)
@@ -260,34 +294,72 @@ async def run_bot(
         base_url=settings.telegram_api_base_url,
         timeout=settings.telegram_timeout_seconds,
     )
-    admin_chat_ids = settings.telegram_admin_chat_ids or settings.telegram_approver_ids
-    if not admin_chat_ids:
-        logger.warning(
-            "admin alerts disabled: set TELEGRAM_ADMIN_CHAT_IDS or TELEGRAM_APPROVER_IDS"
-        )
-    alert_policy = AlertPolicy.from_settings(settings)
+    current_log_level = [settings.log_level]
+    logged_admin_disabled = [False]
+
+    def load_config() -> RuntimeConfig:
+        runtime = load_runtime_config(session_factory, settings)
+        if runtime.settings.log_level != current_log_level[0]:
+            configure_logging(runtime.settings.log_level)
+            current_log_level[0] = runtime.settings.log_level
+        return runtime
+
     handler = make_decision_handler(
         session_factory,
         notifier,
         allowed_user_ids=settings.telegram_approver_ids,
         channel=channel,
         logger=logger,
+        config_loader=load_config,
     )
     dispatcher = build_dispatcher(handler)
 
     def cycle() -> BotCycleResult:
-        return run_bot_cycle(
-            session_factory,
-            publisher=publisher,
-            notifier=notifier,
-            mode=settings.publishing_mode,
-            channel=channel,
-            approver_ids=settings.telegram_approver_ids,
-            admin_notifier=admin_notifier,
-            admin_chat_ids=admin_chat_ids,
-            alert_policy=alert_policy,
-            logger=logger,
-        )
+        error_text: str | None = None
+        try:
+            runtime = load_config()
+            cfg = runtime.settings
+            publisher.set_timeout(cfg.telegram_timeout_seconds)
+            notifier.set_timeout(cfg.telegram_timeout_seconds)
+            admin_notifier.set_timeout(cfg.telegram_timeout_seconds)
+            active_channel = cfg.telegram_channel_id
+            if not active_channel:
+                raise ValueError("TELEGRAM_CHANNEL_ID is required for the bot process")
+            approver_ids = cfg.telegram_approver_ids
+            admin_chat_ids = cfg.telegram_admin_chat_ids or approver_ids
+            if not admin_chat_ids and not logged_admin_disabled[0]:
+                logger.warning(
+                    "admin alerts disabled: set TELEGRAM_ADMIN_CHAT_IDS or TELEGRAM_APPROVER_IDS"
+                )
+                logged_admin_disabled[0] = True
+            result = run_bot_cycle(
+                session_factory,
+                publisher=publisher,
+                notifier=notifier,
+                mode=cfg.publishing_mode,
+                channel=active_channel,
+                approver_ids=approver_ids,
+                admin_notifier=admin_notifier,
+                admin_chat_ids=admin_chat_ids,
+                alert_policy=AlertPolicy.from_settings(cfg),
+                logger=logger,
+                runtime_config=runtime,
+            )
+            return result
+        except Exception as exc:
+            error_text = describe_error(exc)
+            raise
+        finally:
+            try:
+                record_process_heartbeat(
+                    session_factory,
+                    "bot",
+                    at=utcnow(),
+                    status="running" if error_text is None else "error",
+                    error=error_text,
+                )
+            except Exception as exc:
+                logger.warning("could not record bot heartbeat: %s", exc)
 
     loop_task = asyncio.create_task(run_bot_loop(cycle, poll_seconds=poll_seconds, logger=logger))
     try:
@@ -319,6 +391,7 @@ def main() -> None:
     try:
         wait_for_database(engine, log)
         session_factory = make_session_factory(engine)
+        start_process_heartbeat(session_factory, "bot")
         _log_stuck_sending(log, session_factory)
         asyncio.run(run_bot(settings, session_factory, log=log))
     except KeyboardInterrupt:

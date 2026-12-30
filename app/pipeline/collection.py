@@ -132,6 +132,7 @@ def collect_source(
     *,
     now: datetime | None = None,
     max_age_hours: float = DEFAULT_MAX_AGE_HOURS,
+    config_version_id: int | None = None,
     logger: logging.Logger | None = None,
 ) -> SourceCollectionOutcome:
     """Fetch one source and store its new items; failures are recorded, not raised."""
@@ -181,6 +182,7 @@ def collect_source(
                     body_origin=item.body_origin,
                     published_at=item.published_at,
                     fetched_at=effective_now,
+                    config_version_id=config_version_id,
                 )
                 if created:
                     inserted += 1
@@ -221,6 +223,7 @@ def collect_sources(
     *,
     now: datetime | None = None,
     max_age_hours: float = DEFAULT_MAX_AGE_HOURS,
+    config_version_id: int | None = None,
     logger: logging.Logger | None = None,
 ) -> list[SourceCollectionOutcome]:
     """Collect every enabled source, isolating failures per source."""
@@ -237,6 +240,7 @@ def collect_sources(
                 adapter,
                 now=effective_now,
                 max_age_hours=max_age_hours,
+                config_version_id=config_version_id,
                 logger=log,
             )
         except Exception as exc:

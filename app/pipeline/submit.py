@@ -25,14 +25,21 @@ class SubmitStage(Stage):
         self._channel = cleaned_channel
 
     def process(self, item: Item, ctx: StageContext) -> None:
-        if self._mode is PublishingMode.AUTO:
+        runtime = ctx.runtime_config
+        if runtime is not None:
+            mode = runtime.settings.publishing_mode
+            channel = runtime.settings.telegram_channel_id
+        else:
+            mode = self._mode
+            channel = self._channel
+        if mode is PublishingMode.AUTO:
             output = ctx.repos.outputs.get_summary_for_item(item.id)
             if output is None:
                 raise PermanentError(f"item {item.id} has no summary output to auto-approve")
-            if self._channel is None:
+            if channel is None:
                 raise PermanentError("auto publishing mode requires a channel")
             ctx.repos.publications.create_placeholder(
-                output_id=output.id, channel=self._channel, approved_by="auto"
+                output_id=output.id, channel=channel, approved_by="auto"
             )
             ctx.repos.items.transition(item, ItemStatus.APPROVED)
             return

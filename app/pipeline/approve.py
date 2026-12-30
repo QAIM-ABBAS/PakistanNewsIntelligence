@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.runtime_config import RuntimeConfig, resolve_item_template
 from app.core.statuses import ItemStatus
 from app.db.models import Item
 from app.db.repositories import Repositories
@@ -102,6 +103,7 @@ def _decided_message_text(
     *,
     approved: bool,
     decided_by: str,
+    runtime_config: RuntimeConfig | None = None,
 ) -> str | None:
     with session_factory() as session:
         repos = Repositories.for_session(session)
@@ -117,6 +119,7 @@ def _decided_message_text(
             source_name=item.source.name,
             url=item.canonical_url,
             event_at=item.published_at or item.fetched_at,
+            template=resolve_item_template(repos, item, active_config=runtime_config),
         )
         return format_decision_text(original, approved=approved, decided_by=decided_by)
 
@@ -132,6 +135,7 @@ def handle_approval_callback(
     chat_id: str | int,
     message_id: str | int,
     logger: logging.Logger | None = None,
+    runtime_config: RuntimeConfig | None = None,
 ) -> DecisionOutcome:
     """Authorize and apply an Approve/Reject callback, then update the draft message.
 
@@ -180,7 +184,11 @@ def handle_approval_callback(
 
     try:
         decided_text = _decided_message_text(
-            session_factory, item_id, approved=approved, decided_by=str(user_id)
+            session_factory,
+            item_id,
+            approved=approved,
+            decided_by=str(user_id),
+            runtime_config=runtime_config,
         )
         if decided_text is not None:
             notifier.mark_decided(
