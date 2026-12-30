@@ -14,8 +14,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.ai.base import AIProvider
 from app.ai.composite import CompositeAIProvider
+from app.ai.jina import JinaEmbeddingProvider
 from app.ai.nvidia import NvidiaProvider
-from app.ai.voyage import VoyageEmbeddingProvider
 from app.core.embedding import EmbedProvider
 from app.core.filters import load_filters_config
 from app.core.logging import configure_logging, get_logger
@@ -103,8 +103,8 @@ def main() -> None:
     filters = load_filters_config(settings.filters_config_path)
     if not settings.nvidia_api_key:
         raise SystemExit("NVIDIA_API_KEY is required for scoring and writing; set it in .env")
-    if settings.embed_provider is EmbedProvider.VOYAGE and not settings.voyage_api_key:
-        raise SystemExit("VOYAGE_API_KEY is required when EMBED_PROVIDER=voyage; set it in .env")
+    if settings.embed_provider is EmbedProvider.JINA and not settings.jina_api_key:
+        raise SystemExit("JINA_API_KEY is required when EMBED_PROVIDER=jina; set it in .env")
     engine = make_engine(settings.database_url)
     try:
         wait_for_database(engine, log)
@@ -123,19 +123,18 @@ def main() -> None:
                     max_tokens=settings.nvidia_max_tokens,
                 )
             )
-            if settings.embed_provider is EmbedProvider.VOYAGE:
-                voyage_key = settings.voyage_api_key
-                if not voyage_key:
+            if settings.embed_provider is EmbedProvider.JINA:
+                jina_key = settings.jina_api_key
+                if not jina_key:
                     raise SystemExit(
-                        "VOYAGE_API_KEY is required when EMBED_PROVIDER=voyage; set it in .env"
+                        "JINA_API_KEY is required when EMBED_PROVIDER=jina; set it in .env"
                     )
                 embedder = stack.enter_context(
-                    VoyageEmbeddingProvider(
-                        api_key=voyage_key,
-                        model=settings.voyage_embedding_model,
-                        fallback_model=settings.voyage_embedding_model_fallback,
-                        base_url=settings.voyage_base_url,
-                        timeout=settings.voyage_timeout_seconds,
+                    JinaEmbeddingProvider(
+                        api_key=jina_key,
+                        model=settings.jina_embedding_model,
+                        base_url=settings.jina_base_url,
+                        timeout=settings.jina_timeout_seconds,
                     )
                 )
                 provider: AIProvider = CompositeAIProvider(chat=nvidia_provider, embedder=embedder)
@@ -146,8 +145,8 @@ def main() -> None:
                 "embedding provider: provider=%s model=%s tag=%s vector_dimension=%s",
                 settings.embed_provider.value,
                 (
-                    settings.voyage_embedding_model
-                    if settings.embed_provider is EmbedProvider.VOYAGE
+                    settings.jina_embedding_model
+                    if settings.embed_provider is EmbedProvider.JINA
                     else settings.nvidia_embedding_model
                 ),
                 provider.embedding_tag,

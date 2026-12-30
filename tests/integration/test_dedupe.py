@@ -219,7 +219,7 @@ def test_old_tag_vector_is_not_compared_when_provider_degrades(
         embedding=[1.0, 0.0],
         embedding_tag=FAKE_TAG,
     )
-    ai = FakeAIProvider(embed_error=RuntimeError("voyage unavailable"))
+    ai = FakeAIProvider(embed_error=RuntimeError("jina unavailable"))
 
     with caplog.at_level("WARNING", logger="app.pipeline.dedupe"):
         outcome = run_stage_once(session_factory, DedupeStage(), ai=ai, now=NOW)

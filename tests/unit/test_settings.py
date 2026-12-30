@@ -26,11 +26,10 @@ def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "EXTRACT_SITE_DELAY_SECONDS",
         "FILTERS_CONFIG_PATH",
         "EMBED_PROVIDER",
-        "VOYAGE_API_KEY",
-        "VOYAGE_BASE_URL",
-        "VOYAGE_EMBEDDING_MODEL",
-        "VOYAGE_EMBEDDING_MODEL_FALLBACK",
-        "VOYAGE_TIMEOUT_SECONDS",
+        "JINA_API_KEY",
+        "JINA_BASE_URL",
+        "JINA_EMBEDDING_MODEL",
+        "JINA_TIMEOUT_SECONDS",
         "NVIDIA_API_KEY",
         "NVIDIA_BASE_URL",
         "NVIDIA_SCORING_MODEL",
@@ -63,16 +62,15 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.extract_timeout_seconds == 20.0
     assert settings.extract_site_delay_seconds == 2.0
     assert settings.filters_config_path == Path("config/filters.yaml")
-    assert settings.embed_provider is EmbedProvider.VOYAGE
-    assert settings.voyage_api_key is None
-    assert settings.voyage_base_url == "https://api.voyageai.com/v1"
-    assert settings.voyage_embedding_model == "voyage-4-lite"
-    assert settings.voyage_embedding_model_fallback == "voyage-3-lite"
-    assert settings.voyage_timeout_seconds == 60.0
+    assert settings.embed_provider is EmbedProvider.JINA
+    assert settings.jina_api_key is None
+    assert settings.jina_base_url == "https://api.jina.ai/v1"
+    assert settings.jina_embedding_model == "jina-embeddings-v5.1-omni-small"
+    assert settings.jina_timeout_seconds == 60.0
     assert settings.nvidia_api_key is None
     assert settings.nvidia_base_url == "https://integrate.api.nvidia.com/v1"
     assert settings.nvidia_scoring_model == "nvidia/nemotron-3.5-super-vl-120b-a12b"
-    assert settings.nvidia_writing_model == "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    assert settings.nvidia_writing_model == "nvidia/nemotron-3.5-lightning-30b-a3b"
     assert settings.nvidia_embedding_model == "nvidia/nemotron-3.5-embed-1b"
     assert settings.nvidia_timeout_seconds == 60.0
     assert settings.nvidia_max_tokens == 1024
@@ -98,11 +96,10 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("EXTRACT_SITE_DELAY_SECONDS", "0")
     monkeypatch.setenv("FILTERS_CONFIG_PATH", "custom/filters.yaml")
     monkeypatch.setenv("EMBED_PROVIDER", " NVIDIA ")
-    monkeypatch.setenv("VOYAGE_API_KEY", "  voyage-secret  ")
-    monkeypatch.setenv("VOYAGE_BASE_URL", "http://localhost:8001/v1/")
-    monkeypatch.setenv("VOYAGE_EMBEDDING_MODEL", "voyage-custom")
-    monkeypatch.setenv("VOYAGE_EMBEDDING_MODEL_FALLBACK", "voyage-custom-fallback")
-    monkeypatch.setenv("VOYAGE_TIMEOUT_SECONDS", "25")
+    monkeypatch.setenv("JINA_API_KEY", "  jina-secret  ")
+    monkeypatch.setenv("JINA_BASE_URL", "http://localhost:8001/v1/")
+    monkeypatch.setenv("JINA_EMBEDDING_MODEL", "jina-custom")
+    monkeypatch.setenv("JINA_TIMEOUT_SECONDS", "25")
     monkeypatch.setenv("NVIDIA_API_KEY", "  secret-key  ")
     monkeypatch.setenv("NVIDIA_BASE_URL", "http://localhost:8000/v1/")
     monkeypatch.setenv("NVIDIA_SCORING_MODEL", "custom/score")
@@ -129,11 +126,10 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.extract_site_delay_seconds == 0.0
     assert settings.filters_config_path == Path("custom/filters.yaml")
     assert settings.embed_provider is EmbedProvider.NVIDIA
-    assert settings.voyage_api_key == "voyage-secret"
-    assert settings.voyage_base_url == "http://localhost:8001/v1"
-    assert settings.voyage_embedding_model == "voyage-custom"
-    assert settings.voyage_embedding_model_fallback == "voyage-custom-fallback"
-    assert settings.voyage_timeout_seconds == 25.0
+    assert settings.jina_api_key == "jina-secret"
+    assert settings.jina_base_url == "http://localhost:8001/v1"
+    assert settings.jina_embedding_model == "jina-custom"
+    assert settings.jina_timeout_seconds == 25.0
     assert settings.nvidia_api_key == "secret-key"
     assert settings.nvidia_base_url == "http://localhost:8000/v1"
     assert settings.nvidia_scoring_model == "custom/score"
@@ -156,13 +152,13 @@ def test_blank_nvidia_api_key_and_telegram_values_are_none_or_empty(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _clear_env(monkeypatch)
-    monkeypatch.setenv("VOYAGE_API_KEY", "   ")
+    monkeypatch.setenv("JINA_API_KEY", "   ")
     monkeypatch.setenv("NVIDIA_API_KEY", "   ")
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "   ")
     monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "  ")
     monkeypatch.setenv("TELEGRAM_APPROVER_IDS", "  ")
     settings = Settings(_env_file=None)
-    assert settings.voyage_api_key is None
+    assert settings.jina_api_key is None
     assert settings.nvidia_api_key is None
     assert settings.telegram_bot_token is None
     assert settings.telegram_channel_id is None
@@ -191,10 +187,10 @@ def test_publishing_mode_is_case_insensitive(monkeypatch: pytest.MonkeyPatch) ->
         ("NVIDIA_EMBEDDING_MODEL", ""),
         ("FILTERS_CONFIG_PATH", "  "),
         ("EMBED_PROVIDER", "openai"),
-        ("VOYAGE_BASE_URL", "ftp://example.test"),
-        ("VOYAGE_EMBEDDING_MODEL", "  "),
-        ("VOYAGE_EMBEDDING_MODEL_FALLBACK", ""),
-        ("VOYAGE_TIMEOUT_SECONDS", "0"),
+        ("EMBED_PROVIDER", "voyage"),
+        ("JINA_BASE_URL", "ftp://example.test"),
+        ("JINA_EMBEDDING_MODEL", "  "),
+        ("JINA_TIMEOUT_SECONDS", "0"),
         ("AI_DAILY_SPEND_LIMIT_USD", "-0.01"),
         ("NVIDIA_INPUT_PRICE_PER_MILLION_USD", "-1"),
         ("NVIDIA_OUTPUT_PRICE_PER_MILLION_USD", "not-a-number"),
@@ -245,14 +241,13 @@ def test_env_example_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.sources_config_path == Path("config/sources.yaml")
     assert settings.collection_max_age_hours == 12.0
     assert settings.filters_config_path == Path("config/filters.yaml")
-    assert settings.embed_provider is EmbedProvider.VOYAGE
-    assert settings.voyage_api_key is None
-    assert settings.voyage_base_url == "https://api.voyageai.com/v1"
-    assert settings.voyage_embedding_model == "voyage-4-lite"
-    assert settings.voyage_embedding_model_fallback == "voyage-3-lite"
-    assert settings.voyage_timeout_seconds == 60.0
+    assert settings.embed_provider is EmbedProvider.JINA
+    assert settings.jina_api_key is None
+    assert settings.jina_base_url == "https://api.jina.ai/v1"
+    assert settings.jina_embedding_model == "jina-embeddings-v5.1-omni-small"
+    assert settings.jina_timeout_seconds == 60.0
     assert settings.nvidia_api_key is None
-    assert settings.nvidia_writing_model == "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    assert settings.nvidia_writing_model == "nvidia/nemotron-3.5-lightning-30b-a3b"
     assert settings.ai_daily_spend_limit_usd == Decimal("1.00")
     assert settings.nvidia_input_price_per_million_usd == Decimal("0.20")
     assert settings.nvidia_output_price_per_million_usd == Decimal("0.60")

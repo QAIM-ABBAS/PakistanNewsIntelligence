@@ -13,7 +13,7 @@ def test_composite_routes_chat_and_embeddings_independently() -> None:
     chat.embed_error = AIProviderError("chat embeddings must not be called")
     embedder = FakeAIProvider(
         model="embed-model",
-        embedding_tag="voyage:test-model",
+        embedding_tag="jina:test-model",
         embedding_dimension=3,
         embed_handler=lambda text: [float(len(text)), 0.0, 1.0],
     )
@@ -41,7 +41,7 @@ def test_composite_routes_chat_and_embeddings_independently() -> None:
     assert draft.model == "chat-model"
     assert chat.calls == [writing]
 
-    assert provider.embedding_tag == "voyage:test-model"
+    assert provider.embedding_tag == "jina:test-model"
     assert provider.embedding_dimension == 3
     assert provider.embed_texts(["abc"]) == [[3.0, 0.0, 1.0]]
     assert chat.embed_calls == []

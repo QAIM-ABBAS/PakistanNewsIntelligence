@@ -16,9 +16,8 @@ VALID_LOG_LEVELS = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 DEFAULT_DATABASE_URL = "postgresql+psycopg://news:news@localhost:5432/pakistan_news"
 DEFAULT_COLLECTION_MAX_AGE_HOURS = 12.0
 DEFAULT_TELEGRAM_API_BASE_URL = "https://api.telegram.org"
-DEFAULT_VOYAGE_BASE_URL = "https://api.voyageai.com/v1"
-DEFAULT_VOYAGE_EMBEDDING_MODEL = "voyage-4-lite"
-DEFAULT_VOYAGE_EMBEDDING_MODEL_FALLBACK = "voyage-3-lite"
+DEFAULT_JINA_BASE_URL = "https://api.jina.ai/v1"
+DEFAULT_JINA_EMBEDDING_MODEL = "jina-embeddings-v5.1-omni-small"
 DEFAULT_NVIDIA_DAILY_SPEND_LIMIT_USD = Decimal("1.00")
 DEFAULT_NVIDIA_INPUT_PRICE_PER_MILLION_USD = Decimal("0.20")
 DEFAULT_NVIDIA_OUTPUT_PRICE_PER_MILLION_USD = Decimal("0.60")
@@ -47,22 +46,21 @@ class Settings(BaseSettings):
     extract_site_delay_seconds: float = Field(default=2.0, ge=0)
     # Phase 4 dedupe/relevance thresholds and keywords.
     filters_config_path: Path = Path("config/filters.yaml")
-    # Embedding backend used by dedupe: Voyage AI by default, NVIDIA kept behind the flag.
-    embed_provider: EmbedProvider = EmbedProvider.VOYAGE
+    # Embedding backend used by dedupe: Jina AI by default, NVIDIA kept behind the flag.
+    embed_provider: EmbedProvider = EmbedProvider.JINA
     # NVIDIA hosted API (OpenAI-compatible chat + optional embeddings); provider is swappable.
     nvidia_api_key: str | None = None
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     nvidia_scoring_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
-    nvidia_writing_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    nvidia_writing_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
     nvidia_embedding_model: str = "nvidia/nemotron-3.5-embed-1b"
     nvidia_timeout_seconds: float = Field(default=60.0, gt=0)
     nvidia_max_tokens: int = Field(default=1024, gt=0)
-    # Voyage AI embeddings for dedupe (active when EMBED_PROVIDER=voyage).
-    voyage_api_key: str | None = None
-    voyage_base_url: str = DEFAULT_VOYAGE_BASE_URL
-    voyage_embedding_model: str = DEFAULT_VOYAGE_EMBEDDING_MODEL
-    voyage_embedding_model_fallback: str = DEFAULT_VOYAGE_EMBEDDING_MODEL_FALLBACK
-    voyage_timeout_seconds: float = Field(default=60.0, gt=0)
+    # Jina AI embeddings for dedupe (active when EMBED_PROVIDER=jina).
+    jina_api_key: str | None = None
+    jina_base_url: str = DEFAULT_JINA_BASE_URL
+    jina_embedding_model: str = DEFAULT_JINA_EMBEDDING_MODEL
+    jina_timeout_seconds: float = Field(default=60.0, gt=0)
     # Phase 5 Persian writing daily spend cap (estimated from recorded token use).
     ai_daily_spend_limit_usd: Decimal = Field(default=DEFAULT_NVIDIA_DAILY_SPEND_LIMIT_USD, ge=0)
     nvidia_input_price_per_million_usd: Decimal = Field(
@@ -142,30 +140,30 @@ class Settings(BaseSettings):
         try:
             return EmbedProvider(cleaned)
         except ValueError:
-            raise ValueError("EMBED_PROVIDER must be 'voyage' or 'nvidia'") from None
+            raise ValueError("EMBED_PROVIDER must be 'jina' or 'nvidia'") from None
 
-    @field_validator("voyage_api_key")
+    @field_validator("jina_api_key")
     @classmethod
-    def _check_voyage_api_key(cls, value: str | None) -> str | None:
+    def _check_jina_api_key(cls, value: str | None) -> str | None:
         if value is None:
             return None
         stripped = value.strip()
         return stripped or None
 
-    @field_validator("voyage_base_url")
+    @field_validator("jina_base_url")
     @classmethod
-    def _check_voyage_base_url(cls, value: str) -> str:
+    def _check_jina_base_url(cls, value: str) -> str:
         cleaned = value.strip().rstrip("/")
         if not cleaned.startswith(("http://", "https://")):
-            raise ValueError("VOYAGE_BASE_URL must start with http:// or https://")
+            raise ValueError("JINA_BASE_URL must start with http:// or https://")
         return cleaned
 
-    @field_validator("voyage_embedding_model", "voyage_embedding_model_fallback")
+    @field_validator("jina_embedding_model")
     @classmethod
-    def _check_voyage_model(cls, value: str) -> str:
+    def _check_jina_model(cls, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
-            raise ValueError("Voyage model names must not be empty")
+            raise ValueError("Jina model name must not be empty")
         return cleaned
 
     @field_validator("publishing_mode", mode="before")

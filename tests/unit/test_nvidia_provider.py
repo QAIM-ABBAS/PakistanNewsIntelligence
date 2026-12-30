@@ -46,7 +46,7 @@ def test_provider_defaults_and_constructor_validation() -> None:
     try:
         assert DEFAULT_BASE_URL == "https://integrate.api.nvidia.com/v1"
         assert DEFAULT_SCORING_MODEL == "nvidia/nemotron-3.5-super-vl-120b-a12b"
-        assert DEFAULT_WRITING_MODEL == "nvidia/nemotron-3.5-super-vl-120b-a12b"
+        assert DEFAULT_WRITING_MODEL == "nvidia/nemotron-3.5-lightning-30b-a3b"
         assert DEFAULT_EMBEDDING_MODEL == "nvidia/nemotron-3.5-embed-1b"
         assert provider.embedding_tag == "nvidia:nvidia/nemotron-3.5-embed-1b"
         assert SCORING_PROMPT_VERSION == "scoring-v1"
@@ -165,6 +165,7 @@ def test_write_summary_posts_prompt_and_returns_usage_provenance() -> None:
         assert payload["model"] == "custom/writer"
         assert payload["temperature"] == 0
         assert payload["max_tokens"] == 512
+        assert "chat_template_kwargs" not in payload
         assert payload["messages"][0] == {
             "role": "system",
             "content": load_writing_prompt(),
@@ -196,6 +197,25 @@ def test_write_summary_posts_prompt_and_returns_usage_provenance() -> None:
     assert draft.model == "custom/writer"
     assert draft.prompt_version == "writing-v1"
     assert (draft.tokens_in, draft.tokens_out) == (120, 45)
+
+
+def test_write_summary_disables_thinking_for_nemotron_lightning() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        assert payload["model"] == DEFAULT_WRITING_MODEL
+        assert payload["chat_template_kwargs"] == {"enable_thinking": False}
+        return _chat_response(
+            '{"title": "تیتر", "summary": "خلاصه"}',
+            usage={"prompt_tokens": 10, "completion_tokens": 5},
+        )
+
+    provider = _provider(handler)
+    try:
+        draft = provider.write_summary(WRITING_ARTICLE)
+    finally:
+        provider.close()
+    assert draft.title == "تیتر"
+    assert draft.summary == "خلاصه"
 
 
 def test_write_summary_headline_only_never_returns_a_summary() -> None:

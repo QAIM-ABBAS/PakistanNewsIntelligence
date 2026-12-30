@@ -133,16 +133,16 @@ def test_processor_loop_drains_multiple_stages_in_order_and_forwards_ai(monkeypa
     assert seen == [(first_stage, provider, start), (second_stage, provider, start)]
 
 
-def test_processor_main_fails_fast_when_voyage_key_missing(monkeypatch) -> None:
+def test_processor_main_fails_fast_when_jina_key_missing(monkeypatch) -> None:
     fake_settings = SimpleNamespace(
         log_level="INFO",
         filters_config_path=ROOT / "config" / "filters.yaml",
         nvidia_api_key="nvidia-key",
-        voyage_api_key=None,
-        embed_provider=EmbedProvider.VOYAGE,
+        jina_api_key=None,
+        embed_provider=EmbedProvider.JINA,
     )
     monkeypatch.setattr(processor, "Settings", lambda: fake_settings)
-    with pytest.raises(SystemExit, match="VOYAGE_API_KEY"):
+    with pytest.raises(SystemExit, match="JINA_API_KEY"):
         processor.main()
 
 
@@ -151,8 +151,8 @@ def test_processor_main_fails_fast_when_nvidia_chat_key_missing(monkeypatch) -> 
         log_level="INFO",
         filters_config_path=ROOT / "config" / "filters.yaml",
         nvidia_api_key=None,
-        voyage_api_key="voyage-key",
-        embed_provider=EmbedProvider.VOYAGE,
+        jina_api_key="jina-key",
+        embed_provider=EmbedProvider.JINA,
     )
     monkeypatch.setattr(processor, "Settings", lambda: fake_settings)
     with pytest.raises(SystemExit, match="NVIDIA_API_KEY"):

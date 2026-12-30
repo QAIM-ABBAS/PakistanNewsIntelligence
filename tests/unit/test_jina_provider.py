@@ -1,4 +1,4 @@
-"""Unit tests for the Voyage embeddings provider using an httpx MockTransport (offline)."""
+"""Unit tests for the Jina AI embeddings provider using an httpx MockTransport (offline)."""
 
 from __future__ import annotations
 
@@ -8,19 +8,19 @@ import httpx
 import pytest
 
 from app.ai.base import AIProviderError
-from app.ai.voyage import (
+from app.ai.jina import (
     DEFAULT_BASE_URL,
-    DEFAULT_FALLBACK_MODEL,
     DEFAULT_MODEL,
-    VoyageEmbeddingProvider,
+    DEFAULT_TASK,
+    JinaEmbeddingProvider,
 )
 
 
-def _provider(handler, **kwargs) -> VoyageEmbeddingProvider:
+def _provider(handler, **kwargs) -> JinaEmbeddingProvider:
     client = httpx.Client(transport=httpx.MockTransport(handler))
     kwargs.setdefault("api_key", "test-key")
     kwargs.setdefault("sleep", lambda seconds: None)
-    return VoyageEmbeddingProvider(client=client, **kwargs)
+    return JinaEmbeddingProvider(client=client, **kwargs)
 
 
 def _embeddings_response(texts: list[str]) -> httpx.Response:
@@ -32,35 +32,36 @@ def _embeddings_response(texts: list[str]) -> httpx.Response:
 
 
 def test_provider_defaults_and_constructor_validation() -> None:
-    provider = VoyageEmbeddingProvider(api_key="k")
+    provider = JinaEmbeddingProvider(api_key="k")
     try:
-        assert DEFAULT_BASE_URL == "https://api.voyageai.com/v1"
-        assert DEFAULT_MODEL == "voyage-4-lite"
-        assert DEFAULT_FALLBACK_MODEL == "voyage-3-lite"
-        assert provider.embedding_tag == "voyage:voyage-4-lite"
+        assert DEFAULT_BASE_URL == "https://api.jina.ai/v1"
+        assert DEFAULT_MODEL == "jina-embeddings-v5.1-omni-small"
+        assert DEFAULT_TASK == "text-matching"
+        assert provider.embedding_tag == "jina:jina-embeddings-v5.1-omni-small"
         assert provider.embedding_dimension == 1024
-        assert provider.resolved_model is None
     finally:
         provider.close()
-    with pytest.raises(ValueError, match="VOYAGE_API_KEY"):
-        VoyageEmbeddingProvider(api_key="  ")
+    with pytest.raises(ValueError, match="JINA_API_KEY"):
+        JinaEmbeddingProvider(api_key="  ")
     with pytest.raises(ValueError, match="model"):
-        VoyageEmbeddingProvider(api_key="k", model=" ")
-    with pytest.raises(ValueError, match="base_url|VOYAGE_BASE_URL"):
-        VoyageEmbeddingProvider(api_key="k", base_url="ftp://example.test")
+        JinaEmbeddingProvider(api_key="k", model=" ")
+    with pytest.raises(ValueError, match="task"):
+        JinaEmbeddingProvider(api_key="k", task=" ")
+    with pytest.raises(ValueError, match="JINA_BASE_URL"):
+        JinaEmbeddingProvider(api_key="k", base_url="ftp://example.test")
     with pytest.raises(ValueError, match="timeout"):
-        VoyageEmbeddingProvider(api_key="k", timeout=0)
+        JinaEmbeddingProvider(api_key="k", timeout=0)
     with pytest.raises(ValueError, match="max_inputs_per_request"):
-        VoyageEmbeddingProvider(api_key="k", max_inputs_per_request=0)
+        JinaEmbeddingProvider(api_key="k", max_inputs_per_request=0)
     with pytest.raises(ValueError, match="max_tokens_per_request"):
-        VoyageEmbeddingProvider(api_key="k", max_tokens_per_request=0)
+        JinaEmbeddingProvider(api_key="k", max_tokens_per_request=0)
     with pytest.raises(ValueError, match="max_retries"):
-        VoyageEmbeddingProvider(api_key="k", max_retries=-1)
+        JinaEmbeddingProvider(api_key="k", max_retries=-1)
     with pytest.raises(ValueError, match="retry_backoff_seconds"):
-        VoyageEmbeddingProvider(api_key="k", retry_backoff_seconds=-1)
+        JinaEmbeddingProvider(api_key="k", retry_backoff_seconds=-1)
 
 
-def test_embed_texts_sends_document_batch_reorders_and_logs_dimension(caplog) -> None:
+def test_embed_texts_sends_task_batch_reorders_and_logs_dimension(caplog) -> None:
     requests: list[dict] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -73,20 +74,18 @@ def test_embed_texts_sends_document_batch_reorders_and_logs_dimension(caplog) ->
 
     provider = _provider(handler)
     try:
-        with caplog.at_level("INFO", logger="app.ai.voyage"):
+        with caplog.at_level("INFO", logger="app.ai.jina"):
             vectors = provider.embed_texts(["a", "bb", "ccc"])
         assert vectors == [[1.0, 0.0], [2.0, 1.0], [3.0, 2.0]]
         assert requests == [
             {
-                "model": "voyage-4-lite",
+                "model": "jina-embeddings-v5.1-omni-small",
                 "input": ["a", "bb", "ccc"],
-                "input_type": "document",
+                "task": "text-matching",
             }
         ]
-        assert provider.embedding_tag == "voyage:voyage-4-lite"
-        assert provider.resolved_model == "voyage-4-lite"
+        assert provider.embedding_tag == "jina:jina-embeddings-v5.1-omni-small"
         assert provider.embedding_dimension == 2
-        assert "resolved model=voyage-4-lite" in caplog.text
         assert "dimension=2" in caplog.text
         assert provider.embed_texts([]) == []
         assert len(requests) == 1
@@ -94,42 +93,7 @@ def test_embed_texts_sends_document_batch_reorders_and_logs_dimension(caplog) ->
         provider.close()
 
 
-@pytest.mark.parametrize(
-    "failure",
-    [
-        httpx.Response(404, json={"detail": "model not found"}),
-        httpx.Response(400, json={"detail": "unknown model voyage-4-lite"}),
-    ],
-)
-def test_primary_model_failure_falls_back_and_sticks_to_fallback(failure, caplog) -> None:
-    models: list[str] = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        payload = json.loads(request.content)
-        models.append(payload["model"])
-        if payload["model"] == "voyage-4-lite":
-            return failure
-        return _embeddings_response(payload["input"])
-
-    provider = _provider(handler)
-    try:
-        with caplog.at_level("INFO", logger="app.ai.voyage"):
-            first = provider.embed_texts(["a"])
-        assert first == [[1.0, 0.0]]
-        assert models == ["voyage-4-lite", "voyage-3-lite"]
-        assert provider.embedding_tag == "voyage:voyage-3-lite"
-        assert provider.resolved_model == "voyage-3-lite"
-        assert provider.embedding_dimension == 2
-        assert "falling back to voyage-3-lite" in caplog.text
-        assert "Voyage embeddings resolved model=voyage-3-lite" in caplog.text
-
-        provider.embed_texts(["bb"])
-        assert models == ["voyage-4-lite", "voyage-3-lite", "voyage-3-lite"]
-    finally:
-        provider.close()
-
-
-def test_other_4xx_does_not_retry_or_fallback() -> None:
+def test_other_4xx_does_not_retry() -> None:
     calls = 0
     sleeps: list[float] = []
 
@@ -217,7 +181,7 @@ def test_network_error_retries_then_becomes_provider_error() -> None:
 
     provider = _provider(handler, sleep=sleeps.append, max_retries=2)
     try:
-        with pytest.raises(AIProviderError, match="Voyage API request failed"):
+        with pytest.raises(AIProviderError, match="Jina API request failed"):
             provider.embed_texts(["a"])
         assert calls == 3
         assert sleeps == [1.0, 2.0]

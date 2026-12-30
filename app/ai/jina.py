@@ -1,4 +1,4 @@
-"""Voyage AI embeddings provider used by dedupe (OpenAI-compatible embeddings endpoint)."""
+"""Jina AI embeddings provider used by dedupe (OpenAI-compatible embeddings endpoint)."""
 
 from __future__ import annotations
 
@@ -11,23 +11,19 @@ import httpx
 
 from app.ai.base import AIProviderError, EmbeddingProvider
 
-DEFAULT_BASE_URL = "https://api.voyageai.com/v1"
-DEFAULT_MODEL = "voyage-4-lite"
-DEFAULT_FALLBACK_MODEL = "voyage-3-lite"
+DEFAULT_BASE_URL = "https://api.jina.ai/v1"
+DEFAULT_MODEL = "jina-embeddings-v5.1-omni-small"
+# Symmetric semantic similarity is what dedupe needs (duplicate article detection).
+DEFAULT_TASK = "text-matching"
 DEFAULT_TIMEOUT_SECONDS = 60.0
 DEFAULT_MAX_INPUTS_PER_REQUEST = 1000
-# Conservative for both models: voyage-4-lite allows 1M tokens/request and
-# voyage-3-lite allows 120K; 100K stays below both limits when falling back.
+# Conservative per-request token budget; the model context allows more per input.
 DEFAULT_MAX_TOKENS_PER_REQUEST = 100_000
 DEFAULT_MAX_RETRIES = 3
 DEFAULT_RETRY_BACKOFF_SECONDS = 1.0
 MAX_ERROR_BODY_CHARS = 300
 KNOWN_MODEL_DIMENSIONS: dict[str, int] = {
-    "voyage-4-lite": 1024,
-    "voyage-3.5-lite": 1024,
-    "voyage-3-lite": 512,
-    "voyage-3.5": 1024,
-    "voyage-3": 1024,
+    "jina-embeddings-v5.1-omni-small": 1024,
 }
 
 logger = logging.getLogger(__name__)
@@ -38,37 +34,15 @@ def _estimate_tokens(text: str) -> int:
     return max(1, len(text) // 3 + 1)
 
 
-def _looks_like_unknown_model(status: int, body: str) -> bool:
-    if status == 404:
-        return True
-    if status != 400:
-        return False
-    lowered = body.lower()
-    return "model" in lowered and any(
-        marker in lowered
-        for marker in (
-            "not found",
-            "unknown",
-            "invalid",
-            "does not exist",
-            "not exist",
-            "no such",
-            "not available",
-            "unsupported",
-            "not supported",
-        )
-    )
-
-
-class VoyageEmbeddingProvider(EmbeddingProvider):
-    """Document embeddings via Voyage AI with model fallback, batching and retries."""
+class JinaEmbeddingProvider(EmbeddingProvider):
+    """Document embeddings via Jina AI with batching and retries."""
 
     def __init__(
         self,
         *,
         api_key: str,
         model: str = DEFAULT_MODEL,
-        fallback_model: str | None = DEFAULT_FALLBACK_MODEL,
+        task: str = DEFAULT_TASK,
         base_url: str = DEFAULT_BASE_URL,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
         max_inputs_per_request: int = DEFAULT_MAX_INPUTS_PER_REQUEST,
@@ -79,13 +53,15 @@ class VoyageEmbeddingProvider(EmbeddingProvider):
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         if not api_key or not api_key.strip():
-            raise ValueError("VOYAGE_API_KEY is required for Voyage embeddings; set it in .env")
+            raise ValueError("JINA_API_KEY is required for Jina embeddings; set it in .env")
         cleaned_model = model.strip()
-        cleaned_fallback = fallback_model.strip() if fallback_model else None
+        cleaned_task = task.strip()
         if not cleaned_model:
-            raise ValueError("Voyage model name must not be empty")
+            raise ValueError("Jina model name must not be empty")
+        if not cleaned_task:
+            raise ValueError("Jina task must not be empty")
         if not base_url.strip().startswith(("http://", "https://")):
-            raise ValueError("VOYAGE_BASE_URL must start with http:// or https://")
+            raise ValueError("JINA_BASE_URL must start with http:// or https://")
         if timeout <= 0:
             raise ValueError("timeout must be > 0")
         if max_inputs_per_request <= 0:
@@ -97,13 +73,8 @@ class VoyageEmbeddingProvider(EmbeddingProvider):
         if retry_backoff_seconds < 0:
             raise ValueError("retry_backoff_seconds must be >= 0")
         self._api_key = api_key.strip()
-        self._configured_model = cleaned_model
         self._model = cleaned_model
-        self._fallback_model = (
-            cleaned_fallback if cleaned_fallback and cleaned_fallback != cleaned_model else None
-        )
-        self._model_resolved = False
-        self._model_logged = False
+        self._task = cleaned_task
         self._dimension: int | None = None
         self._base_url = base_url.strip().rstrip("/")
         self._timeout = timeout
@@ -117,7 +88,7 @@ class VoyageEmbeddingProvider(EmbeddingProvider):
 
     @property
     def embedding_tag(self) -> str:
-        return f"voyage:{self._model}"
+        return f"jina:{self._model}"
 
     @property
     def embedding_dimension(self) -> int | None:
@@ -125,15 +96,11 @@ class VoyageEmbeddingProvider(EmbeddingProvider):
             return self._dimension
         return KNOWN_MODEL_DIMENSIONS.get(self._model)
 
-    @property
-    def resolved_model(self) -> str | None:
-        return self._model if self._model_resolved else None
-
     def close(self) -> None:
         if self._owns_client:
             self._client.close()
 
-    def __enter__(self) -> VoyageEmbeddingProvider:
+    def __enter__(self) -> JinaEmbeddingProvider:
         return self
 
     def __exit__(self, *args: object) -> None:
@@ -167,11 +134,11 @@ class VoyageEmbeddingProvider(EmbeddingProvider):
                     return seconds
         return self._retry_backoff_seconds * (2**attempt)
 
-    def _request_with_retries(self, model: str, batch: list[str]) -> httpx.Response:
+    def _request_with_retries(self, batch: list[str]) -> httpx.Response:
         payload: dict[str, object] = {
-            "model": model,
+            "model": self._model,
             "input": batch,
-            "input_type": "document",
+            "task": self._task,
         }
         url = f"{self._base_url}/embeddings"
         attempt = 0
@@ -186,11 +153,11 @@ class VoyageEmbeddingProvider(EmbeddingProvider):
             except httpx.HTTPError as exc:
                 if attempt >= self._max_retries:
                     raise AIProviderError(
-                        f"Voyage API request failed: {self._redact(str(exc))}"
+                        f"Jina API request failed: {self._redact(str(exc))}"
                     ) from exc
                 delay = self._retry_delay(attempt, None)
                 logger.warning(
-                    "Voyage embeddings network error; retrying in %.2fs (%d/%d): %s",
+                    "Jina embeddings network error; retrying in %.2fs (%d/%d): %s",
                     delay,
                     attempt + 1,
                     self._max_retries,
@@ -206,11 +173,11 @@ class VoyageEmbeddingProvider(EmbeddingProvider):
             if status == 429 or 500 <= status < 600:
                 if attempt >= self._max_retries:
                     raise AIProviderError(
-                        f"Voyage API returned HTTP {status}: {self._safe_body(response)}"
+                        f"Jina API returned HTTP {status}: {self._safe_body(response)}"
                     )
                 delay = self._retry_delay(attempt, response)
                 logger.warning(
-                    "Voyage embeddings HTTP %d; retrying in %.2fs (%d/%d)",
+                    "Jina embeddings HTTP %d; retrying in %.2fs (%d/%d)",
                     status,
                     delay,
                     attempt + 1,
@@ -225,16 +192,16 @@ class VoyageEmbeddingProvider(EmbeddingProvider):
         try:
             data = response.json()
         except ValueError as exc:
-            raise AIProviderError("Voyage API returned invalid JSON") from exc
+            raise AIProviderError("Jina API returned invalid JSON") from exc
         if not isinstance(data, dict):
-            raise AIProviderError("Voyage API returned an unexpected response")
+            raise AIProviderError("Jina API returned an unexpected response")
         entries = data.get("data")
         if not isinstance(entries, list) or len(entries) != expected_count:
-            raise AIProviderError("Voyage embeddings response has the wrong count")
+            raise AIProviderError("Jina embeddings response has the wrong count")
         ordered: list[object] = [None] * expected_count
         for entry in entries:
             if not isinstance(entry, dict):
-                raise AIProviderError("Voyage embeddings response has an invalid entry")
+                raise AIProviderError("Jina embeddings response has an invalid entry")
             index = entry.get("index")
             if (
                 isinstance(index, bool)
@@ -243,74 +210,47 @@ class VoyageEmbeddingProvider(EmbeddingProvider):
                 or index >= expected_count
                 or ordered[index] is not None
             ):
-                raise AIProviderError("Voyage embeddings response has invalid indexes")
+                raise AIProviderError("Jina embeddings response has invalid indexes")
             ordered[index] = entry.get("embedding")
         embeddings: list[list[float]] = []
         dimension: int | None = None
         for vector in ordered:
             if not isinstance(vector, list) or not vector:
-                raise AIProviderError("Voyage embeddings response is missing a vector")
+                raise AIProviderError("Jina embeddings response is missing a vector")
             values: list[float] = []
             for value in vector:
                 if isinstance(value, bool) or not isinstance(value, (int, float)):
-                    raise AIProviderError("Voyage embedding vector has a non-number")
+                    raise AIProviderError("Jina embedding vector has a non-number")
                 number = float(value)
                 if not math.isfinite(number):
-                    raise AIProviderError("Voyage embedding vector has a non-finite number")
+                    raise AIProviderError("Jina embedding vector has a non-finite number")
                 values.append(number)
             if dimension is None:
                 dimension = len(values)
             elif len(values) != dimension:
-                raise AIProviderError("Voyage embedding vectors have different dimensions")
+                raise AIProviderError("Jina embedding vectors have different dimensions")
             embeddings.append(values)
         return embeddings
 
-    def _mark_resolved(self, model: str, embeddings: list[list[float]]) -> None:
-        self._model = model
-        self._model_resolved = True
-        if not self._model_logged:
-            logger.info(
-                "Voyage embeddings resolved model=%s requested=%s",
-                model,
-                self._configured_model,
-            )
-            self._model_logged = True
+    def _mark_dimension(self, embeddings: list[list[float]]) -> None:
         if self._dimension is None:
             self._dimension = len(embeddings[0])
             logger.info(
-                "Voyage embedding vector dimension=%d model=%s tag=%s",
+                "Jina embedding vector dimension=%d model=%s tag=%s",
                 self._dimension,
-                model,
+                self._model,
                 self.embedding_tag,
             )
 
     def _embed_batch(self, batch: list[str]) -> list[list[float]]:
-        candidates = [self._model]
-        if (
-            not self._model_resolved
-            and self._fallback_model is not None
-            and self._fallback_model not in candidates
-        ):
-            candidates.append(self._fallback_model)
-        for index, model in enumerate(candidates):
-            response = self._request_with_retries(model, batch)
-            if response.status_code == 200:
-                embeddings = self._parse_response(response, len(batch))
-                self._mark_resolved(model, embeddings)
-                return embeddings
-            body = self._safe_body(response)
-            if index < len(candidates) - 1 and _looks_like_unknown_model(
-                response.status_code, body
-            ):
-                logger.warning(
-                    "Voyage model %s unavailable (HTTP %d); falling back to %s",
-                    model,
-                    response.status_code,
-                    candidates[index + 1],
-                )
-                continue
-            raise AIProviderError(f"Voyage API returned HTTP {response.status_code}: {body}")
-        raise AIProviderError("Voyage API model fallback exhausted")
+        response = self._request_with_retries(batch)
+        if response.status_code == 200:
+            embeddings = self._parse_response(response, len(batch))
+            self._mark_dimension(embeddings)
+            return embeddings
+        raise AIProviderError(
+            f"Jina API returned HTTP {response.status_code}: {self._safe_body(response)}"
+        )
 
     def _batches(self, texts: list[str]) -> list[list[str]]:
         batches: list[list[str]] = []

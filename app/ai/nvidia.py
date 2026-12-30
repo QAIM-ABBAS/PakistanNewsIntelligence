@@ -25,11 +25,12 @@ from app.core.statuses import BodyOrigin
 
 DEFAULT_BASE_URL = "https://integrate.api.nvidia.com/v1"
 DEFAULT_SCORING_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
-DEFAULT_WRITING_MODEL = DEFAULT_SCORING_MODEL
+DEFAULT_WRITING_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
 DEFAULT_EMBEDDING_MODEL = "nvidia/nemotron-3.5-embed-1b"
 DEFAULT_TIMEOUT_SECONDS = 60.0
 DEFAULT_MAX_TOKENS = 1024
 DEFAULT_EMBED_BATCH_SIZE = 32
+_NEMOTRON_LIGHTNING_PREFIX = "nvidia/nemotron-3.5-lightning"
 
 
 def _extract_content(data: dict[str, object]) -> str:
@@ -195,6 +196,10 @@ class NvidiaProvider(AIProvider):
             "temperature": 0,
             "max_tokens": self._max_tokens,
         }
+        if self._writing_model.lower().startswith(_NEMOTRON_LIGHTNING_PREFIX):
+            # Lightning is a reasoning model; structured writing must not spend the
+            # budget on hidden reasoning tokens (which can also time out the request).
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
         data = self._post_json("/chat/completions", payload)
         content = _extract_content(data)
         tokens_in, tokens_out = _extract_usage(data)
