@@ -107,9 +107,12 @@ class Settings(BaseSettings):
     # Phase 6 Telegram approval/publishing. Secrets stay in `.env` only.
     publishing_mode: PublishingMode = PublishingMode.APPROVAL
     telegram_bot_token: str | None = None
+    # Phase M2 manager bot: separate process and token; access is owners from `.env` only.
+    manager_bot_token: str | None = None
     telegram_channel_id: str | None = None
     telegram_approver_ids: Annotated[list[int], NoDecode] = Field(default_factory=list)
-    # Bootstrap owner IDs from `.env`; falls back to approver IDs on first seed.
+    # Owner IDs from `.env`: seeded once and used by the manager bot for access.
+    # Falls back to approver IDs only when empty; never editable from chat.
     telegram_owner_ids: Annotated[list[int], NoDecode] = Field(default_factory=list)
     telegram_api_base_url: str = DEFAULT_TELEGRAM_API_BASE_URL
     telegram_timeout_seconds: float = Field(default=30.0, gt=0)
@@ -224,7 +227,7 @@ class Settings(BaseSettings):
         except ValueError:
             raise ValueError("PUBLISHING_MODE must be 'approval' or 'auto'") from None
 
-    @field_validator("telegram_bot_token")
+    @field_validator("telegram_bot_token", "manager_bot_token")
     @classmethod
     def _check_telegram_bot_token(cls, value: str | None) -> str | None:
         if value is None:
@@ -287,3 +290,8 @@ class Settings(BaseSettings):
             if number not in chat_ids:
                 chat_ids.append(number)
         return chat_ids
+
+    def effective_owner_ids(self) -> tuple[int, ...]:
+        """Owner IDs from `.env`; falls back to approver IDs only when unset."""
+        owners = tuple(self.telegram_owner_ids)
+        return owners if owners else tuple(self.telegram_approver_ids)

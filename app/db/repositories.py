@@ -306,6 +306,23 @@ class ItemRepository:
         )
         return list(self.session.scalars(stmt))
 
+    def count_by_status(self) -> dict[ItemStatus, int]:
+        """Count all items grouped by status (missing statuses are omitted)."""
+        stmt = select(Item.status, func.count(Item.id)).group_by(Item.status)
+        return {status: int(count) for status, count in self.session.execute(stmt)}
+
+    def list_recent_failures(self, limit: int = 50) -> list[Item]:
+        """Items currently failed or carrying an error, newest first."""
+        if limit < 1:
+            raise ValueError("limit must be >= 1")
+        stmt = (
+            select(Item)
+            .where(or_(Item.status == ItemStatus.FAILED, Item.last_error.is_not(None)))
+            .order_by(Item.fetched_at.desc(), Item.id.desc())
+            .limit(limit)
+        )
+        return list(self.session.scalars(stmt))
+
     def active_queue_stats(self) -> tuple[int, datetime | None]:
         """Count and oldest fetched_at of items waiting in the active pipeline queue."""
         stmt = select(func.count(Item.id), func.min(Item.fetched_at)).where(
@@ -517,6 +534,15 @@ class PublicationRepository:
         publication.sent_at = sent_at
         self.session.flush()
         return publication
+
+    def count_sent_between(self, *, start: datetime, end: datetime) -> int:
+        """Count confirmed publications with sent_at in [start, end)."""
+        stmt = select(func.count(Publication.id)).where(
+            Publication.sent_at.is_not(None),
+            Publication.sent_at >= start,
+            Publication.sent_at < end,
+        )
+        return int(self.session.scalar(stmt) or 0)
 
     def list_sent_delays(
         self,

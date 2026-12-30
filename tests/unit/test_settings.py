@@ -42,8 +42,10 @@ def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "NVIDIA_OUTPUT_PRICE_PER_MILLION_USD",
         "PUBLISHING_MODE",
         "TELEGRAM_BOT_TOKEN",
+        "MANAGER_BOT_TOKEN",
         "TELEGRAM_CHANNEL_ID",
         "TELEGRAM_APPROVER_IDS",
+        "TELEGRAM_OWNER_IDS",
         "TELEGRAM_API_BASE_URL",
         "TELEGRAM_TIMEOUT_SECONDS",
         "TELEGRAM_ADMIN_CHAT_IDS",
@@ -86,8 +88,11 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.nvidia_output_price_per_million_usd == Decimal("0.60")
     assert settings.publishing_mode is PublishingMode.APPROVAL
     assert settings.telegram_bot_token is None
+    assert settings.manager_bot_token is None
     assert settings.telegram_channel_id is None
     assert settings.telegram_approver_ids == []
+    assert settings.telegram_owner_ids == []
+    assert settings.effective_owner_ids() == ()
     assert settings.telegram_api_base_url == "https://api.telegram.org"
     assert settings.telegram_timeout_seconds == 30.0
     assert settings.telegram_admin_chat_ids == []
@@ -126,8 +131,10 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("NVIDIA_OUTPUT_PRICE_PER_MILLION_USD", "3.75")
     monkeypatch.setenv("PUBLISHING_MODE", " AUTO ")
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "  123:telegram-token  ")
+    monkeypatch.setenv("MANAGER_BOT_TOKEN", "  456:manager-token  ")
     monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "  -1001234567890  ")
     monkeypatch.setenv("TELEGRAM_APPROVER_IDS", "111, 222, 111")
+    monkeypatch.setenv("TELEGRAM_OWNER_IDS", "111")
     monkeypatch.setenv("TELEGRAM_API_BASE_URL", "http://localhost:8081/")
     monkeypatch.setenv("TELEGRAM_TIMEOUT_SECONDS", "12.5")
     monkeypatch.setenv("TELEGRAM_ADMIN_CHAT_IDS", "101, -1001234567890, 101")
@@ -163,8 +170,11 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.nvidia_output_price_per_million_usd == Decimal("3.75")
     assert settings.publishing_mode is PublishingMode.AUTO
     assert settings.telegram_bot_token == "123:telegram-token"
+    assert settings.manager_bot_token == "456:manager-token"
     assert settings.telegram_channel_id == "-1001234567890"
     assert settings.telegram_approver_ids == [111, 222]
+    assert settings.telegram_owner_ids == [111]
+    assert settings.effective_owner_ids() == (111,)
     assert settings.telegram_api_base_url == "http://localhost:8081"
     assert settings.telegram_timeout_seconds == 12.5
     assert settings.telegram_admin_chat_ids == [101, -1001234567890]
@@ -183,15 +193,19 @@ def test_blank_nvidia_api_key_and_telegram_values_are_none_or_empty(
     monkeypatch.setenv("JINA_API_KEY", "   ")
     monkeypatch.setenv("NVIDIA_API_KEY", "   ")
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "   ")
+    monkeypatch.setenv("MANAGER_BOT_TOKEN", "   ")
     monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "  ")
     monkeypatch.setenv("TELEGRAM_APPROVER_IDS", "  ")
+    monkeypatch.setenv("TELEGRAM_OWNER_IDS", "  ")
     monkeypatch.setenv("TELEGRAM_ADMIN_CHAT_IDS", "  ")
     settings = Settings(_env_file=None)
     assert settings.jina_api_key is None
     assert settings.nvidia_api_key is None
     assert settings.telegram_bot_token is None
+    assert settings.manager_bot_token is None
     assert settings.telegram_channel_id is None
     assert settings.telegram_approver_ids == []
+    assert settings.telegram_owner_ids == []
     assert settings.telegram_admin_chat_ids == []
 
 
@@ -199,6 +213,16 @@ def test_publishing_mode_is_case_insensitive(monkeypatch: pytest.MonkeyPatch) ->
     _clear_env(monkeypatch)
     monkeypatch.setenv("PUBLISHING_MODE", "Approval")
     assert Settings(_env_file=None).publishing_mode is PublishingMode.APPROVAL
+
+
+def test_effective_owner_ids_falls_back_to_approvers_only_when_owner_ids_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_env(monkeypatch)
+    monkeypatch.setenv("TELEGRAM_APPROVER_IDS", "111, 222")
+    assert Settings(_env_file=None).effective_owner_ids() == (111, 222)
+    monkeypatch.setenv("TELEGRAM_OWNER_IDS", "333")
+    assert Settings(_env_file=None).effective_owner_ids() == (333,)
 
 
 @pytest.mark.parametrize(
@@ -299,7 +323,10 @@ def test_env_example_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.nvidia_output_price_per_million_usd == Decimal("0.60")
     assert settings.publishing_mode is PublishingMode.APPROVAL
     assert settings.telegram_bot_token is None
+    assert settings.manager_bot_token is None
     assert settings.telegram_channel_id is None
     assert settings.telegram_approver_ids == []
+    assert settings.telegram_owner_ids == []
+    assert settings.effective_owner_ids() == ()
     assert settings.telegram_api_base_url == "https://api.telegram.org"
     assert settings.telegram_timeout_seconds == 30.0

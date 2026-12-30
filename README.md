@@ -20,6 +20,7 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 | 7 — Production | **Implemented (2026-12-30)**; VPS deployment and the 3-day unattended approval-mode run are pending the owner's server run and approval |
 | M0 — Manager bot audit | **Done and approved by the owner (2026-12-30)** |
 | M1 — Config foundation | **Implemented (2026-12-30)**; awaiting owner review and approval |
+| M2 — Bot and monitoring | **Implemented (2026-12-30)**; awaiting owner review and approval |
 
 ## Owner decisions
 
@@ -301,6 +302,52 @@ Local verification steps:
 4. With the processes running, change a setting through `app.core.config_service` (for example `COLLECTION_MAX_AGE_HOURS` or `NVIDIA_WRITING_MODEL`, actor `owner:<id>`): within the next cycle the fetcher/processor/bot logs and behavior reflect it without a restart, a new `config_versions` row is active, `audit_log` has the old/new values, and `revert_config_version` restores the prior snapshot.
 5. Verify old items without a pin keep working, and newly fetched items store `items.config_version_id`; changing the active config afterwards does not alter the prompt/model/template used for an already pinned item.
 
+## Phase M2 — manager bot and monitoring (read-only)
+
+What Phase M2 adds (read-only; no editing, queue operations or publishing actions yet):
+
+- **Separate manager process and token** (`app/entrypoints/manager.py`, `compose.yaml`, `.env.example`): own Telegram bot token `MANAGER_BOT_TOKEN`, process `manager` with `restart: unless-stopped`, long polling, per-cycle runtime config reload and `process_heartbeats` heartbeat. The token stays in `.env`, is never stored in the database and is never sent in chat.
+- **Access control** (`app/entrypoints/manager.py`, `Settings.effective_owner_ids`): only numeric owner IDs from `.env` (`TELEGRAM_OWNER_IDS`, falling back to `TELEGRAM_APPROVER_IDS` only when unset), private chats only (`chat.type == "private"` and `chat.id == user.id`). Checked on every message command and every button press; unlisted users, group chats and non-numeric IDs get no response and no database access. Owners cannot be added or removed from chat.
+- **Bilingual inline menu** (`app/manager_views.py`): all 11 sections — Status, Queue, Sources, Filters, AI, Prompts, Publishing, Users, Stats, Logs, System — with inline buttons, pagination on list views, a Back button on every view, `/start`, `/menu` and `/cancel`. Persian + English labels and headings. Screens are read-only.
+- **Shared monitoring service** (`app/manager_service.py`, repository helpers in `app/db/repositories.py`): every screen is rendered from one read-only snapshot; handlers contain no SQL or business rules.
+  - process health from `process_heartbeats` for `fetcher`, `processor`, `bot`, `manager` (running / error / stale / missing, start, last seen, last cycle, last error; older than 15 minutes is stale);
+  - queue counts by every `ItemStatus`, active queue count and sending count;
+  - per-source `last_success_at` and `last_error` from `sources`;
+  - recent failures (failed items or items carrying an error, newest first, paginated);
+  - today's posts (confirmed `publications.sent_at` in the current UTC day) and today's token spend (UTC-day `outputs` token sums priced with the active DB prices and daily limit);
+  - active config overview: filters, AI models/limits, active prompt versions, publishing mode/channel/approvers/template, admins, and secret flags. Secrets (`JINA_API_KEY`, `NVIDIA_API_KEY`, `TELEGRAM_BOT_TOKEN`, `MANAGER_BOT_TOKEN`, database URL) are shown only as `set / تنظیم‌شده` or `missing / تنظیم‌نشده`; values are never displayed.
+- **No schema change**: M2 reads the M1 tables from `0007_config_foundation`; no new Alembic migration.
+- **Tests**: 430 total passing (unit + integration). New `tests/unit/test_manager_bot.py` covers menu callbacks/parsing, access control for unlisted users/groups/non-numeric IDs, no response and no database access for unauthorized presses, callback service wiring, error handling, manager startup token/owner checks and session cleanup. New `tests/integration/test_phase_m2.py` covers snapshot values against direct SQL (heartbeats, queue counts, sources, recent failures, today's posts and token cost, admins), all screens and secret redaction, pagination and page clamping, DB config reload without restart, heartbeat running/error recording, and unlisted-user no-op handlers with a real database.
+
+Run and verify Phase M2 locally:
+
+```powershell
+# .env: set MANAGER_BOT_TOKEN (from @BotFather) and TELEGRAM_OWNER_IDS=<numeric owner ID>.
+# TELEGRAM_APPROVER_IDS is used as the owner fallback only when TELEGRAM_OWNER_IDS is empty.
+
+# migrations + one-time seed (same as M1; safe to re-run)
+.\.venv\Scripts\alembic.exe -c alembic.ini upgrade head
+.\.venv\Scripts\python.exe -m app.seed
+
+# lint, format check and full offline test suite
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\ruff.exe format --check .
+.\.venv\Scripts\python.exe -m pytest
+
+# start the manager bot process locally
+.\.venv\Scripts\python.exe -m app.entrypoints.manager
+```
+
+Local verification steps:
+
+1. `.\.venv\Scripts\python.exe -m pytest` — all tests pass without network access.
+2. `.\.venv\Scripts\ruff.exe check .` and `.\.venv\Scripts\ruff.exe format --check .` — clean.
+3. Open the manager bot from the owner Telegram account and send `/start` or `/menu`: the bilingual menu shows all 11 sections. Open Status, Queue, Sources, Stats, Logs and System and compare the numbers with the database (`items` grouped by `status`, `sources.last_success_at/last_error`, `process_heartbeats`, today's `publications.sent_at` and `outputs` token totals); numbers and timestamps must match. Check pagination and Back on Sources/Logs and `/cancel`.
+4. From a different Telegram account not listed in `TELEGRAM_OWNER_IDS`/fallback, send `/start` and press menu buttons: no reply, no message edit and no callback answer. Commands/buttons from a group chat are also ignored even for an owner ID.
+5. Open AI, Publishing and System: API keys, bot tokens and the database URL/password are never shown; only set/missing. Check logs show no secret values.
+6. With the manager process running, change a setting through `app.core.config_service` (for example `NVIDIA_SCORING_MODEL` or `PUBLISHING_MODE`). Re-open the AI/Publishing screen: the new value appears without restarting the manager process, and the config version line reflects the new active snapshot.
+7. Confirm the manager process appears in System/Status as `manager: running / فعال` and updates `process_heartbeats.last_seen_at`.
+
 ## Phase 0 — source check
 
 The probe and its unit tests need only Python 3.13's standard library (no venv or pip installs needed for that script).
@@ -325,7 +372,7 @@ README.md                        this file
 pyproject.toml                   package metadata, pinned runtime/dev dependencies, ruff + pytest config
 .env.example                     local environment template (copy to .env; no secrets)
 Dockerfile, .dockerignore        app image (python:3.13-slim, non-root user)
-compose.yaml                     db (pgvector/pgvector:1.0.0-pg18), migrate, fetcher, processor, bot
+compose.yaml                     db (pgvector/pgvector:1.0.0-pg18), migrate, fetcher, processor, bot, manager, backup
 alembic.ini                      Alembic config (URL comes from DATABASE_URL)
 config/sources.yaml              approved MVP sources (all enabled) plus opt-in disabled google-news-en
 config/filters.yaml              Phase 4 keywords and dedupe/selection thresholds
@@ -339,13 +386,15 @@ app/publishing/                  Publisher/DraftNotifier/AdminNotifier interface
 app/pipeline/                    stages (extraction, dedupe, selection, Persian writing with spend cap, submission in approval/auto mode), draft notifications, similarity helpers, runner, collection, approve/reject/decision callback, two-phase send
 app/monitoring.py                Phase 7 admin alert detection and cooldown-deduplicated sending
 app/reporting.py                 Phase 7 fetched_at -> sent_at delay report and CLI
+app/manager_service.py           Phase M2 read-only manager monitoring service (snapshot from DB/runtime config)
+app/manager_views.py             Phase M2 bilingual manager menu/screen rendering, pagination and callback parsing
 app/seed.py                      idempotent one-time config seed CLI (`python -m app.seed`)
-app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection/writing loop), bot (aiogram approval callbacks + submit/notify/publish + admin alert cycle); all reload DB runtime config per cycle
+app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection/writing loop), bot (aiogram approval callbacks + submit/notify/publish + admin alert cycle), manager (read-only owner monitoring bot); all reload DB runtime config per cycle
 docs/vps-deployment.md           Phase 7 VPS deployment, backups/restore test, alerts, delay report and 3-day soak checklist
 scripts/backup_db.sh             daily PostgreSQL backup loop for the Compose backup service
 scripts/verify_backup.sh         tested restore into a throwaway database (tables, pgvector, row counts)
-tests/unit/                      status, settings, filters, scoring, writing, similarity, NVIDIA/Jina/composite providers, sources config, URLs, RSS/Google News/Playwright adapters, extraction/robots, processor/fetcher/bot loops, Telegram publisher/notifier/admin notifier and templates, fakes, logging, reporting, Phase 5 sample-shape tests
-tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Persian writing/spend cap, Phase 4 labelled-set evaluation, Phase 6 approval/publishing no-double-post, Phase 7 alerts/report/backup-restore, Phase M1 config seed/versioning/reload/pinning/heartbeats, migrations)
+tests/unit/                      status, settings, filters, scoring, writing, similarity, NVIDIA/Jina/composite providers, sources config, URLs, RSS/Google News/Playwright adapters, extraction/robots, processor/fetcher/bot loops, manager bot access/menu/handlers, Telegram publisher/notifier/admin notifier and templates, fakes, logging, reporting, Phase 5 sample-shape tests
+tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Persian writing/spend cap, Phase 4 labelled-set evaluation, Phase 6 approval/publishing no-double-post, Phase 7 alerts/report/backup-restore, Phase M1 config seed/versioning/reload/pinning/heartbeats, Phase M2 manager monitoring/pagination/secret redaction/access control, migrations)
 tests/fixtures/google_news/      saved Google News RSS, wrapper page and batchexecute fixtures (no live network in tests)
 tests/fixtures/extraction/       saved article HTML fixture for trafilatura extraction tests
 tests/fixtures/phase4/           Phase 4 labelled set (20 post, 20 skip, duplicate pairs)

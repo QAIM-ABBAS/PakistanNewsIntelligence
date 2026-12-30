@@ -142,7 +142,7 @@ def seed_config(
 
         # 3. Admins: owner IDs come from .env (fallback to approver IDs);
         # other approver IDs get the approver role. Existing rows are untouched.
-        owner_ids = list(settings.telegram_owner_ids) or list(settings.telegram_approver_ids)
+        owner_ids = settings.effective_owner_ids()
         for user_id in owner_ids:
             if repos.admins.get(user_id) is None:
                 repos.admins.ensure_role(user_id, "owner", created_by=actor, created_at=now)
