@@ -68,6 +68,8 @@ def run_stage_once(
     try:
         with session_factory() as session, session.begin():
             repos = Repositories.for_session(session)
+            if repos.pipeline_controls.is_stage_paused(stage.name):
+                return None
             item = repos.items.claim_next_for_update(stage.from_status, now=effective_now)
             if item is None:
                 return None
@@ -106,7 +108,9 @@ def run_stage_once(
             item = repos.items.get(item_id)
             if item is None:
                 raise LookupError(f"item {item_id} disappeared while recording deferral") from exc
-            repos.items.defer(item, until=exc.retry_at, reason=error)
+            repos.items.defer(
+                item, until=exc.retry_at, reason=error, actor="processor", at=effective_now
+            )
             return StageOutcome(
                 stage=stage.name,
                 item_id=item_id,
@@ -131,6 +135,7 @@ def run_stage_once(
                 now=effective_now,
                 permanent=permanent,
                 max_attempts=max_attempts,
+                actor="processor",
             )
             return StageOutcome(
                 stage=stage.name,

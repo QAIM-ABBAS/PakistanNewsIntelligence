@@ -25,7 +25,10 @@ from app.db.models import (
     ConfigVersion,
     GoogleNewsLink,
     Item,
+    ItemHistory,
+    ManagerConfirmation,
     Output,
+    PipelineControl,
     ProcessHeartbeat,
     PromptVersion,
     Publication,
@@ -151,6 +154,51 @@ class ItemRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
+    def _add_history(
+        self,
+        item_id: int,
+        *,
+        actor: str,
+        action: str,
+        from_status: ItemStatus | None,
+        to_status: ItemStatus | None,
+        details: dict[str, object] | None = None,
+        at: datetime | None = None,
+    ) -> ItemHistory:
+        row = ItemHistory(
+            item_id=item_id,
+            created_at=at or utcnow(),
+            actor=actor,
+            action=action,
+            from_status=from_status,
+            to_status=to_status,
+            details=details,
+        )
+        self.session.add(row)
+        self.session.flush()
+        return row
+
+    def add_history(
+        self,
+        item_id: int,
+        *,
+        actor: str,
+        action: str,
+        from_status: ItemStatus | None = None,
+        to_status: ItemStatus | None = None,
+        details: dict[str, object] | None = None,
+        at: datetime | None = None,
+    ) -> ItemHistory:
+        return self._add_history(
+            item_id,
+            actor=actor,
+            action=action,
+            from_status=from_status,
+            to_status=to_status,
+            details=details,
+            at=at,
+        )
+
     def create(
         self,
         *,
@@ -187,6 +235,14 @@ class ItemRepository:
         )
         self.session.add(item)
         self.session.flush()
+        self._add_history(
+            item.id,
+            actor="system",
+            action="item.created",
+            from_status=None,
+            to_status=status,
+            details={"source_id": source_id, "url": canonical_url},
+        )
         return item
 
     def get(self, item_id: int) -> Item | None:
@@ -237,6 +293,15 @@ class ItemRepository:
         item = self.get(new_id)
         if item is None:
             raise RuntimeError(f"inserted item {new_id} could not be reloaded")
+        self._add_history(
+            item.id,
+            actor="fetcher",
+            action="item.created",
+            from_status=None,
+            to_status=ItemStatus.NEW,
+            details={"source_id": source_id, "url": canonical_url},
+            at=fetched_at or utcnow(),
+        )
         return item, True
 
     def set_body(self, item: Item, *, body: str | None, origin: BodyOrigin) -> Item:
@@ -262,10 +327,24 @@ class ItemRepository:
         self.session.flush()
         return item
 
-    def mark_duplicate(self, item: Item, *, original_id: int) -> Item:
+    def mark_duplicate(
+        self,
+        item: Item,
+        *,
+        original_id: int,
+        actor: str = "system",
+        at: datetime | None = None,
+    ) -> Item:
         """Move `item` to the side state `duplicate`, pointing at the original."""
         item.duplicate_of = original_id
-        return self.transition(item, ItemStatus.DUPLICATE)
+        return self.transition(
+            item,
+            ItemStatus.DUPLICATE,
+            actor=actor,
+            action="item.duplicate",
+            details={"duplicate_of": original_id},
+            at=at,
+        )
 
     def list_recent_originals(self, *, window_start: datetime, before_id: int) -> list[Item]:
         """Earlier non-duplicate items fetched since `window_start` (candidates for dedupe).
@@ -291,6 +370,16 @@ class ItemRepository:
 
     def list_by_status(self, status: ItemStatus) -> list[Item]:
         stmt = select(Item).where(Item.status == status).order_by(Item.id)
+        return list(self.session.scalars(stmt))
+
+    def list_by_status_page(self, status: ItemStatus, *, limit: int, offset: int = 0) -> list[Item]:
+        if limit < 1:
+            raise ValueError("limit must be >= 1")
+        if offset < 0:
+            raise ValueError("offset must be >= 0")
+        stmt = (
+            select(Item).where(Item.status == status).order_by(Item.id).limit(limit).offset(offset)
+        )
         return list(self.session.scalars(stmt))
 
     def stuck_in_sending(self) -> list[Item]:
@@ -356,13 +445,33 @@ class ItemRepository:
         stmt = select(Item).where(Item.id == item_id).with_for_update()
         return self.session.scalars(stmt).first()
 
-    def transition(self, item: Item, status: ItemStatus) -> Item:
+    def transition(
+        self,
+        item: Item,
+        status: ItemStatus,
+        *,
+        actor: str = "system",
+        action: str = "status.changed",
+        details: dict[str, object] | None = None,
+        at: datetime | None = None,
+    ) -> Item:
         """Move an item to a new status. A successful move resets retry counters."""
+        previous = item.status
         item.status = status
         item.attempts = 0
         item.next_retry_at = None
         item.last_error = None
         self.session.flush()
+        if previous != status:
+            self._add_history(
+                item.id,
+                actor=actor,
+                action=action,
+                from_status=previous,
+                to_status=status,
+                details=details,
+                at=at,
+            )
         return item
 
     def record_failure(
@@ -373,9 +482,11 @@ class ItemRepository:
         now: datetime | None = None,
         permanent: bool = False,
         max_attempts: int = MAX_ATTEMPTS,
+        actor: str = "system",
     ) -> Item:
         """Apply the retry rule: keep status + backoff, or FAILED after max attempts."""
         effective_now = now or utcnow()
+        previous = item.status
         item.attempts += 1
         item.last_error = _short_error(error)
         if permanent or item.attempts >= max_attempts:
@@ -384,16 +495,53 @@ class ItemRepository:
         else:
             item.next_retry_at = effective_now + backoff_delay(item.attempts)
         self.session.flush()
+        self._add_history(
+            item.id,
+            actor=actor,
+            action="item.failed" if item.status == ItemStatus.FAILED else "item.retry_scheduled",
+            from_status=previous,
+            to_status=item.status,
+            details={
+                "error": _short_error(error),
+                "attempts": item.attempts,
+                "permanent": permanent,
+            },
+            at=effective_now,
+        )
         return item
 
-    def defer(self, item: Item, *, until: datetime, reason: str) -> Item:
+    def defer(
+        self,
+        item: Item,
+        *,
+        until: datetime,
+        reason: str,
+        actor: str = "system",
+        at: datetime | None = None,
+    ) -> Item:
         """Keep the current status and retry after `until` without spending an attempt."""
         item.next_retry_at = until
         item.last_error = _short_error(reason)
         self.session.flush()
+        self._add_history(
+            item.id,
+            actor=actor,
+            action="item.deferred",
+            from_status=item.status,
+            to_status=item.status,
+            details={"until": until.isoformat(), "reason": _short_error(reason)},
+            at=at,
+        )
         return item
 
-    def record_sending_error(self, item: Item, error: str) -> Item:
+    def record_sending_error(
+        self,
+        item: Item,
+        error: str,
+        *,
+        actor: str = "system",
+        at: datetime | None = None,
+    ) -> Item:
         """Keep a failed publish in `sending` for a human; never schedule an auto-retry.
 
         The post may already be live even though the publisher raised, so the
@@ -403,6 +551,15 @@ class ItemRepository:
         item.last_error = _short_error(error)
         item.next_retry_at = None
         self.session.flush()
+        self._add_history(
+            item.id,
+            actor=actor,
+            action="item.send_failed",
+            from_status=item.status,
+            to_status=item.status,
+            details={"error": _short_error(error), "attempts": item.attempts},
+            at=at,
+        )
         return item
 
 
@@ -511,6 +668,12 @@ class PublicationRepository:
     def get_by_id(self, publication_id: int) -> Publication | None:
         return self.session.get(Publication, publication_id)
 
+    def list_for_output(self, output_id: int) -> list[Publication]:
+        stmt = (
+            select(Publication).where(Publication.output_id == output_id).order_by(Publication.id)
+        )
+        return list(self.session.scalars(stmt))
+
     def create_placeholder(
         self, *, output_id: int, channel: str, approved_by: str | None
     ) -> Publication:
@@ -528,7 +691,7 @@ class PublicationRepository:
         return publication
 
     def mark_sent(
-        self, publication: Publication, *, message_id: str, sent_at: datetime
+        self, publication: Publication, *, message_id: str | None, sent_at: datetime
     ) -> Publication:
         publication.message_id = message_id
         publication.sent_at = sent_at
@@ -949,6 +1112,141 @@ class ProcessHeartbeatRepository:
         return row
 
 
+class ItemHistoryRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def list_for_item(self, item_id: int, *, limit: int = 50, offset: int = 0) -> list[ItemHistory]:
+        if limit < 1:
+            raise ValueError("limit must be >= 1")
+        if offset < 0:
+            raise ValueError("offset must be >= 0")
+        stmt = (
+            select(ItemHistory)
+            .where(ItemHistory.item_id == item_id)
+            .order_by(ItemHistory.id.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        return list(self.session.scalars(stmt))
+
+    def count_for_item(self, item_id: int) -> int:
+        stmt = select(func.count(ItemHistory.id)).where(ItemHistory.item_id == item_id)
+        return int(self.session.scalar(stmt) or 0)
+
+
+class PipelineControlRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def get(self, name: str) -> PipelineControl | None:
+        return self.session.get(PipelineControl, name)
+
+    def list_all(self) -> list[PipelineControl]:
+        return list(self.session.scalars(select(PipelineControl).order_by(PipelineControl.name)))
+
+    def paused_names(self) -> frozenset[str]:
+        stmt = select(PipelineControl.name).where(PipelineControl.paused.is_(True))
+        return frozenset(self.session.scalars(stmt))
+
+    def is_stage_paused(self, key: str) -> bool:
+        paused = self.paused_names()
+        return "global" in paused or key in paused
+
+    def set_paused(
+        self,
+        name: str,
+        paused: bool,
+        *,
+        updated_by: str,
+        updated_at: datetime | None = None,
+    ) -> PipelineControl:
+        timestamp = updated_at or utcnow()
+        stmt = (
+            pg_insert(PipelineControl)
+            .values(name=name, paused=paused, updated_at=timestamp, updated_by=updated_by)
+            .on_conflict_do_update(
+                index_elements=[PipelineControl.name],
+                set_={"paused": paused, "updated_at": timestamp, "updated_by": updated_by},
+            )
+        )
+        self.session.execute(stmt)
+        self.session.flush()
+        row = self.get(name)
+        if row is None:
+            raise RuntimeError(f"pipeline control {name!r} was not stored")
+        return row
+
+
+class ManagerConfirmationRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def get(self, token: str) -> ManagerConfirmation | None:
+        return self.session.get(ManagerConfirmation, token)
+
+    def get_for_update(self, token: str) -> ManagerConfirmation | None:
+        stmt = (
+            select(ManagerConfirmation).where(ManagerConfirmation.token == token).with_for_update()
+        )
+        return self.session.scalars(stmt).first()
+
+    def create(
+        self,
+        *,
+        token: str,
+        action: str,
+        entity_type: str,
+        entity_id: str,
+        actor: str,
+        created_at: datetime,
+        expires_at: datetime,
+    ) -> ManagerConfirmation:
+        row = ManagerConfirmation(
+            token=token,
+            action=action,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            actor=actor,
+            created_at=created_at,
+            expires_at=expires_at,
+            used_at=None,
+        )
+        self.session.add(row)
+        self.session.flush()
+        return row
+
+    def mark_used(self, row: ManagerConfirmation, *, at: datetime) -> ManagerConfirmation:
+        row.used_at = at
+        self.session.flush()
+        return row
+
+    def invalidate_unused(
+        self,
+        *,
+        entity_type: str,
+        entity_id: str,
+        action: str,
+        at: datetime,
+    ) -> int:
+        """Expire older unused confirmations for the same action/entity."""
+        stmt = (
+            select(ManagerConfirmation)
+            .where(
+                ManagerConfirmation.entity_type == entity_type,
+                ManagerConfirmation.entity_id == entity_id,
+                ManagerConfirmation.action == action,
+                ManagerConfirmation.used_at.is_(None),
+            )
+            .with_for_update()
+        )
+        rows = list(self.session.scalars(stmt))
+        for row in rows:
+            row.used_at = at
+        self.session.flush()
+        return len(rows)
+
+
 @dataclass(frozen=True, slots=True)
 class Repositories:
     """Bundle of repositories sharing one session/transaction."""
@@ -966,6 +1264,9 @@ class Repositories:
     admins: AdminRepository
     audit_log: AuditLogRepository
     process_heartbeats: ProcessHeartbeatRepository
+    item_history: ItemHistoryRepository
+    pipeline_controls: PipelineControlRepository
+    manager_confirmations: ManagerConfirmationRepository
 
     @classmethod
     def for_session(cls, session: Session) -> Repositories:
@@ -983,4 +1284,7 @@ class Repositories:
             admins=AdminRepository(session),
             audit_log=AuditLogRepository(session),
             process_heartbeats=ProcessHeartbeatRepository(session),
+            item_history=ItemHistoryRepository(session),
+            pipeline_controls=PipelineControlRepository(session),
+            manager_confirmations=ManagerConfirmationRepository(session),
         )

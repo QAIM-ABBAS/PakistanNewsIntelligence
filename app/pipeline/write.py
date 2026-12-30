@@ -150,7 +150,14 @@ class WriteStage(Stage):
             tokens_out=draft.tokens_out,
             created_at=ctx.now,
         )
-        ctx.repos.items.transition(item, ItemStatus.READY)
+        ctx.repos.items.transition(
+            item,
+            ItemStatus.READY,
+            actor="processor",
+            action="write.completed",
+            details={"output_id": output.id, "model": draft.model},
+            at=ctx.now,
+        )
         cost = self._cost(draft.tokens_in, draft.tokens_out, input_price, output_price)
         logger.info(
             "writing item %d: output %d model=%s prompt_version=%s "

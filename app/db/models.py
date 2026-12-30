@@ -337,3 +337,62 @@ class ApprovalNotification(Base):
     # Telegram message ID of the draft message with Approve/Reject buttons.
     message_id: Mapped[str] = mapped_column(Text, nullable=False)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class PipelineControl(Base):
+    """Operational pause/resume flag per global or stage control key."""
+
+    __tablename__ = "pipeline_controls"
+    __table_args__ = (
+        CheckConstraint(
+            "name IN ('global', 'fetch', 'extract', 'dedupe', 'select', "
+            "'write', 'submit', 'notify', 'send')",
+            name="name_valid",
+        ),
+    )
+
+    name: Mapped[str] = mapped_column(Text, primary_key=True)
+    paused: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_by: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class ItemHistory(Base):
+    """Append-only item lifecycle/action history shown by the manager bot."""
+
+    __tablename__ = "item_history"
+    __table_args__ = (Index("ix_item_history_item_id_id", "item_id", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("items.id", name="fk_item_history_item_id_items", ondelete="CASCADE"),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    actor: Mapped[str] = mapped_column(Text, nullable=False)
+    action: Mapped[str] = mapped_column(Text, nullable=False)
+    from_status: Mapped[ItemStatus | None] = mapped_column(
+        _pg_enum(ItemStatus, "item_status"), nullable=True
+    )
+    to_status: Mapped[ItemStatus | None] = mapped_column(
+        _pg_enum(ItemStatus, "item_status"), nullable=True
+    )
+    details: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
+
+
+class ManagerConfirmation(Base):
+    """Single-use confirmation token for dangerous manager actions."""
+
+    __tablename__ = "manager_confirmations"
+    __table_args__ = (Index("ix_manager_confirmations_created_at", "created_at"),)
+
+    token: Mapped[str] = mapped_column(Text, primary_key=True)
+    action: Mapped[str] = mapped_column(Text, nullable=False)
+    entity_type: Mapped[str] = mapped_column(Text, nullable=False)
+    entity_id: Mapped[str] = mapped_column(Text, nullable=False)
+    actor: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

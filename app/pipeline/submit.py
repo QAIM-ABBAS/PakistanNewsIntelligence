@@ -41,6 +41,19 @@ class SubmitStage(Stage):
             ctx.repos.publications.create_placeholder(
                 output_id=output.id, channel=channel, approved_by="auto"
             )
-            ctx.repos.items.transition(item, ItemStatus.APPROVED)
+            ctx.repos.items.transition(
+                item,
+                ItemStatus.APPROVED,
+                actor="bot",
+                action="submit.auto_approved",
+                details={"channel": channel},
+                at=ctx.now,
+            )
             return
-        ctx.repos.items.transition(item, ItemStatus.PENDING_APPROVAL)
+        ctx.repos.items.transition(
+            item,
+            ItemStatus.PENDING_APPROVAL,
+            actor="bot",
+            action="submit.pending_approval",
+            at=ctx.now,
+        )

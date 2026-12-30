@@ -113,11 +113,20 @@ def test_pg_dump_restores_into_scratch_database(
             revision = connection.execute(
                 sa.text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            assert revision == "0007_config_foundation"
+            assert revision == "0008_operations"
             source_count = connection.execute(
                 sa.text("SELECT count(*) FROM sources WHERE id = 'fake-fa'")
             ).scalar_one()
             assert source_count == 1
+            history_count = connection.execute(
+                sa.text("SELECT count(*) FROM item_history")
+            ).scalar_one()
+            assert history_count >= 2
+            for table in ("pipeline_controls", "manager_confirmations"):
+                restored_count = connection.execute(
+                    sa.text(f"SELECT count(*) FROM {table}")
+                ).scalar_one()
+                assert restored_count == 0
             vector_extension = connection.execute(
                 sa.text("SELECT count(*) FROM pg_extension WHERE extname = 'vector'")
             ).scalar_one()

@@ -18,6 +18,8 @@ from app.core.config_service import (
     record_process_heartbeat,
     start_process_heartbeat,
 )
+from app.core.control_service import load_paused_controls
+from app.core.controls import ControlKey, is_effectively_paused
 from app.core.logging import configure_logging, get_logger
 from app.core.publishing import PublishingMode
 from app.core.runtime_config import RuntimeConfig, load_runtime_config
@@ -84,37 +86,41 @@ def run_bot_cycle(
     if mode is PublishingMode.APPROVAL and notifier is None:
         raise ValueError("notifier is required in approval mode")
     timestamp = now or utcnow()
+    paused = load_paused_controls(session_factory)
 
     stage = SubmitStage(mode=mode, channel=channel)
     submitted: list[StageOutcome] = []
-    while True:
-        outcome = run_stage_once(
-            session_factory,
-            stage,
-            now=timestamp,
-            runtime_config=runtime_config,
-        )
-        if outcome is None:
-            break
-        submitted.append(outcome)
-        if outcome.error:
-            log.warning(
-                "stage %s failed for item %d (%s): %s",
-                outcome.stage,
-                outcome.item_id,
-                outcome.status.value,
-                outcome.error,
+    if not is_effectively_paused(paused, ControlKey.SUBMIT.value):
+        while True:
+            outcome = run_stage_once(
+                session_factory,
+                stage,
+                now=timestamp,
+                runtime_config=runtime_config,
             )
-        else:
-            log.info(
-                "stage %s moved item %d -> %s",
-                outcome.stage,
-                outcome.item_id,
-                outcome.status.value,
-            )
+            if outcome is None:
+                break
+            submitted.append(outcome)
+            if outcome.error:
+                log.warning(
+                    "stage %s failed for item %d (%s): %s",
+                    outcome.stage,
+                    outcome.item_id,
+                    outcome.status.value,
+                    outcome.error,
+                )
+            else:
+                log.info(
+                    "stage %s moved item %d -> %s",
+                    outcome.stage,
+                    outcome.item_id,
+                    outcome.status.value,
+                )
 
     notifications: list[NotificationOutcome] = []
-    if mode is PublishingMode.APPROVAL:
+    if mode is PublishingMode.APPROVAL and not is_effectively_paused(
+        paused, ControlKey.NOTIFY.value
+    ):
         assert notifier is not None
         notifications = notify_pending_approvals(
             session_factory,
@@ -133,13 +139,15 @@ def run_bot_cycle(
                     notification.message_id,
                 )
 
-    sends = send_approved(
-        session_factory,
-        publisher,
-        channel=channel,
-        now=timestamp,
-        runtime_config=runtime_config,
-    )
+    sends: list[SendOutcome] = []
+    if not is_effectively_paused(paused, ControlKey.SEND.value):
+        sends = send_approved(
+            session_factory,
+            publisher,
+            channel=channel,
+            now=timestamp,
+            runtime_config=runtime_config,
+        )
     for send in sends:
         if send.error:
             log.warning(

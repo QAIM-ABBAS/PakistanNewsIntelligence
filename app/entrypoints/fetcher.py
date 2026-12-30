@@ -15,6 +15,8 @@ from app.core.config_service import (
     record_process_heartbeat,
     start_process_heartbeat,
 )
+from app.core.control_service import load_paused_controls
+from app.core.controls import ControlKey, is_effectively_paused
 from app.core.logging import configure_logging, get_logger
 from app.core.runtime_config import RuntimeConfig, load_runtime_config
 from app.core.settings import Settings
@@ -112,8 +114,10 @@ def run_fetcher_loop(
         now = clock()
         error_text = None
         runtime: RuntimeConfig | None = None
+        paused_controls: frozenset[str] = frozenset()
         try:
             runtime = config_loader()
+            paused_controls = load_paused_controls(session_factory)
         except Exception as exc:
             log.warning("could not load runtime config: %s", exc)
             error_text = f"{type(exc).__name__}: {exc}"
@@ -130,7 +134,10 @@ def run_fetcher_loop(
             }
             for config in enabled:
                 next_due_reload.setdefault(config.id, now)
-            due = [config for config in enabled if next_due_reload[config.id] <= now]
+            if is_effectively_paused(paused_controls, ControlKey.FETCH.value):
+                due = []
+            else:
+                due = [config for config in enabled if next_due_reload[config.id] <= now]
             if due:
                 try:
                     outcomes = collect_sources(

@@ -26,6 +26,9 @@ APP_TABLES = {
     "admins",
     "audit_log",
     "process_heartbeats",
+    "pipeline_controls",
+    "item_history",
+    "manager_confirmations",
 }
 
 
@@ -208,6 +211,32 @@ def test_initial_migration_upgrade_downgrade_roundtrip(database_url: str) -> Non
             "status",
             "last_error",
         }
+        assert {column["name"] for column in inspector.get_columns("pipeline_controls")} == {
+            "name",
+            "paused",
+            "updated_at",
+            "updated_by",
+        }
+        assert {column["name"] for column in inspector.get_columns("item_history")} == {
+            "id",
+            "item_id",
+            "created_at",
+            "actor",
+            "action",
+            "from_status",
+            "to_status",
+            "details",
+        }
+        assert {column["name"] for column in inspector.get_columns("manager_confirmations")} == {
+            "token",
+            "action",
+            "entity_type",
+            "entity_id",
+            "actor",
+            "created_at",
+            "expires_at",
+            "used_at",
+        }
 
         # Key constraints exist with their expected names.
         assert "uq_items_canonical_url" in {
@@ -240,6 +269,15 @@ def test_initial_migration_upgrade_downgrade_roundtrip(database_url: str) -> Non
         }
         assert "ck_admins_role_valid" in {
             check["name"] for check in inspector.get_check_constraints("admins")
+        }
+        assert "ck_pipeline_controls_name_valid" in {
+            check["name"] for check in inspector.get_check_constraints("pipeline_controls")
+        }
+        assert "ix_item_history_item_id_id" in {
+            index["name"] for index in inspector.get_indexes("item_history")
+        }
+        assert "fk_item_history_item_id_items" in {
+            fk["name"] for fk in inspector.get_foreign_keys("item_history")
         }
 
         # Downgrade removes every app table and enum type.

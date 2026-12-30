@@ -81,7 +81,14 @@ def send_one_approved(
             channel=channel,
             text=_message_text(output, item, source_name, template),
         )
-        repos.items.transition(item, ItemStatus.SENDING)
+        repos.items.transition(
+            item,
+            ItemStatus.SENDING,
+            actor="bot",
+            action="send.started",
+            details={"channel": channel, "publication_id": publication.id},
+            at=claim_now,
+        )
         publication_id = publication.id
 
     # Phase 2: external publish, outside any database transaction.
@@ -94,7 +101,7 @@ def send_one_approved(
             item = repos.items.get(item_id)
             if item is None:
                 raise LookupError(f"item {item_id} disappeared during publish") from exc
-            repos.items.record_sending_error(item, error)
+            repos.items.record_sending_error(item, error, actor="bot", at=claim_now)
             stuck_status = item.status
         return SendOutcome(item_id=item_id, status=stuck_status, error=error)
 
@@ -110,7 +117,14 @@ def send_one_approved(
                 f"item {item_id} or publication {publication_id} disappeared during publish"
             )
         repos.publications.mark_sent(publication, message_id=receipt.message_id, sent_at=sent_at)
-        repos.items.transition(item, ItemStatus.PUBLISHED)
+        repos.items.transition(
+            item,
+            ItemStatus.PUBLISHED,
+            actor="bot",
+            action="send.published",
+            details={"channel": publication.channel, "message_id": receipt.message_id},
+            at=sent_at,
+        )
         final_status = item.status
     return SendOutcome(item_id=item_id, status=final_status, message_id=receipt.message_id)
 

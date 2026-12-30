@@ -64,4 +64,10 @@ class ExtractStage(Stage):
             ctx.repos.items.set_body(item, body=None, origin=BodyOrigin.NONE)
             if not page_text:
                 logger.info("item %s has no text; continuing headline-only", item.id)
-        ctx.repos.items.transition(item, ItemStatus.EXTRACTED)
+        ctx.repos.items.transition(
+            item,
+            ItemStatus.EXTRACTED,
+            actor="processor",
+            action="extract.completed",
+            at=ctx.now,
+        )

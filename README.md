@@ -21,6 +21,7 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 | M0 — Manager bot audit | **Done and approved by the owner (2026-12-30)** |
 | M1 — Config foundation | **Implemented (2026-12-30)**; awaiting owner review and approval |
 | M2 — Bot and monitoring | **Implemented (2026-12-30)**; awaiting owner review and approval |
+| M3 — Operations | **Implemented (2026-12-30)**; awaiting owner review and approval |
 
 ## Owner decisions
 
@@ -348,6 +349,45 @@ Local verification steps:
 6. With the manager process running, change a setting through `app.core.config_service` (for example `NVIDIA_SCORING_MODEL` or `PUBLISHING_MODE`). Re-open the AI/Publishing screen: the new value appears without restarting the manager process, and the config version line reflects the new active snapshot.
 7. Confirm the manager process appears in System/Status as `manager: running / فعال` and updates `process_heartbeats.last_seen_at`.
 
+## Phase M3 — operations (pause/resume, queue and sending resolution)
+
+What Phase M3 adds:
+
+- **Schema** (`app/db/models.py`, migration `0008_operations`): `pipeline_controls` (global and per-stage pause flags), append-only `item_history` (item id, timestamp, actor, action, from/to status, JSON details) and `manager_confirmations` (single-use confirmation token with actor, action, entity, created/expires/used timestamps). Downgrade removes all three tables cleanly.
+- **Pause and resume, global and per stage** (`app/core/controls.py`, `app/core/control_service.py`, repository helpers, pipeline/entrypoint checks): control keys are `global`, `fetch`, `extract`, `dedupe`, `select`, `write`, `submit`, `notify` and `send`. State is stored in the database, audited (`pipeline.paused` / `pipeline.resumed` with old/new values), reversible by toggling again, and picked up without restart: the runner checks the control before claiming each item, the fetcher checks before collecting each cycle, and the bot cycle skips submit/notify/send when paused (global pauses all of them). The manager process keeps working while paused so the owner can resume or resolve items.
+- **Item history and item detail** (`app/db/repositories.py`, pipeline transitions, `app/manager_operations.py`): every item create/transition/failure/defer/approval/rejection/send/manager action writes an item history row. The manager item screen shows status, source, URL, body excerpt, scores, output model/prompt/tokens, publications, and paginated history with actor/action/from→to/details.
+- **Failed items** (`app/manager_operations.py`, `app/manager_views.py`): Queue now links to Failed items, Pending approval, Stuck sending and Pause controls lists. Failed items can be viewed and retried: the retry restarts from the furthest safe stage (summary output → `ready`, score → `selected`, embedding → `deduped`, body → `extracted`, otherwise `new`), refuses items that already have a sent publication, and records history plus audit (`item.retried`). Drop moves a failed item to `rejected` only after a single-use confirmation (`item.dropped` audit).
+- **Draft decisions** (`app/manager_operations.py` calls the shared `approve_item`/`reject_item`): pending drafts can be approved or rejected from the manager; the transitions stay idempotent, create at most one publication per output/channel, audit `item.approved`/`item.rejected` with the owner actor, and never override a rejection.
+- **Resolve `sending` safely** (`app/manager_operations.py`): Mark sent records the publication's `sent_at` and moves the item to `published` without any external call; Resend renders a warning and requires a single-use confirmation. Both require the item to be `sending` with exactly one unsent publication. Resend checks no publication is already sent, holds the item row lock across the external publish call, re-checks state, and marks the publication sent plus the item published; a failed resend keeps the item in `sending` with the error. Confirmations expire after 15 minutes, only the newest confirmation for a given action/item stays usable, and a consumed token is rejected on replay. Combined with the existing unique `(output_id, channel)` publication and `sending` guard, no manager action can cause a double post.
+- **UI and access** (`app/entrypoints/manager.py`, `app/manager_views.py`): Status/Queue add operation buttons; controls show per-key pause/resume buttons; item screens show action buttons by status; confirm screens show Confirm and Back/Cancel with bilingual warnings. Every new callback goes through the same owner-ID/private-chat guard before parsing, database access or action. The manager constructs a `TelegramPublisher` from `TELEGRAM_BOT_TOKEN` only for explicitly confirmed resends; secrets and tokens are never displayed and no new settings are required.
+- **Tests**: 442 total passing (unit + integration). New `tests/unit/test_manager_operations.py` covers control keys/effective pause, operation callback routes/validation and confirmation screens. New `tests/integration/test_phase_m3.py` covers global/per-stage pause/resume audit and enforcement in runner/fetcher/bot, failed-item inference/retry/drop/refusals, history recording/pagination, idempotent manager approve/reject with audit, mark-sent/resend confirmation replay/expiry/newest-only/single-use behavior, failed resend staying `sending`, concurrent resend row-lock safety, and real callback handler flows with access control.
+
+Run and verify Phase M3 locally:
+
+```powershell
+# apply migration 0008
+.\.venv\Scripts\alembic.exe -c alembic.ini upgrade head
+
+# lint, format check and full offline test suite
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\ruff.exe format --check .
+.\.venv\Scripts\python.exe -m pytest
+
+# start the manager bot process locally (same .env as M2)
+.\.venv\Scripts\python.exe -m app.entrypoints.manager
+```
+
+Local verification steps:
+
+1. `.\.venv\Scripts\python.exe -m pytest` — all tests pass without network access.
+2. `.\.venv\Scripts\ruff.exe check .` and `.\.venv\Scripts\ruff.exe format --check .` — clean.
+3. Confirm migration `0008_operations` created `pipeline_controls`, `item_history` and `manager_confirmations`; check `alembic downgrade 0007_config_foundation` removes them and `upgrade head` restores them.
+4. Open Queue → Pause controls in the manager: pause global (or one stage), check `pipeline_controls` and `audit_log`, confirm the affected process stops advancing that stage on its next cycle while the manager still answers; resume and confirm work continues. Try `/cancel` and Back navigation.
+5. Create/find a failed item: open Queue → Failed items → item; check item detail and history, retry it and confirm the status restarts at the expected stage, history has `item.retried` and `audit_log` has the owner actor. Drop another failed item: confirm is required, cancel leaves state unchanged, confirm moves it to `rejected` and adds `item.dropped`.
+6. Open Pending approval → item: approve once (one publication row, status `approved`), double-tap/approve again and confirm still one publication and one `item.approved` audit; reject another draft and confirm approve is refused afterwards.
+7. For an item in `sending`: open it, use Mark sent and confirm; check publication `sent_at` set with no Telegram call. For another `sending` item use Resend: confirm screen warning appears, Back/Cancel invalidates it, Confirm posts once and moves to `published`; pressing the same confirm again is rejected with no second post. Check `item_history` and `audit_log` entries for owner actor.
+8. From an unlisted account/group press any new button/confirm: no reply, no edit, no database change.
+
 ## Phase 0 — source check
 
 The probe and its unit tests need only Python 3.13's standard library (no venv or pip installs needed for that script).
@@ -377,8 +417,8 @@ alembic.ini                      Alembic config (URL comes from DATABASE_URL)
 config/sources.yaml              approved MVP sources (all enabled) plus opt-in disabled google-news-en
 config/filters.yaml              Phase 4 keywords and dedupe/selection thresholds
 .github/workflows/ci.yml         lint + format check + migrate + tests with a pgvector service
-app/core/                        statuses, settings, UTC logging, filters config loader, categories, shared spend helpers, runtime config loader, config change/audit service
-app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links, 0003_outputs_created_at, 0004_approval_notifications, 0005_item_embedding_tag, 0006_alert_states, 0007_config_foundation)
+app/core/                        statuses, settings, UTC logging, filters config loader, categories, shared spend helpers, runtime config loader, config change/audit service, pipeline controls/pause service
+app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links, 0003_outputs_created_at, 0004_approval_notifications, 0005_item_embedding_tag, 0006_alert_states, 0007_config_foundation, 0008_operations)
 app/sources/                     source config loader, SourceAdapter, FakeSource, RSS/Google News/Playwright adapters, URL normalizer
 app/extraction.py                robots-aware page fetcher, per-site delay, trafilatura text extraction
 app/ai/                          AI provider interfaces, FakeAIProvider, NVIDIA scoring/writing/embedding provider, Jina embeddings provider, composite chat+embedding router, versioned prompts/ (scoring_v1, writing_v1), writing validation
@@ -387,14 +427,15 @@ app/pipeline/                    stages (extraction, dedupe, selection, Persian 
 app/monitoring.py                Phase 7 admin alert detection and cooldown-deduplicated sending
 app/reporting.py                 Phase 7 fetched_at -> sent_at delay report and CLI
 app/manager_service.py           Phase M2 read-only manager monitoring service (snapshot from DB/runtime config)
-app/manager_views.py             Phase M2 bilingual manager menu/screen rendering, pagination and callback parsing
+app/manager_operations.py        Phase M3 shared service for pause/queue/approval/sending operations, confirmations and item history
+app/manager_views.py             Phase M2/M3 bilingual manager menu/screen rendering, operations lists/actions/confirm screens, pagination and callback parsing
 app/seed.py                      idempotent one-time config seed CLI (`python -m app.seed`)
-app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection/writing loop), bot (aiogram approval callbacks + submit/notify/publish + admin alert cycle), manager (read-only owner monitoring bot); all reload DB runtime config per cycle
+app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection/writing loop), bot (aiogram approval callbacks + submit/notify/publish + admin alert cycle), manager (owner monitoring + operations bot); all reload DB runtime config per cycle
 docs/vps-deployment.md           Phase 7 VPS deployment, backups/restore test, alerts, delay report and 3-day soak checklist
 scripts/backup_db.sh             daily PostgreSQL backup loop for the Compose backup service
 scripts/verify_backup.sh         tested restore into a throwaway database (tables, pgvector, row counts)
-tests/unit/                      status, settings, filters, scoring, writing, similarity, NVIDIA/Jina/composite providers, sources config, URLs, RSS/Google News/Playwright adapters, extraction/robots, processor/fetcher/bot loops, manager bot access/menu/handlers, Telegram publisher/notifier/admin notifier and templates, fakes, logging, reporting, Phase 5 sample-shape tests
-tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Persian writing/spend cap, Phase 4 labelled-set evaluation, Phase 6 approval/publishing no-double-post, Phase 7 alerts/report/backup-restore, Phase M1 config seed/versioning/reload/pinning/heartbeats, Phase M2 manager monitoring/pagination/secret redaction/access control, migrations)
+tests/unit/                      status, settings, filters, scoring, writing, similarity, NVIDIA/Jina/composite providers, sources config, URLs, RSS/Google News/Playwright adapters, extraction/robots, processor/fetcher/bot loops, manager bot access/menu/handlers and operations routes/confirmation screens, Telegram publisher/notifier/admin notifier and templates, fakes, logging, reporting, Phase 5 sample-shape tests
+tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Persian writing/spend cap, Phase 4 labelled-set evaluation, Phase 6 approval/publishing no-double-post, Phase 7 alerts/report/backup-restore, Phase M1 config seed/versioning/reload/pinning/heartbeats, Phase M2 manager monitoring/pagination/secret redaction/access control, Phase M3 controls/failed retry-drop/history/approval/sending confirmations/no-double-post, migrations)
 tests/fixtures/google_news/      saved Google News RSS, wrapper page and batchexecute fixtures (no live network in tests)
 tests/fixtures/extraction/       saved article HTML fixture for trafilatura extraction tests
 tests/fixtures/phase4/           Phase 4 labelled set (20 post, 20 skip, duplicate pairs)

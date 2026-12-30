@@ -18,26 +18,53 @@ from app.core.config_service import (
     record_process_heartbeat,
     start_process_heartbeat,
 )
+from app.core.control_service import toggle_control_paused
 from app.core.logging import configure_logging, get_logger
 from app.core.runtime_config import load_runtime_config
 from app.core.settings import Settings
 from app.db.models import utcnow
 from app.db.session import make_engine, make_session_factory, wait_for_database
+from app.manager_operations import (
+    CONFIRM_DROP,
+    CONFIRM_MARK_SENT,
+    CONFIRM_RESEND,
+    OperationError,
+    approve_draft,
+    cancel_confirmation,
+    claim_confirmation,
+    collect_item_detail,
+    drop_failed_item,
+    mark_sending_sent,
+    prepare_item_confirmation,
+    reject_draft,
+    resend_sending_item,
+    retry_failed_item,
+)
 from app.manager_service import collect_manager_snapshot
 from app.manager_views import (
     MANAGER_CALLBACK_PREFIX,
-    MANAGER_NOOP_CALLBACK,
     Screen,
-    parse_manager_callback,
+    parse_manager_route,
+    render_confirm_screen,
+    render_item_screen,
     render_menu,
     render_screen,
 )
 from app.pipeline.stage import describe_error
+from app.publishing.base import Publisher
+from app.publishing.telegram import DEFAULT_API_BASE_URL, TelegramPublisher
 
 POLL_SECONDS = 5.0
 ERROR_ANSWER = "خطا در پردازش درخواست. / Request failed."
 INVALID_BUTTON_ANSWER = "دکمه نامعتبر است. / Invalid button."
 CANCEL_TEXT = "عملیات لغو شد / Cancelled. هیچ عملیات در انتظاری نیست / Nothing pending."
+NOT_FOUND_ANSWER = "مورد پیدا نشد. / Item not found."
+CONFIRMED_CANCEL_ANSWER = "عملیات لغو شد. / Cancelled."
+
+
+def _answer_text(text: str) -> str:
+    compact = " ".join(text.split())
+    return compact[:200] if len(compact) > 200 else compact
 
 
 def _is_owner_private(
@@ -135,41 +162,26 @@ def make_callback_handler(
     *,
     clock: Callable[[], datetime] = utcnow,
     logger: logging.Logger | None = None,
+    publisher: Publisher | None = None,
 ) -> Callable[[CallbackQuery], Awaitable[None]]:
     allowed = frozenset(int(value) for value in allowed_user_ids)
     log = logger or logging.getLogger(__name__)
 
-    async def on_callback(callback: CallbackQuery) -> None:
-        if not is_owner_private_callback(callback, allowed):
-            return
-        data = callback.data or ""
-        if data == MANAGER_NOOP_CALLBACK:
-            with suppress(Exception):
-                await callback.answer()
-            return
-        route = parse_manager_callback(data)
-        if route is None:
-            with suppress(Exception):
-                await callback.answer(INVALID_BUTTON_ANSWER)
-            return
-        view, page = route
-        try:
-            if view == "menu":
-                screen = render_menu()
-            else:
-                snapshot = await asyncio.to_thread(
-                    collect_manager_snapshot,
-                    session_factory,
-                    base_settings,
-                    now=clock(),
-                )
-                screen = render_screen(snapshot, view, page)
-        except Exception as exc:
-            log.warning("manager screen failed for %r: %s", data, exc)
-            with suppress(Exception):
-                await callback.answer(ERROR_ANSWER)
-            return
+    async def _detail(item_id: int, page: int = 0) -> Screen | None:
+        detail = await asyncio.to_thread(
+            collect_item_detail,
+            session_factory,
+            base_settings,
+            item_id,
+            history_page=page,
+        )
+        if detail is None:
+            return None
+        return render_item_screen(detail)
 
+    async def _edit(callback: CallbackQuery, screen: Screen | None) -> None:
+        if screen is None:
+            return
         message = callback.message
         if message is not None:
             with suppress(Exception):
@@ -177,8 +189,217 @@ def make_callback_handler(
                     screen.text,
                     reply_markup=build_keyboard(screen),
                 )
+
+    async def _answer(callback: CallbackQuery, text: str | None = None) -> None:
         with suppress(Exception):
-            await callback.answer()
+            await callback.answer(text)
+
+    async def on_callback(callback: CallbackQuery) -> None:
+        if not is_owner_private_callback(callback, allowed):
+            return
+        data = callback.data or ""
+        route = parse_manager_route(data)
+        if route is None:
+            await _answer(callback, INVALID_BUTTON_ANSWER)
+            return
+        if route.kind == "noop":
+            await _answer(callback)
+            return
+        user_id = getattr(callback.from_user, "id", None)
+        if not isinstance(user_id, int) or isinstance(user_id, bool):
+            return
+        actor = f"owner:{user_id}"
+        answer_text: str | None = None
+        try:
+            if route.kind == "menu":
+                screen = render_menu()
+                await _edit(callback, screen)
+                await _answer(callback)
+                return
+            if route.kind == "view":
+                assert route.view is not None
+                snapshot = await asyncio.to_thread(
+                    collect_manager_snapshot,
+                    session_factory,
+                    base_settings,
+                    now=clock(),
+                )
+                screen = render_screen(snapshot, route.view, route.page)
+                await _edit(callback, screen)
+                await _answer(callback)
+                return
+            if route.kind == "item":
+                assert route.item_id is not None
+                screen = await _detail(route.item_id, route.page)
+                if screen is None:
+                    await _answer(callback, NOT_FOUND_ANSWER)
+                    return
+                await _edit(callback, screen)
+                await _answer(callback)
+                return
+            if route.kind == "control":
+                assert route.key is not None
+                change = await asyncio.to_thread(
+                    toggle_control_paused,
+                    session_factory,
+                    route.key,
+                    actor=actor,
+                    now=clock(),
+                )
+                snapshot = await asyncio.to_thread(
+                    collect_manager_snapshot,
+                    session_factory,
+                    base_settings,
+                    now=clock(),
+                )
+                await _edit(callback, render_screen(snapshot, "controls", 0))
+                await _answer(
+                    callback,
+                    _answer_text(
+                        f"{change.key}: "
+                        + ("paused / متوقف" if change.paused else "resumed / فعال")
+                    ),
+                )
+                return
+            if route.kind == "action":
+                assert route.action is not None and route.item_id is not None
+                item_id = route.item_id
+                if route.action == "retry":
+                    result = await asyncio.to_thread(
+                        retry_failed_item,
+                        session_factory,
+                        item_id,
+                        actor=actor,
+                        now=clock(),
+                    )
+                    answer_text = result.message
+                    await _edit(callback, await _detail(item_id))
+                elif route.action == "approve":
+                    result = await asyncio.to_thread(
+                        approve_draft,
+                        session_factory,
+                        item_id,
+                        actor=actor,
+                        user_id=user_id,
+                        base_settings=base_settings,
+                        now=clock(),
+                    )
+                    answer_text = result.message
+                    await _edit(callback, await _detail(item_id))
+                elif route.action == "reject":
+                    result = await asyncio.to_thread(
+                        reject_draft,
+                        session_factory,
+                        item_id,
+                        actor=actor,
+                        user_id=user_id,
+                        now=clock(),
+                    )
+                    answer_text = result.message
+                    await _edit(callback, await _detail(item_id))
+                else:
+                    confirm_action = {
+                        "drop": CONFIRM_DROP,
+                        "mark_sent": CONFIRM_MARK_SENT,
+                        "resend": CONFIRM_RESEND,
+                    }[route.action]
+                    record = await asyncio.to_thread(
+                        prepare_item_confirmation,
+                        session_factory,
+                        item_id,
+                        confirm_action,
+                        actor=actor,
+                        base_settings=base_settings,
+                        now=clock(),
+                    )
+                    detail = await asyncio.to_thread(
+                        collect_item_detail,
+                        session_factory,
+                        base_settings,
+                        item_id,
+                    )
+                    if detail is None:
+                        await _answer(callback, NOT_FOUND_ANSWER)
+                        return
+                    await _edit(
+                        callback,
+                        render_confirm_screen(detail, confirm_action, record.token),
+                    )
+                    answer_text = "Confirm required / تأیید لازم است."
+                await _answer(callback, _answer_text(answer_text or ""))
+                return
+            if route.kind == "confirm":
+                assert route.token is not None
+                record = await asyncio.to_thread(
+                    claim_confirmation,
+                    session_factory,
+                    route.token,
+                    actor=actor,
+                    now=clock(),
+                )
+                try:
+                    item_id = int(record.entity_id)
+                except ValueError:
+                    await _answer(callback, INVALID_BUTTON_ANSWER)
+                    return
+                if record.action == CONFIRM_DROP:
+                    result = await asyncio.to_thread(
+                        drop_failed_item,
+                        session_factory,
+                        item_id,
+                        actor=actor,
+                        now=clock(),
+                    )
+                elif record.action == CONFIRM_MARK_SENT:
+                    result = await asyncio.to_thread(
+                        mark_sending_sent,
+                        session_factory,
+                        item_id,
+                        actor=actor,
+                        now=clock(),
+                    )
+                elif record.action == CONFIRM_RESEND:
+                    result = await asyncio.to_thread(
+                        resend_sending_item,
+                        session_factory,
+                        item_id,
+                        publisher,
+                        actor=actor,
+                        base_settings=base_settings,
+                        now=clock(),
+                    )
+                else:
+                    await _answer(callback, INVALID_BUTTON_ANSWER)
+                    return
+                answer_text = result.message
+                await _edit(callback, await _detail(item_id))
+                await _answer(callback, _answer_text(answer_text))
+                return
+            if route.kind == "cancel_confirm":
+                assert route.token is not None
+                record = await asyncio.to_thread(
+                    cancel_confirmation,
+                    session_factory,
+                    route.token,
+                    actor=actor,
+                    now=clock(),
+                )
+                try:
+                    item_id = int(record.entity_id)
+                except ValueError:
+                    answer_text = CONFIRMED_CANCEL_ANSWER
+                    await _answer(callback, _answer_text(answer_text))
+                    return
+                await _edit(callback, await _detail(item_id))
+                await _answer(callback, CONFIRMED_CANCEL_ANSWER)
+                return
+            await _answer(callback, INVALID_BUTTON_ANSWER)
+        except OperationError as exc:
+            log.info("manager operation refused for %r: %s", data, exc)
+            await _answer(callback, _answer_text(str(exc)))
+        except Exception as exc:
+            log.warning("manager screen failed for %r: %s", data, exc)
+            await _answer(callback, ERROR_ANSWER)
 
     return on_callback
 
@@ -190,6 +411,7 @@ def build_dispatcher(
     *,
     clock: Callable[[], datetime] = utcnow,
     logger: logging.Logger | None = None,
+    publisher: Publisher | None = None,
 ) -> Dispatcher:
     """Build the manager dispatcher; every handler guards owner + private chat."""
     dispatcher = Dispatcher()
@@ -202,6 +424,7 @@ def build_dispatcher(
         allowed_user_ids,
         clock=clock,
         logger=logger,
+        publisher=publisher,
     )
     router.message.register(start_handler, CommandStart())
     router.message.register(start_handler, Command("menu"))
@@ -273,12 +496,23 @@ async def run_manager(
         raise ValueError("TELEGRAM_OWNER_IDS must list at least one numeric Telegram user ID")
     allowed = frozenset(owner_ids)
     bot = Bot(token=token, default=DefaultBotProperties(parse_mode=None))
+    publisher: TelegramPublisher | None = None
+    bot_token = getattr(settings, "telegram_bot_token", None)
+    if isinstance(bot_token, str) and bot_token.strip():
+        api_base_url = getattr(settings, "telegram_api_base_url", DEFAULT_API_BASE_URL)
+        timeout = getattr(settings, "telegram_timeout_seconds", 30.0)
+        publisher = TelegramPublisher(
+            token=bot_token,
+            base_url=api_base_url if isinstance(api_base_url, str) else DEFAULT_API_BASE_URL,
+            timeout=timeout if isinstance(timeout, (int, float)) else 30.0,
+        )
     dispatcher = build_dispatcher(
         session_factory,
         settings,
         allowed,
         clock=clock,
         logger=logger,
+        publisher=publisher,
     )
     loop_task = asyncio.create_task(
         run_manager_heartbeat_loop(
@@ -296,6 +530,8 @@ async def run_manager(
         loop_task.cancel()
         with suppress(asyncio.CancelledError):
             await loop_task
+        if publisher is not None:
+            publisher.close()
         await bot.session.close()
 
 

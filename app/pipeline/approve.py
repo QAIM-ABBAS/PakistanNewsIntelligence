@@ -5,12 +5,13 @@ from __future__ import annotations
 import logging
 from collections.abc import Collection
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.runtime_config import RuntimeConfig, resolve_item_template
 from app.core.statuses import ItemStatus
-from app.db.models import Item
+from app.db.models import Item, utcnow
 from app.db.repositories import Repositories
 from app.publishing.base import DraftNotifier
 from app.publishing.templates import (
@@ -31,6 +32,8 @@ def approve_item(
     *,
     approved_by: str,
     channel: str,
+    history_actor: str | None = None,
+    at: datetime | None = None,
 ) -> Item:
     """Move `pending_approval` -> `approved` and create the publication placeholder.
 
@@ -48,10 +51,29 @@ def approve_item(
         if item.status == ItemStatus.PENDING_APPROVAL:
             if output is None:
                 raise ApprovalError(f"item {item_id} has no summary output to approve")
+            timestamp = at or utcnow()
+            actor = history_actor or f"user:{approved_by}"
             repos.publications.create_placeholder(
                 output_id=output.id, channel=channel, approved_by=approved_by
             )
-            repos.items.transition(item, ItemStatus.APPROVED)
+            repos.items.transition(
+                item,
+                ItemStatus.APPROVED,
+                actor=actor,
+                action="approval.approved",
+                details={"channel": channel, "approved_by": approved_by},
+                at=timestamp,
+            )
+            repos.audit_log.add(
+                actor=actor,
+                action="item.approved",
+                entity_type="item",
+                entity_id=str(item.id),
+                old_value={"status": ItemStatus.PENDING_APPROVAL.value},
+                new_value={"status": ItemStatus.APPROVED.value},
+                details={"channel": channel, "approved_by": approved_by},
+                created_at=timestamp,
+            )
             return item
         if item.status in (ItemStatus.APPROVED, ItemStatus.SENDING, ItemStatus.PUBLISHED):
             existing = repos.publications.get(output.id, channel) if output is not None else None
@@ -69,6 +91,8 @@ def reject_item(
     *,
     rejected_by: str,
     reason: str | None = None,
+    history_actor: str | None = None,
+    at: datetime | None = None,
 ) -> Item:
     """Move `pending_approval` -> `rejected`. Safe to run twice."""
     with session_factory() as session, session.begin():
@@ -80,10 +104,29 @@ def reject_item(
             return item
         if item.status != ItemStatus.PENDING_APPROVAL:
             raise ApprovalError(f"item {item_id} is {item.status.value}, not pending_approval")
-        repos.items.transition(item, ItemStatus.REJECTED)
+        timestamp = at or utcnow()
+        actor = history_actor or f"user:{rejected_by}"
+        repos.items.transition(
+            item,
+            ItemStatus.REJECTED,
+            actor=actor,
+            action="approval.rejected",
+            details={"rejected_by": rejected_by, "reason": reason},
+            at=timestamp,
+        )
         # Audit note (the publication row records who approved; rejections have no row).
         item.last_error = f"rejected by {rejected_by}" + (f": {reason}" if reason else "")
         session.flush()
+        repos.audit_log.add(
+            actor=actor,
+            action="item.rejected",
+            entity_type="item",
+            entity_id=str(item.id),
+            old_value={"status": ItemStatus.PENDING_APPROVAL.value},
+            new_value={"status": ItemStatus.REJECTED.value},
+            details={"rejected_by": rejected_by, "reason": reason},
+            created_at=timestamp,
+        )
         return item
 
 

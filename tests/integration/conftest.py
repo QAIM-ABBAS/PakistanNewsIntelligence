@@ -56,8 +56,9 @@ def engine(database_url: str) -> Iterator[Engine]:
             connection.execute(
                 sa.text(
                     "TRUNCATE TABLE approval_notifications, alert_states, publications, "
-                    "outputs, items, sources, google_news_links, settings, config_versions, "
-                    "prompt_versions, admins, audit_log, process_heartbeats "
+                    "outputs, item_history, items, sources, google_news_links, settings, "
+                    "config_versions, prompt_versions, admins, audit_log, process_heartbeats, "
+                    "pipeline_controls, manager_confirmations "
                     "RESTART IDENTITY CASCADE"
                 )
             )

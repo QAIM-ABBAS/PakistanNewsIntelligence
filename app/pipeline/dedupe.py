@@ -119,7 +119,9 @@ class DedupeStage(Stage):
         url_key = _canonical_url(item.canonical_url)
         for candidate in candidates:
             if _canonical_url(candidate.canonical_url) == url_key:
-                ctx.repos.items.mark_duplicate(item, original_id=candidate.id)
+                ctx.repos.items.mark_duplicate(
+                    item, original_id=candidate.id, actor="processor", at=ctx.now
+                )
                 return
 
         # 2. Title similarity: normalized token Dice over the recent window.
@@ -135,18 +137,32 @@ class DedupeStage(Stage):
                 best_title_id = candidate.id
                 best_title_score = score
         if best_title_id is not None:
-            ctx.repos.items.mark_duplicate(item, original_id=best_title_id)
+            ctx.repos.items.mark_duplicate(
+                item, original_id=best_title_id, actor="processor", at=ctx.now
+            )
             return
 
         # 3. Multilingual embedding cosine similarity over the recent window.
         if not self._ensure_embeddings(item, candidates, ctx, settings):
-            ctx.repos.items.transition(item, ItemStatus.DEDUPED)
+            ctx.repos.items.transition(
+                item,
+                ItemStatus.DEDUPED,
+                actor="processor",
+                action="dedupe.completed",
+                at=ctx.now,
+            )
             return
         if ctx.ai is None:
             raise PermanentError("dedupe stage needs an AI provider for embeddings")
         active_tag = ctx.ai.embedding_tag
         if item.embedding is None or item.embedding_tag != active_tag:
-            ctx.repos.items.transition(item, ItemStatus.DEDUPED)
+            ctx.repos.items.transition(
+                item,
+                ItemStatus.DEDUPED,
+                actor="processor",
+                action="dedupe.completed",
+                at=ctx.now,
+            )
             return
         embedding = validate_embeddings([list(item.embedding)], 1)[0]
         best_embedding_id: int | None = None
@@ -166,7 +182,15 @@ class DedupeStage(Stage):
                 best_embedding_id = candidate.id
                 best_embedding_score = score
         if best_embedding_id is not None:
-            ctx.repos.items.mark_duplicate(item, original_id=best_embedding_id)
+            ctx.repos.items.mark_duplicate(
+                item, original_id=best_embedding_id, actor="processor", at=ctx.now
+            )
             return
 
-        ctx.repos.items.transition(item, ItemStatus.DEDUPED)
+        ctx.repos.items.transition(
+            item,
+            ItemStatus.DEDUPED,
+            actor="processor",
+            action="dedupe.completed",
+            at=ctx.now,
+        )

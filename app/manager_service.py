@@ -14,6 +14,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.control_service import ControlState, collect_controls
 from app.core.runtime_config import RuntimeConfig, load_runtime_config
 from app.core.settings import Settings
 from app.core.spend import estimate_cost_usd, utc_day_bounds
@@ -24,6 +25,7 @@ from app.db.repositories import ACTIVE_QUEUE_STATUSES, Repositories
 EXPECTED_PROCESSES: tuple[str, ...] = ("fetcher", "processor", "bot", "manager")
 PROCESS_STALE_AFTER_SECONDS = 900.0
 RECENT_FAILURES_LIMIT = 50
+OPERATION_LIST_LIMIT = 200
 
 _SECRET_FIELDS: tuple[tuple[str, str], ...] = (
     ("JINA_API_KEY", "jina_api_key"),
@@ -96,6 +98,19 @@ class SecretStatus:
 
 
 @dataclass(frozen=True, slots=True)
+class ItemSummary:
+    item_id: int
+    source_id: str
+    title: str
+    status: ItemStatus
+    attempts: int
+    last_error: str | None
+    fetched_at: datetime
+    importance: int | None
+    category: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class ManagerSnapshot:
     """All monitoring facts for one render, read from a consistent DB moment."""
 
@@ -108,6 +123,10 @@ class ManagerSnapshot:
     today: TodayStats
     admins: tuple[AdminInfo, ...]
     secrets: tuple[SecretStatus, ...]
+    controls: tuple[ControlState, ...] = ()
+    failed_items: tuple[ItemSummary, ...] = ()
+    pending_approvals: tuple[ItemSummary, ...] = ()
+    sending_items: tuple[ItemSummary, ...] = ()
 
     @property
     def active_queue_count(self) -> int:
@@ -232,6 +251,27 @@ def collect_manager_snapshot(
             for row in repos.admins.list_all()
         )
 
+        def _summaries(status: ItemStatus) -> tuple[ItemSummary, ...]:
+            return tuple(
+                ItemSummary(
+                    item_id=row.id,
+                    source_id=row.source_id,
+                    title=row.title,
+                    status=row.status,
+                    attempts=row.attempts,
+                    last_error=row.last_error,
+                    fetched_at=row.fetched_at,
+                    importance=row.importance,
+                    category=row.category,
+                )
+                for row in repos.items.list_by_status_page(status, limit=OPERATION_LIST_LIMIT)
+            )
+
+        failed_items = _summaries(ItemStatus.FAILED)
+        pending_approvals = _summaries(ItemStatus.PENDING_APPROVAL)
+        sending_items = _summaries(ItemStatus.SENDING)
+
+    controls = collect_controls(session_factory)
     secrets = tuple(
         SecretStatus(
             name=env_name,
@@ -249,4 +289,8 @@ def collect_manager_snapshot(
         today=today,
         admins=admins,
         secrets=secrets,
+        controls=controls,
+        failed_items=failed_items,
+        pending_approvals=pending_approvals,
+        sending_items=sending_items,
     )

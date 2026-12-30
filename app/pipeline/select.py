@@ -48,7 +48,13 @@ class SelectStage(Stage):
             prompt_version = None
             model = None
         if not matches_any_keyword(item.title, item.body, keywords):
-            ctx.repos.items.transition(item, ItemStatus.IRRELEVANT)
+            ctx.repos.items.transition(
+                item,
+                ItemStatus.IRRELEVANT,
+                actor="processor",
+                action="select.irrelevant",
+                at=ctx.now,
+            )
             return
 
         if ctx.ai is None:
@@ -74,6 +80,20 @@ class SelectStage(Stage):
             score.relevance >= selection.min_relevance
             and score.importance >= selection.min_importance
         ):
-            ctx.repos.items.transition(item, ItemStatus.SELECTED)
+            ctx.repos.items.transition(
+                item,
+                ItemStatus.SELECTED,
+                actor="processor",
+                action="select.selected",
+                details={"relevance": score.relevance, "importance": score.importance},
+                at=ctx.now,
+            )
         else:
-            ctx.repos.items.transition(item, ItemStatus.IRRELEVANT)
+            ctx.repos.items.transition(
+                item,
+                ItemStatus.IRRELEVANT,
+                actor="processor",
+                action="select.irrelevant",
+                details={"relevance": score.relevance, "importance": score.importance},
+                at=ctx.now,
+            )
