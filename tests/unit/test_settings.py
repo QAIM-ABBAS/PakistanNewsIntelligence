@@ -46,6 +46,13 @@ def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "TELEGRAM_APPROVER_IDS",
         "TELEGRAM_API_BASE_URL",
         "TELEGRAM_TIMEOUT_SECONDS",
+        "TELEGRAM_ADMIN_CHAT_IDS",
+        "TELEGRAM_ALERT_COOLDOWN_SECONDS",
+        "ALERT_SOURCE_SILENT_SECONDS",
+        "ALERT_ITEMS_FAILING_WINDOW_SECONDS",
+        "ALERT_ITEMS_FAILING_THRESHOLD",
+        "ALERT_QUEUE_MAX_ITEMS",
+        "ALERT_QUEUE_MAX_AGE_SECONDS",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -83,6 +90,13 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.telegram_approver_ids == []
     assert settings.telegram_api_base_url == "https://api.telegram.org"
     assert settings.telegram_timeout_seconds == 30.0
+    assert settings.telegram_admin_chat_ids == []
+    assert settings.telegram_alert_cooldown_seconds == 21600.0
+    assert settings.alert_source_silent_seconds == 7200.0
+    assert settings.alert_items_failing_window_seconds == 3600.0
+    assert settings.alert_items_failing_threshold == 1
+    assert settings.alert_queue_max_items == 50
+    assert settings.alert_queue_max_age_seconds == 86400.0
 
 
 def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -116,6 +130,13 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TELEGRAM_APPROVER_IDS", "111, 222, 111")
     monkeypatch.setenv("TELEGRAM_API_BASE_URL", "http://localhost:8081/")
     monkeypatch.setenv("TELEGRAM_TIMEOUT_SECONDS", "12.5")
+    monkeypatch.setenv("TELEGRAM_ADMIN_CHAT_IDS", "101, -1001234567890, 101")
+    monkeypatch.setenv("TELEGRAM_ALERT_COOLDOWN_SECONDS", "900")
+    monkeypatch.setenv("ALERT_SOURCE_SILENT_SECONDS", "1800")
+    monkeypatch.setenv("ALERT_ITEMS_FAILING_WINDOW_SECONDS", "600")
+    monkeypatch.setenv("ALERT_ITEMS_FAILING_THRESHOLD", "3")
+    monkeypatch.setenv("ALERT_QUEUE_MAX_ITEMS", "20")
+    monkeypatch.setenv("ALERT_QUEUE_MAX_AGE_SECONDS", "3600")
     settings = Settings(_env_file=None)
     assert settings.database_url == "postgresql+psycopg://u:p@db:5432/other"
     assert settings.log_level == "DEBUG"
@@ -146,6 +167,13 @@ def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.telegram_approver_ids == [111, 222]
     assert settings.telegram_api_base_url == "http://localhost:8081"
     assert settings.telegram_timeout_seconds == 12.5
+    assert settings.telegram_admin_chat_ids == [101, -1001234567890]
+    assert settings.telegram_alert_cooldown_seconds == 900.0
+    assert settings.alert_source_silent_seconds == 1800.0
+    assert settings.alert_items_failing_window_seconds == 600.0
+    assert settings.alert_items_failing_threshold == 3
+    assert settings.alert_queue_max_items == 20
+    assert settings.alert_queue_max_age_seconds == 3600.0
 
 
 def test_blank_nvidia_api_key_and_telegram_values_are_none_or_empty(
@@ -157,12 +185,14 @@ def test_blank_nvidia_api_key_and_telegram_values_are_none_or_empty(
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "   ")
     monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "  ")
     monkeypatch.setenv("TELEGRAM_APPROVER_IDS", "  ")
+    monkeypatch.setenv("TELEGRAM_ADMIN_CHAT_IDS", "  ")
     settings = Settings(_env_file=None)
     assert settings.jina_api_key is None
     assert settings.nvidia_api_key is None
     assert settings.telegram_bot_token is None
     assert settings.telegram_channel_id is None
     assert settings.telegram_approver_ids == []
+    assert settings.telegram_admin_chat_ids == []
 
 
 def test_publishing_mode_is_case_insensitive(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -201,6 +231,15 @@ def test_publishing_mode_is_case_insensitive(monkeypatch: pytest.MonkeyPatch) ->
         ("TELEGRAM_APPROVER_IDS", "101,,102"),
         ("TELEGRAM_API_BASE_URL", "ftp://example.test"),
         ("TELEGRAM_TIMEOUT_SECONDS", "0"),
+        ("TELEGRAM_ADMIN_CHAT_IDS", "101,abc"),
+        ("TELEGRAM_ADMIN_CHAT_IDS", "0"),
+        ("TELEGRAM_ADMIN_CHAT_IDS", "101,,102"),
+        ("TELEGRAM_ALERT_COOLDOWN_SECONDS", "0"),
+        ("ALERT_SOURCE_SILENT_SECONDS", "0"),
+        ("ALERT_ITEMS_FAILING_WINDOW_SECONDS", "0"),
+        ("ALERT_ITEMS_FAILING_THRESHOLD", "0"),
+        ("ALERT_QUEUE_MAX_ITEMS", "0"),
+        ("ALERT_QUEUE_MAX_AGE_SECONDS", "0"),
     ],
 )
 def test_invalid_extraction_settings_rejected(
@@ -236,6 +275,13 @@ def test_invalid_database_url_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_env_example_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_env(monkeypatch)
     settings = Settings(_env_file=ROOT / ".env.example")
+    assert settings.telegram_admin_chat_ids == []
+    assert settings.telegram_alert_cooldown_seconds == 21600.0
+    assert settings.alert_source_silent_seconds == 7200.0
+    assert settings.alert_items_failing_window_seconds == 3600.0
+    assert settings.alert_items_failing_threshold == 1
+    assert settings.alert_queue_max_items == 50
+    assert settings.alert_queue_max_age_seconds == 86400.0
     assert settings.database_url.startswith("postgresql+psycopg://")
     assert settings.log_level == "INFO"
     assert settings.sources_config_path == Path("config/sources.yaml")

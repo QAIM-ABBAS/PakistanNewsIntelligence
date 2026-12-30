@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 from app.ai.base import ArticleForWriting
@@ -13,11 +12,11 @@ from app.core.settings import (
     DEFAULT_NVIDIA_INPUT_PRICE_PER_MILLION_USD,
     DEFAULT_NVIDIA_OUTPUT_PRICE_PER_MILLION_USD,
 )
+from app.core.spend import estimate_cost_usd, utc_day_bounds
 from app.core.statuses import BodyOrigin, ItemStatus, OutputKind
 from app.db.models import Item
 from app.pipeline.stage import DeferredError, PermanentError, Stage, StageContext
 
-TOKENS_PER_MILLION = Decimal(1_000_000)
 logger = logging.getLogger(__name__)
 
 
@@ -29,11 +28,6 @@ def _non_negative_decimal(name: str, value: Decimal | int | str) -> Decimal:
     if not decimal_value.is_finite() or decimal_value < 0:
         raise ValueError(f"{name} must be a finite non-negative number")
     return decimal_value
-
-
-def _utc_day_bounds(now: datetime) -> tuple[datetime, datetime]:
-    day_start = now.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-    return day_start, day_start + timedelta(days=1)
 
 
 class WriteStage(Stage):
@@ -60,12 +54,15 @@ class WriteStage(Stage):
         )
 
     def _cost(self, tokens_in: int, tokens_out: int) -> Decimal:
-        return (
-            Decimal(tokens_in) * self._input_price + Decimal(tokens_out) * self._output_price
-        ) / TOKENS_PER_MILLION
+        return estimate_cost_usd(
+            tokens_in,
+            tokens_out,
+            input_price_per_million_usd=self._input_price,
+            output_price_per_million_usd=self._output_price,
+        )
 
     def _enforce_daily_limit(self, ctx: StageContext) -> None:
-        day_start, next_day = _utc_day_bounds(ctx.now)
+        day_start, next_day = utc_day_bounds(ctx.now)
         tokens_in, tokens_out = ctx.repos.outputs.token_totals_between(
             start=day_start, end=next_day
         )

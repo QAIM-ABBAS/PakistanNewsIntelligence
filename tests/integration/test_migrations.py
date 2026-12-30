@@ -19,6 +19,7 @@ APP_TABLES = {
     "publications",
     "google_news_links",
     "approval_notifications",
+    "alert_states",
 }
 
 
@@ -144,6 +145,11 @@ def test_initial_migration_upgrade_downgrade_roundtrip(database_url: str) -> Non
             "approver_id",
             "message_id",
             "sent_at",
+        }
+        assert {column["name"] for column in inspector.get_columns("alert_states")} == {
+            "alert_key",
+            "chat_id",
+            "last_sent_at",
         }
 
         # Key constraints exist with their expected names.

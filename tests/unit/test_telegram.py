@@ -10,6 +10,7 @@ import pytest
 
 from app.publishing.base import DraftNotification, OutgoingMessage
 from app.publishing.telegram import (
+    TelegramAdminNotifier,
     TelegramDraftNotifier,
     TelegramError,
     TelegramPublisher,
@@ -247,6 +248,26 @@ def test_telegram_mark_decided_ignores_not_modified_and_rejects_bad_message_id()
         notifier.mark_decided(chat_id="101", message_id="draft-1", text="x")
     with pytest.raises(TelegramError, match="positive"):
         notifier.mark_decided(chat_id="101", message_id="0", text="x")
+
+
+def test_telegram_admin_notifier_sends_plain_alert_and_rejects_empty_text() -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"ok": True, "result": {"message_id": 88}})
+
+    notifier = TelegramAdminNotifier(token=TOKEN, base_url=BASE_URL, client=_client(handler))
+    message_id = notifier.send_message(chat_id="-100999", text="[ALERT] source silent")
+    assert message_id == "88"
+    request = requests[0]
+    assert request.url.path == f"/bot{TOKEN}/sendMessage"
+    assert json.loads(request.content) == {
+        "chat_id": "-100999",
+        "text": "[ALERT] source silent",
+    }
+    with pytest.raises(TelegramError, match="empty"):
+        notifier.send_message(chat_id="-100999", text="   ")
 
 
 def test_telegram_mark_decided_raises_other_errors() -> None:

@@ -26,6 +26,13 @@ x-app-environment: &app-environment
   TELEGRAM_APPROVER_IDS: ${TELEGRAM_APPROVER_IDS:-}
   TELEGRAM_API_BASE_URL: ${TELEGRAM_API_BASE_URL:-https://api.telegram.org}
   TELEGRAM_TIMEOUT_SECONDS: ${TELEGRAM_TIMEOUT_SECONDS:-30}
+  TELEGRAM_ADMIN_CHAT_IDS: ${TELEGRAM_ADMIN_CHAT_IDS:-}
+  TELEGRAM_ALERT_COOLDOWN_SECONDS: ${TELEGRAM_ALERT_COOLDOWN_SECONDS:-21600}
+  ALERT_SOURCE_SILENT_SECONDS: ${ALERT_SOURCE_SILENT_SECONDS:-7200}
+  ALERT_ITEMS_FAILING_WINDOW_SECONDS: ${ALERT_ITEMS_FAILING_WINDOW_SECONDS:-3600}
+  ALERT_ITEMS_FAILING_THRESHOLD: ${ALERT_ITEMS_FAILING_THRESHOLD:-1}
+  ALERT_QUEUE_MAX_ITEMS: ${ALERT_QUEUE_MAX_ITEMS:-50}
+  ALERT_QUEUE_MAX_AGE_SECONDS: ${ALERT_QUEUE_MAX_AGE_SECONDS:-86400}
 
 x-app: &app
   image: pakistan-news-agent:dev
@@ -35,12 +42,14 @@ x-app: &app
 services:
   db:
     image: pgvector/pgvector:1.0.0-pg18
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-news}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-news}
       POSTGRES_DB: ${POSTGRES_DB:-pakistan_news}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Local/host access only; do not expose PostgreSQL publicly on the VPS.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       # PostgreSQL 18 images keep PGDATA under /var/lib/postgresql (not .../data).
       - pgdata:/var/lib/postgresql
@@ -53,21 +62,26 @@ services:
   migrate:
     <<: *app
     command: ["alembic", "-c", "alembic.ini", "upgrade", "head"]
+    restart: "no"
     depends_on:
       db:
         condition: service_healthy
 
   fetcher:
     <<: *app
+    restart: unless-stopped
     command: ["python", "-m", "app.entrypoints.fetcher"]
     volumes:
       - ./config:/app/config:ro
+      # Persistent browser profile/cookies/cache for the IRNA Playwright source.
+      - playwright-profiles:/app/.playwright-profiles
     depends_on:
       migrate:
         condition: service_completed_successfully
 
   processor:
     <<: *app
+    restart: unless-stopped
     command: ["python", "-m", "app.entrypoints.processor"]
     volumes:
       - ./config:/app/config:ro
@@ -77,6 +91,7 @@ services:
 
   bot:
     <<: *app
+    restart: unless-stopped
     command: ["python", "-m", "app.entrypoints.bot"]
     volumes:
       - ./config:/app/config:ro
@@ -84,5 +99,29 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  backup:
+    image: pgvector/pgvector:1.0.0-pg18
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: ${POSTGRES_USER:-news}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-news}
+      PGDATABASE: ${POSTGRES_DB:-pakistan_news}
+      BACKUP_DIR: /backups
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
+    volumes:
+      - ./scripts:/scripts:ro
+      - backups:/backups
+    entrypoint: ["sh", "/scripts/backup_db.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   pgdata:
+  backups:
+  playwright-profiles:

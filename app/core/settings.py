@@ -21,6 +21,12 @@ DEFAULT_JINA_EMBEDDING_MODEL = "jina-embeddings-v5.1-omni-small"
 DEFAULT_NVIDIA_DAILY_SPEND_LIMIT_USD = Decimal("1.00")
 DEFAULT_NVIDIA_INPUT_PRICE_PER_MILLION_USD = Decimal("0.20")
 DEFAULT_NVIDIA_OUTPUT_PRICE_PER_MILLION_USD = Decimal("0.60")
+DEFAULT_ALERT_COOLDOWN_SECONDS = 21600.0
+DEFAULT_ALERT_SOURCE_SILENT_SECONDS = 7200.0
+DEFAULT_ALERT_ITEMS_FAILING_WINDOW_SECONDS = 3600.0
+DEFAULT_ALERT_ITEMS_FAILING_THRESHOLD = 1
+DEFAULT_ALERT_QUEUE_MAX_ITEMS = 50
+DEFAULT_ALERT_QUEUE_MAX_AGE_SECONDS = 86400.0
 
 
 class Settings(BaseSettings):
@@ -76,6 +82,16 @@ class Settings(BaseSettings):
     telegram_approver_ids: Annotated[list[int], NoDecode] = Field(default_factory=list)
     telegram_api_base_url: str = DEFAULT_TELEGRAM_API_BASE_URL
     telegram_timeout_seconds: float = Field(default=30.0, gt=0)
+    # Phase 7 admin alerts (Telegram). Empty admin IDs fall back to approver IDs in the bot.
+    telegram_admin_chat_ids: Annotated[list[int], NoDecode] = Field(default_factory=list)
+    telegram_alert_cooldown_seconds: float = Field(default=DEFAULT_ALERT_COOLDOWN_SECONDS, gt=0)
+    alert_source_silent_seconds: float = Field(default=DEFAULT_ALERT_SOURCE_SILENT_SECONDS, gt=0)
+    alert_items_failing_window_seconds: float = Field(
+        default=DEFAULT_ALERT_ITEMS_FAILING_WINDOW_SECONDS, gt=0
+    )
+    alert_items_failing_threshold: int = Field(default=DEFAULT_ALERT_ITEMS_FAILING_THRESHOLD, gt=0)
+    alert_queue_max_items: int = Field(default=DEFAULT_ALERT_QUEUE_MAX_ITEMS, gt=0)
+    alert_queue_max_age_seconds: float = Field(default=DEFAULT_ALERT_QUEUE_MAX_AGE_SECONDS, gt=0)
 
     @field_validator("database_url")
     @classmethod
@@ -230,3 +246,33 @@ class Settings(BaseSettings):
         if not cleaned.startswith(("http://", "https://")):
             raise ValueError("TELEGRAM_API_BASE_URL must start with http:// or https://")
         return cleaned
+
+    @field_validator("telegram_admin_chat_ids", mode="before")
+    @classmethod
+    def _check_telegram_admin_chat_ids(cls, value: object) -> list[int]:
+        if value is None:
+            return []
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return []
+            parts = [part.strip() for part in raw.split(",")]
+        elif isinstance(value, (list, tuple, set, frozenset)):
+            parts = list(value)
+        else:
+            raise ValueError("TELEGRAM_ADMIN_CHAT_IDS must be a comma-separated list of chat IDs")
+        chat_ids: list[int] = []
+        for part in parts:
+            if isinstance(part, bool):
+                raise ValueError("TELEGRAM_ADMIN_CHAT_IDS must contain non-zero integer chat IDs")
+            if isinstance(part, int):
+                number = part
+            elif isinstance(part, str) and part.lstrip("-").isdigit() and part.count("-") <= 1:
+                number = int(part)
+            else:
+                raise ValueError("TELEGRAM_ADMIN_CHAT_IDS must contain non-zero integer chat IDs")
+            if number == 0:
+                raise ValueError("TELEGRAM_ADMIN_CHAT_IDS must contain non-zero integer chat IDs")
+            if number not in chat_ids:
+                chat_ids.append(number)
+        return chat_ids

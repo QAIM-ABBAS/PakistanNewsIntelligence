@@ -183,6 +183,16 @@ class Publication(Base):
     output: Mapped[Output] = relationship(back_populates="publications")
 
 
+class AlertState(Base):
+    """Last admin alert send per (alert key, chat), persisted for restart-safe cooldowns."""
+
+    __tablename__ = "alert_states"
+
+    alert_key: Mapped[str] = mapped_column(Text, primary_key=True)
+    chat_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    last_sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class ApprovalNotification(Base):
     """A draft sent to an approver; one row per (item, approver) prevents resends."""
 

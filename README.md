@@ -4,6 +4,7 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 
 - Full build plan: [PLAN.md](PLAN.md)
 - Phase 0 report (source check, results table, proposed source list): [docs/phase-0-source-check.md](docs/phase-0-source-check.md)
+- Phase 7 VPS deployment and operations guide: [docs/vps-deployment.md](docs/vps-deployment.md)
 
 ## Status
 
@@ -16,7 +17,7 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 | 4 — Dedupe and relevance | **Done and approved by the owner (2026-12-27)** |
 | 5 — Persian writing | **Done and approved by the owner (2026-12-28)** |
 | 6 — Approval and publishing | **Done and approved by the owner (2026-12-30)**, including live Telegram verification |
-| 7 | Planned in [PLAN.md](PLAN.md); starts only after owner approval of Phase 6 |
+| 7 — Production | **Implemented (2026-12-30)**; VPS deployment and the 3-day unattended approval-mode run are pending the owner's server run and approval |
 
 ## Owner decisions
 
@@ -223,6 +224,46 @@ Local verification steps:
 3. Offline/DB checks are already covered by `tests/integration/test_phase6.py`: an item moves `ready → pending_approval`, each listed approver gets one draft, unlisted users cannot act, approve creates one publication and publish once, reject blocks publishing, double taps/restarts never add a second post, a publish timeout stays in `sending`, and auto mode publishes once with `approved_by = "auto"`.
 4. **Live Telegram check:** completed by the owner on 2026-12-30 — draft delivery with Approve/Reject buttons, approval and single channel publish, and no duplicate post on repeated taps.
 
+## Phase 7 — production
+
+What Phase 7 adds:
+
+- **Production Compose setup** (`compose.yaml`, `Dockerfile`): `restart: unless-stopped` for `db`, `fetcher`, `processor`, `bot` and `backup`; PostgreSQL bound to `127.0.0.1` only; config mounted read-only; persistent `playwright-profiles` volume for IRNA's profile/cookies/cache; Google Chrome installed in the image for IRNA's `browser_channel: chrome`; a `backup` service using the pgvector image; `backups` named volume.
+- **Daily database backup and tested restore** (`scripts/backup_db.sh`, `scripts/verify_backup.sh`): custom-format `pg_dump` backups on startup and every `BACKUP_INTERVAL_SECONDS` (default daily), retention via `BACKUP_RETENTION_DAYS` (default 7), and `verify_backup.sh` restores a dump into a throwaway database, checks app tables, pgvector and row counts, then drops it. `tests/integration/test_backup_restore.py` runs real `pg_dump`/`pg_restore` against the integration database and verifies restored rows, Alembic revision and the `vector` extension.
+- **Admin alerts** (`app/monitoring.py`, `app/publishing/telegram.py`, migration `0006_alert_states`): the bot cycle evaluates four conditions and sends plain-text Telegram alerts through `TelegramAdminNotifier`:
+  - **source silent** — enabled source with no successful fetch for `ALERT_SOURCE_SILENT_SECONDS` (default 7200 s), or an errored source that never succeeded;
+  - **items failing** — at least `ALERT_ITEMS_FAILING_THRESHOLD` (default 1) failed items fetched within `ALERT_ITEMS_FAILING_WINDOW_SECONDS` (default 3600 s);
+  - **queue growing** — active pipeline items (`new` through `approved`) reach `ALERT_QUEUE_MAX_ITEMS` (default 50) or the oldest active item is at least `ALERT_QUEUE_MAX_AGE_SECONDS` (default 86400 s) old;
+  - **spend limit reached** — the current UTC day's recorded output token spend is at or above `AI_DAILY_SPEND_LIMIT_USD`.
+  Alerts go to `TELEGRAM_ADMIN_CHAT_IDS` when set, otherwise `TELEGRAM_APPROVER_IDS`. Per-(alert key, chat) send times are persisted in `alert_states` so cooldowns survive restarts; failed sends are not marked and retry next cycle without blocking other alerts/chats. Default cooldown `TELEGRAM_ALERT_COOLDOWN_SECONDS=21600` (6 h).
+- **Delay report** (`app/reporting.py`): `python -m app.reporting [--days N]` reports count, min, median, mean, p95 and max of `publications.sent_at - items.fetched_at` for confirmed publications over all time or the last N days. Shared UTC-day/cost helpers moved to `app/core/spend.py` (used by both the write stage and spend-limit alert).
+- **VPS guide** (`docs/vps-deployment.md`): deployment, admin chat setup, backup/restore (including tested restore and disaster recovery), delay report, alert table and the 3-day unattended acceptance checklist.
+- **Settings/env**: `.env.example` and `.env` key sets remain in sync (42 keys) with `TELEGRAM_ADMIN_CHAT_IDS`, alert thresholds/cooldown and `BACKUP_INTERVAL_SECONDS`/`BACKUP_RETENTION_DAYS`; all app keys are passed through `compose.yaml`.
+- **Tests**: new offline coverage for alert detection/thresholds/cooldowns/per-chat retry, bot-cycle alert wiring, spend-limit day keys, Telegram admin notifier, delay report stats/filtering and formatter, migration `0006`, settings validation, and the real backup/restore round trip.
+
+Run and verify Phase 7 locally, then follow [docs/vps-deployment.md](docs/vps-deployment.md) for the VPS and 3-day soak:
+
+```powershell
+# apply migration 0006 (adds alert_states)
+.\.venv\Scripts\alembic.exe -c alembic.ini upgrade head
+
+# lint, format check and full offline test suite
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\ruff.exe format --check .
+.\.venv\Scripts\python.exe -m pytest
+
+# fetched_at -> sent_at delay report for confirmed publications
+.\.venv\Scripts\python.exe -m app.reporting --days 7
+```
+
+Local verification steps:
+
+1. `.\.venv\Scripts\python.exe -m pytest` — all tests pass without live network calls (backup/restore uses the local/embedded PostgreSQL `pg_dump`/`pg_restore` binaries).
+2. Start the stack on the VPS with `docker compose up -d --build`; confirm `docker compose ps` shows the restart policies and healthy services.
+3. Take/verify backups with the commands in [docs/vps-deployment.md](docs/vps-deployment.md); `verify_backup.sh` must print `restore verification OK`.
+4. Trigger/observe admin alerts in Telegram and run `python -m app.reporting --days 3` after the 3-day approval-mode run; check the SQL queries in the guide for no lost or double-posted items.
+5. Phase 7 is complete only after the 3-day unattended approval-mode run passes on the VPS and the owner approves it.
+
 ## Phase 0 — source check
 
 The probe and its unit tests need only Python 3.13's standard library (no venv or pip installs needed for that script).
@@ -252,16 +293,21 @@ alembic.ini                      Alembic config (URL comes from DATABASE_URL)
 config/sources.yaml              approved MVP sources (all enabled) plus opt-in disabled google-news-en
 config/filters.yaml              Phase 4 keywords and dedupe/selection thresholds
 .github/workflows/ci.yml         lint + format check + migrate + tests with a pgvector service
-app/core/                        statuses, settings, UTC logging, filters config loader, categories
-app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links, 0003_outputs_created_at, 0004_approval_notifications, 0005_item_embedding_tag)
+app/core/                        statuses, settings, UTC logging, filters config loader, categories, shared spend helpers
+app/db/                          SQLAlchemy models, session helpers, repositories, decode cache, Alembic migrations (0001_initial, 0002_google_news_links, 0003_outputs_created_at, 0004_approval_notifications, 0005_item_embedding_tag, 0006_alert_states)
 app/sources/                     source config loader, SourceAdapter, FakeSource, RSS/Google News/Playwright adapters, URL normalizer
 app/extraction.py                robots-aware page fetcher, per-site delay, trafilatura text extraction
 app/ai/                          AI provider interfaces, FakeAIProvider, NVIDIA scoring/writing/embedding provider, Jina embeddings provider, composite chat+embedding router, versioned prompts/ (scoring_v1, writing_v1), writing validation
-app/publishing/                  Publisher/DraftNotifier interfaces and fakes, Telegram publisher/notifier, message templates and callback data helpers
+app/publishing/                  Publisher/DraftNotifier/AdminNotifier interfaces and fakes, Telegram publisher/draft notifier/admin notifier, message templates and callback data helpers
 app/pipeline/                    stages (extraction, dedupe, selection, Persian writing with spend cap, submission in approval/auto mode), draft notifications, similarity helpers, runner, collection, approve/reject/decision callback, two-phase send
-app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection/writing loop), bot (aiogram approval callbacks + submit/notify/publish cycle)
-tests/unit/                      status, settings, filters, scoring, writing, similarity, NVIDIA/Jina/composite providers, sources config, URLs, RSS/Google News/Playwright adapters, extraction/robots, processor/fetcher/bot loops, Telegram publisher/notifier and templates, fakes, logging, Phase 5 sample-shape tests
-tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Persian writing/spend cap, Phase 4 labelled-set evaluation, Phase 6 approval/publishing no-double-post, migrations)
+app/monitoring.py                Phase 7 admin alert detection and cooldown-deduplicated sending
+app/reporting.py                 Phase 7 fetched_at -> sent_at delay report and CLI
+app/entrypoints/                 fetcher (collection loop), processor (extraction/dedupe/selection/writing loop), bot (aiogram approval callbacks + submit/notify/publish + admin alert cycle)
+docs/vps-deployment.md           Phase 7 VPS deployment, backups/restore test, alerts, delay report and 3-day soak checklist
+scripts/backup_db.sh             daily PostgreSQL backup loop for the Compose backup service
+scripts/verify_backup.sh         tested restore into a throwaway database (tables, pgvector, row counts)
+tests/unit/                      status, settings, filters, scoring, writing, similarity, NVIDIA/Jina/composite providers, sources config, URLs, RSS/Google News/Playwright adapters, extraction/robots, processor/fetcher/bot loops, Telegram publisher/notifier/admin notifier and templates, fakes, logging, reporting, Phase 5 sample-shape tests
+tests/integration/               real PostgreSQL tests (journey, retries, approval, send, repositories, collection, Google News cache, extraction, dedupe, selection, Persian writing/spend cap, Phase 4 labelled-set evaluation, Phase 6 approval/publishing no-double-post, Phase 7 alerts/report/backup-restore, migrations)
 tests/fixtures/google_news/      saved Google News RSS, wrapper page and batchexecute fixtures (no live network in tests)
 tests/fixtures/extraction/       saved article HTML fixture for trafilatura extraction tests
 tests/fixtures/phase4/           Phase 4 labelled set (20 post, 20 skip, duplicate pairs)

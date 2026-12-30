@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.publishing.base import (
+    AdminNotifier,
     DraftNotification,
     DraftNotifier,
     DraftReceipt,
@@ -70,3 +71,34 @@ class FakeDraftNotifier(DraftNotifier):
             self.edit_fail_times -= 1
             raise self.edit_error
         self.edits.append((chat_id, message_id, text))
+
+
+@dataclass(frozen=True, slots=True)
+class SentAdminMessage:
+    chat_id: str
+    text: str
+
+
+class FakeAdminNotifier(AdminNotifier):
+    def __init__(
+        self,
+        *,
+        fail_times: int = 0,
+        error: Exception | None = None,
+        fail_chat_ids: set[str] | None = None,
+    ) -> None:
+        self.fail_times = fail_times
+        self.error = error or RuntimeError("fake admin notifier failure")
+        self.fail_chat_ids = set(fail_chat_ids or ())
+        self.sent: list[SentAdminMessage] = []
+        self._next_id = 0
+
+    def send_message(self, *, chat_id: str, text: str) -> str:
+        if self.fail_times > 0:
+            self.fail_times -= 1
+            raise self.error
+        if chat_id in self.fail_chat_ids:
+            raise self.error
+        self.sent.append(SentAdminMessage(chat_id=chat_id, text=text))
+        self._next_id += 1
+        return f"admin-{self._next_id}"

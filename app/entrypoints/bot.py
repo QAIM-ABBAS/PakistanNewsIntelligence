@@ -20,13 +20,18 @@ from app.core.settings import Settings
 from app.db.models import utcnow
 from app.db.repositories import Repositories
 from app.db.session import make_engine, make_session_factory, wait_for_database
+from app.monitoring import AlertOutcome, AlertPolicy, send_admin_alerts
 from app.pipeline.approve import DecisionOutcome, handle_approval_callback
 from app.pipeline.notify import NotificationOutcome, notify_pending_approvals
 from app.pipeline.runner import StageOutcome, run_stage_once
 from app.pipeline.send import SendOutcome, send_approved
 from app.pipeline.submit import SubmitStage
-from app.publishing.base import DraftNotifier, Publisher
-from app.publishing.telegram import TelegramDraftNotifier, TelegramPublisher
+from app.publishing.base import AdminNotifier, DraftNotifier, Publisher
+from app.publishing.telegram import (
+    TelegramAdminNotifier,
+    TelegramDraftNotifier,
+    TelegramPublisher,
+)
 from app.publishing.templates import APPROVE_PREFIX, REJECT_PREFIX
 
 POLL_SECONDS = 5.0
@@ -38,6 +43,7 @@ class BotCycleResult:
     submitted: tuple[StageOutcome, ...]
     notifications: tuple[NotificationOutcome, ...]
     sends: tuple[SendOutcome, ...]
+    alerts: tuple[AlertOutcome, ...] = ()
 
 
 def _log_stuck_sending(log: logging.Logger, session_factory: sessionmaker[Session]) -> None:
@@ -58,6 +64,9 @@ def run_bot_cycle(
     channel: str,
     notifier: DraftNotifier | None = None,
     approver_ids: Sequence[int | str] = (),
+    admin_notifier: AdminNotifier | None = None,
+    admin_chat_ids: Sequence[int | str] = (),
+    alert_policy: AlertPolicy | None = None,
     now: datetime | None = None,
     logger: logging.Logger | None = None,
 ) -> BotCycleResult:
@@ -123,10 +132,27 @@ def run_bot_cycle(
         else:
             log.info("published item %d (message_id=%s)", send.item_id, send.message_id)
 
+    alerts: tuple[AlertOutcome, ...] = ()
+    if admin_notifier is not None and admin_chat_ids and alert_policy is not None:
+        try:
+            alerts = tuple(
+                send_admin_alerts(
+                    session_factory,
+                    admin_notifier,
+                    chat_ids=admin_chat_ids,
+                    policy=alert_policy,
+                    now=timestamp,
+                    log=log,
+                )
+            )
+        except Exception as exc:
+            log.warning("admin alert check failed: %s", exc)
+
     return BotCycleResult(
         submitted=tuple(submitted),
         notifications=tuple(notifications),
         sends=tuple(sends),
+        alerts=alerts,
     )
 
 
@@ -229,6 +255,17 @@ async def run_bot(
         base_url=settings.telegram_api_base_url,
         timeout=settings.telegram_timeout_seconds,
     )
+    admin_notifier = TelegramAdminNotifier(
+        token=token,
+        base_url=settings.telegram_api_base_url,
+        timeout=settings.telegram_timeout_seconds,
+    )
+    admin_chat_ids = settings.telegram_admin_chat_ids or settings.telegram_approver_ids
+    if not admin_chat_ids:
+        logger.warning(
+            "admin alerts disabled: set TELEGRAM_ADMIN_CHAT_IDS or TELEGRAM_APPROVER_IDS"
+        )
+    alert_policy = AlertPolicy.from_settings(settings)
     handler = make_decision_handler(
         session_factory,
         notifier,
@@ -246,6 +283,9 @@ async def run_bot(
             mode=settings.publishing_mode,
             channel=channel,
             approver_ids=settings.telegram_approver_ids,
+            admin_notifier=admin_notifier,
+            admin_chat_ids=admin_chat_ids,
+            alert_policy=alert_policy,
             logger=logger,
         )
 
@@ -260,6 +300,7 @@ async def run_bot(
         await bot.session.close()
         publisher.close()
         notifier.close()
+        admin_notifier.close()
 
 
 def main() -> None:

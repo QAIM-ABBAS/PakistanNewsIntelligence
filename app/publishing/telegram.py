@@ -5,6 +5,7 @@ from __future__ import annotations
 import httpx
 
 from app.publishing.base import (
+    AdminNotifier,
     DraftNotification,
     DraftNotifier,
     DraftReceipt,
@@ -182,3 +183,31 @@ class TelegramDraftNotifier(DraftNotifier):
                 "reply_markup": {"inline_keyboard": []},
             }
         )
+
+
+class TelegramAdminNotifier(AdminNotifier):
+    """Sends plain-text operational alerts to configured admin Telegram chats."""
+
+    def __init__(
+        self,
+        *,
+        token: str,
+        base_url: str = DEFAULT_API_BASE_URL,
+        timeout: float = DEFAULT_TIMEOUT_SECONDS,
+        client: httpx.Client | None = None,
+    ) -> None:
+        self._api = _TelegramApi(token=token, base_url=base_url, timeout=timeout, client=client)
+
+    def close(self) -> None:
+        self._api.close()
+
+    def __enter__(self) -> TelegramAdminNotifier:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
+
+    def send_message(self, *, chat_id: str, text: str) -> str:
+        if not text.strip():
+            raise TelegramError("refusing to send an empty admin alert")
+        return self._api.send_message({"chat_id": chat_id, "text": text})

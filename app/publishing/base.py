@@ -46,3 +46,11 @@ class DraftNotifier(ABC):
     @abstractmethod
     def mark_decided(self, *, chat_id: str, message_id: str, text: str) -> None:
         """Replace the draft text and remove its action buttons."""
+
+
+class AdminNotifier(ABC):
+    """Sends operational admin alerts to a Telegram chat."""
+
+    @abstractmethod
+    def send_message(self, *, chat_id: str, text: str) -> str:
+        """Send a plain-text admin message and return its message id."""

@@ -18,6 +18,7 @@ from app.core.statuses import (
     backoff_delay,
 )
 from app.db.models import (
+    AlertState,
     ApprovalNotification,
     GoogleNewsLink,
     Item,
@@ -25,6 +26,16 @@ from app.db.models import (
     Publication,
     Source,
     utcnow,
+)
+
+ACTIVE_QUEUE_STATUSES: tuple[ItemStatus, ...] = (
+    ItemStatus.NEW,
+    ItemStatus.EXTRACTED,
+    ItemStatus.DEDUPED,
+    ItemStatus.SELECTED,
+    ItemStatus.READY,
+    ItemStatus.PENDING_APPROVAL,
+    ItemStatus.APPROVED,
 )
 
 MAX_ERROR_LENGTH = 4000
@@ -124,6 +135,10 @@ class SourceRepository:
 
     def list_all(self) -> list[Source]:
         return list(self.session.scalars(select(Source).order_by(Source.id)))
+
+    def list_enabled(self) -> list[Source]:
+        stmt = select(Source).where(Source.enabled.is_(True)).order_by(Source.id)
+        return list(self.session.scalars(stmt))
 
 
 class ItemRepository:
@@ -271,6 +286,23 @@ class ItemRepository:
     def stuck_in_sending(self) -> list[Item]:
         """Items left in `sending` (crash or publish error): need a human, never auto-resend."""
         return self.list_by_status(ItemStatus.SENDING)
+
+    def list_failed_since(self, *, since: datetime) -> list[Item]:
+        """Failed items fetched at or after `since` (newest first)."""
+        stmt = (
+            select(Item)
+            .where(Item.status == ItemStatus.FAILED, Item.fetched_at >= since)
+            .order_by(Item.id.desc())
+        )
+        return list(self.session.scalars(stmt))
+
+    def active_queue_stats(self) -> tuple[int, datetime | None]:
+        """Count and oldest fetched_at of items waiting in the active pipeline queue."""
+        stmt = select(func.count(Item.id), func.min(Item.fetched_at)).where(
+            Item.status.in_(ACTIVE_QUEUE_STATUSES)
+        )
+        count, oldest = self.session.execute(stmt).one()
+        return int(count), oldest
 
     def claim_next_for_update(
         self, status: ItemStatus, *, now: datetime | None = None
@@ -476,6 +508,31 @@ class PublicationRepository:
         self.session.flush()
         return publication
 
+    def list_sent_delays(
+        self,
+        *,
+        since: datetime | None = None,
+        until: datetime | None = None,
+    ) -> list[tuple[int, datetime, datetime]]:
+        """(item_id, fetched_at, sent_at) for confirmed publications, oldest sent first."""
+        stmt = (
+            select(Item.id, Item.fetched_at, Publication.sent_at)
+            .join(Output, Publication.output_id == Output.id)
+            .join(Item, Output.item_id == Item.id)
+            .where(Publication.sent_at.is_not(None))
+            .order_by(Publication.sent_at, Item.id)
+        )
+        if since is not None:
+            stmt = stmt.where(Publication.sent_at >= since)
+        if until is not None:
+            stmt = stmt.where(Publication.sent_at < until)
+        rows = self.session.execute(stmt).all()
+        return [
+            (int(item_id), fetched_at, sent_at)
+            for item_id, fetched_at, sent_at in rows
+            if sent_at is not None
+        ]
+
 
 class ApprovalNotificationRepository:
     def __init__(self, session: Session) -> None:
@@ -532,6 +589,36 @@ class ApprovalNotificationRepository:
         return notification
 
 
+class AlertStateRepository:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def get(self, alert_key: str, chat_id: str) -> AlertState | None:
+        return self.session.get(AlertState, (alert_key, chat_id))
+
+    def list_for_keys(self, alert_keys: Sequence[str]) -> list[AlertState]:
+        if not alert_keys:
+            return []
+        stmt = select(AlertState).where(AlertState.alert_key.in_(list(alert_keys)))
+        return list(self.session.scalars(stmt))
+
+    def mark_sent(self, *, alert_key: str, chat_id: str, sent_at: datetime) -> AlertState:
+        stmt = (
+            pg_insert(AlertState)
+            .values(alert_key=alert_key, chat_id=chat_id, last_sent_at=sent_at)
+            .on_conflict_do_update(
+                index_elements=[AlertState.alert_key, AlertState.chat_id],
+                set_={"last_sent_at": sent_at},
+            )
+        )
+        self.session.execute(stmt)
+        self.session.flush()
+        state = self.get(alert_key, chat_id)
+        if state is None:
+            raise RuntimeError(f"alert state {alert_key!r}/{chat_id!r} was not stored")
+        return state
+
+
 @dataclass(frozen=True, slots=True)
 class Repositories:
     """Bundle of repositories sharing one session/transaction."""
@@ -542,6 +629,7 @@ class Repositories:
     outputs: OutputRepository
     publications: PublicationRepository
     approval_notifications: ApprovalNotificationRepository
+    alert_states: AlertStateRepository
 
     @classmethod
     def for_session(cls, session: Session) -> Repositories:
@@ -552,4 +640,5 @@ class Repositories:
             outputs=OutputRepository(session),
             publications=PublicationRepository(session),
             approval_notifications=ApprovalNotificationRepository(session),
+            alert_states=AlertStateRepository(session),
         )
