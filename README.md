@@ -11,7 +11,7 @@ Collect Pakistan-related news from Iranian and international sources, remove dup
 |---|---|
 | 0 — Source check | **Done and approved by the owner (2026-12-27)** |
 | 1 — Foundation | **Done and approved by the owner (2026-12-27)** |
-| 2 — Collection | **Done** (includes opt-in, disabled Google News adapter added 2026-12-27) |
+| 2 — Collection | **Done and approved by the owner (2026-12-27)** (includes opt-in, disabled Google News adapter added 2026-12-27) |
 | 3 — Text extraction | **Done and approved by the owner (2026-12-27)** |
 | 4 — Dedupe and relevance | **Done and approved by the owner (2026-12-27)** |
 | 5 — Persian writing | **Done and approved by the owner (2026-12-28)** |
